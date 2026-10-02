@@ -1,0 +1,623 @@
+import React, { useState } from 'react';
+import {
+  CalendarDays,
+  Plus,
+  Eye,
+  CheckCircle,
+  Receipt,
+  CreditCard,
+  Building2,
+  Calendar,
+  Clock,
+  Sparkles,
+  Heart,
+  ChevronDown,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { storage } from '../../services/storage';
+import { Booking, BookingStatus, PaymentStatus, Invoice, Payment } from '../../types';
+import { DataTable, Column } from '../common/DataTable';
+import { Button } from '../common/Button';
+import { Modal } from '../common/Modal';
+import { Drawer } from '../common/Drawer';
+import { Input, Select, Textarea } from '../common/FormInputs';
+import { StatusBadge } from '../common/StatusBadge';
+import { Tabs, TabItem } from '../common/Tabs';
+
+interface BookingsViewProps {
+  initialOpenModal?: boolean;
+  onModalClose?: () => void;
+  onOpenQuickInvoice?: (bookingId: string) => void;
+  onOpenQuickPayment?: (bookingId: string) => void;
+}
+
+export const BookingsView: React.FC<BookingsViewProps> = ({
+  initialOpenModal = false,
+  onModalClose,
+  onOpenQuickInvoice,
+  onOpenQuickPayment,
+}) => {
+  const { currentBusiness, currentBranchId, currentProvider, currency, taxRate, isTaxEnabled, hasPermission } = useAuth();
+  const { t } = useLanguage();
+
+  const [bookings, setBookings] = useState<Booking[]>(() =>
+    storage.getBookings(currentBusiness?.id, currentBranchId)
+  );
+  const [activeStatusTab, setActiveStatusTab] = useState<string>('all');
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(initialOpenModal);
+  const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (initialOpenModal) {
+      setIsAddModalOpen(true);
+    }
+  }, [initialOpenModal]);
+
+  React.useEffect(() => {
+    reloadData();
+  }, [currentBusiness?.id, currentBranchId]);
+
+  const handleCloseModal = () => {
+    setIsAddModalOpen(false);
+    if (onModalClose) onModalClose();
+  };
+
+  // Storage data for dropdowns
+  const customers = storage.getCustomers(currentProvider?.id);
+  const branches = storage.getBranches(currentBusiness?.id);
+  const services = storage.getServices(currentBusiness?.id);
+  const products = storage.getProducts(currentBusiness?.id);
+
+  // Form state
+  const [customerId, setCustomerId] = useState(customers[0]?.id || '');
+  const [branchId, setBranchId] = useState(branches[0]?.id || '');
+  const [eventDate, setEventDate] = useState('');
+  const [startTime, setStartTime] = useState('18:00');
+  const [endTime, setEndTime] = useState('02:00');
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
+  const [notes, setNotes] = useState('');
+  const [depositAmount, setDepositAmount] = useState('10000');
+
+  const reloadData = () => {
+    setBookings(storage.getBookings(currentBusiness?.id, currentBranchId));
+  };
+
+  // Calculate total from selected services
+  const calculatedTotal = selectedServiceIds.reduce((sum, sId) => {
+    const s = services.find((item) => item.id === sId);
+    return sum + (s?.price || 0);
+  }, 0);
+
+  const handleCreateBooking = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customerId || !branchId || !eventDate) return;
+
+    const selectedCust = customers.find((c) => c.id === customerId);
+    const weddings = storage.getWeddings(customerId);
+    const matchedWedding = weddings[0];
+
+    const bookingNum = `BK-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const deposit = parseFloat(depositAmount) || 0;
+    const finalTotal = calculatedTotal > 0 ? calculatedTotal : 25000;
+
+    const newBooking: Booking = {
+      id: 'bk_' + Date.now(),
+      bookingNumber: bookingNum,
+      providerId: currentProvider?.id || 'prov_egypt_1',
+      businessId: currentBusiness?.id || 'biz_hall_1',
+      branchId,
+      customerId,
+      weddingId: matchedWedding?.id,
+      serviceIds: selectedServiceIds,
+      bookingDate: new Date().toISOString().split('T')[0],
+      eventDate,
+      startTime,
+      endTime,
+      totalAmount: finalTotal,
+      depositAmount: deposit,
+      paidAmount: deposit,
+      status: 'confirmed',
+      paymentStatus: deposit >= finalTotal ? 'paid' : deposit > 0 ? 'partial' : 'unpaid',
+      notes,
+      createdAt: new Date().toISOString(),
+    };
+
+    storage.saveBooking(newBooking);
+
+    // If deposit paid, record payment receipt
+    if (deposit > 0) {
+      const newPayment: Payment = {
+        id: 'pay_' + Date.now(),
+        paymentNumber: `REC-EG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
+        providerId: currentProvider?.id || 'prov_egypt_1',
+        businessId: currentBusiness?.id || 'biz_hall_1',
+        branchId,
+        bookingId: newBooking.id,
+        customerId,
+        amount: deposit,
+        currency: currency,
+        paymentMethod: 'electronic_wallet',
+        paymentProviderName: 'إنستاباي InstaPay',
+        transactionRef: 'INSTA-' + Math.floor(100000 + Math.random() * 900000),
+        paymentDate: new Date().toISOString().split('T')[0],
+        recordedByEmployeeId: 'usr_owner_1',
+        notes: 'عربون تأكيد حجز الزفاف',
+        status: 'successful',
+      };
+      storage.savePayment(newPayment);
+    }
+
+    handleCloseModal();
+    reloadData();
+  };
+
+  const handleUpdateStatus = (bookingId: string, newStatus: BookingStatus) => {
+    if (!hasPermission('manage_bookings')) return;
+    const b = storage.getBookingById(bookingId);
+    if (b) {
+      b.status = newStatus;
+      storage.saveBooking(b);
+      setSelectedBooking({ ...b });
+      reloadData();
+    }
+  };
+
+  const handleGenerateInvoice = (b: Booking) => {
+    const appliedTaxRate = isTaxEnabled ? taxRate : 0;
+    const subtotal = appliedTaxRate > 0
+      ? Math.round((b.totalAmount / (1 + appliedTaxRate / 100)) * 100) / 100
+      : b.totalAmount;
+    const taxAmount = Math.round((b.totalAmount - subtotal) * 100) / 100;
+
+    const newInvoice: Invoice = {
+      id: 'inv_' + Date.now(),
+      invoiceNumber: `INV-EG-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      providerId: b.providerId,
+      businessId: b.businessId,
+      branchId: b.branchId,
+      customerId: b.customerId,
+      bookingId: b.id,
+      issueDate: new Date().toISOString().split('T')[0],
+      dueDate: b.eventDate,
+      subtotal,
+      taxRateApplied: appliedTaxRate,
+      taxAmount,
+      discountAmount: 0,
+      totalAmount: b.totalAmount,
+      paidAmount: b.paidAmount,
+      currency: currency,
+      status: b.paidAmount >= b.totalAmount ? 'paid' : b.paidAmount > 0 ? 'partially_paid' : 'issued',
+      items: [
+        {
+          id: 'item_' + Date.now(),
+          description: `حجز مناسبة زفاف (${b.bookingNumber}) - ${currentBusiness?.name || ''}`,
+          type: 'service',
+          quantity: 1,
+          unitPrice: b.totalAmount,
+          total: b.totalAmount,
+        },
+      ],
+      createdAt: new Date().toISOString(),
+    };
+
+    storage.saveInvoice(newInvoice);
+    setActionSuccessMessage(`تم إصدار الفاتورة الضريبية رقم ${newInvoice.invoiceNumber} بنجاح!`);
+    setTimeout(() => setActionSuccessMessage(null), 3500);
+    reloadData();
+  };
+
+  // Filter bookings by status tab
+  const filteredBookings = bookings.filter((b) => {
+    if (activeStatusTab === 'all') return true;
+    return b.status === activeStatusTab;
+  });
+
+  const statusTabs: TabItem[] = [
+    { id: 'all', label: 'كافة الحجوزات', count: bookings.length },
+    { id: 'confirmed', label: 'المؤكدة', count: bookings.filter((b) => b.status === 'confirmed').length },
+    { id: 'in_progress', label: 'قيد التنفيذ', count: bookings.filter((b) => b.status === 'in_progress').length },
+    { id: 'pending', label: 'قيد الانتظار', count: bookings.filter((b) => b.status === 'pending').length },
+    { id: 'completed', label: 'المكتملة', count: bookings.filter((b) => b.status === 'completed').length },
+  ];
+
+  const columns: Column<Booking>[] = [
+    {
+      key: 'bookingNumber',
+      header: 'رقم الحجز',
+      render: (b) => (
+        <span className="font-mono font-bold text-[#582F8E] text-xs">
+          {b.bookingNumber}
+        </span>
+      ),
+    },
+    {
+      key: 'customer',
+      header: 'العميل / العريس',
+      render: (b) => {
+        const cust = customers.find((c) => c.id === b.customerId);
+        return (
+          <div>
+            <span className="font-bold text-[#1E293B] block">{cust?.name || 'عميل'}</span>
+            {cust?.groomName && (
+              <span className="text-[11px] text-[#64748B]">
+                زفاف: {cust.groomName} & {cust.brideName}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'eventDate',
+      header: 'تاريخ الفعالية',
+      render: (b) => (
+        <div>
+          <span className="font-semibold text-[#1E293B] block">{b.eventDate}</span>
+          {b.startTime && (
+            <span className="text-[11px] text-[#64748B]">
+              {b.startTime} - {b.endTime}
+            </span>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'branch',
+      header: 'الفرع',
+      render: (b) => {
+        const br = branches.find((branch) => branch.id === b.branchId);
+        return <span className="text-xs text-[#475569]">{br?.name || 'الفرع الرئيسي'}</span>;
+      },
+    },
+    {
+      key: 'totalAmount',
+      header: 'القيمة الإجمالية',
+      render: (b) => (
+        <div>
+          <span className="font-bold text-[#1E293B] block">
+            {b.totalAmount.toLocaleString()} {currency}
+          </span>
+          <span className="text-[10px] text-[#64748B]">
+            مسدد: {b.paidAmount.toLocaleString()} {currency}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'حالة الحجز',
+      render: (b) => <StatusBadge status={b.status} />,
+    },
+    {
+      key: 'paymentStatus',
+      header: 'حالة السداد',
+      render: (b) => <StatusBadge status={b.paymentStatus} />,
+    },
+    {
+      key: 'actions',
+      header: 'الإجراءات',
+      render: (b) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          icon={<Eye className="w-3.5 h-3.5" />}
+          onClick={(e) => {
+            e.stopPropagation();
+            setSelectedBooking(b);
+          }}
+        >
+          عرض
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-bold text-[#1E293B]">{t('nav.bookings')}</h2>
+          <p className="text-xs text-[#64748B]">
+            إدارة كافة حجوزات ومواعيد الأعراس وربطها بالعميل، الفرع، والخدمات
+          </p>
+        </div>
+        {hasPermission('manage_bookings') && (
+          <Button
+            variant="primary"
+            icon={<Plus className="w-4 h-4" />}
+            onClick={() => setIsAddModalOpen(true)}
+          >
+            {t('app.newBooking')}
+          </Button>
+        )}
+      </div>
+
+      {/* Tabs Filter */}
+      <Tabs
+        tabs={statusTabs}
+        activeTab={activeStatusTab}
+        onChange={(tabId) => setActiveStatusTab(tabId)}
+      />
+
+      {/* Table */}
+      <DataTable
+        columns={columns}
+        data={filteredBookings}
+        keyExtractor={(b) => b.id}
+        searchPlaceholder="البحث برقم الحجز أو اسم العميل..."
+        searchFilter={(b, q) => {
+          const cust = customers.find((c) => c.id === b.customerId);
+          return Boolean(
+            b.bookingNumber.toLowerCase().includes(q) ||
+            (cust?.name && cust.name.toLowerCase().includes(q)) ||
+            (cust?.groomName && cust.groomName.toLowerCase().includes(q))
+          );
+        }}
+        onRowClick={(b) => setSelectedBooking(b)}
+        emptyMessage="لا توجد حجوزات في هذه القائمة"
+        emptySubtext="قم بإنشاء حجز جديد وتعيين تفاصيل الزفاف والخدمات المطلوبة"
+        emptyAction={{
+          label: 'تسجيل حجز جديد',
+          onClick: () => setIsAddModalOpen(true),
+        }}
+      />
+
+      {/* Create Booking Modal */}
+      <Modal
+        isOpen={isAddModalOpen}
+        onClose={handleCloseModal}
+        title="تسجيل حجز زفاف جديد"
+        subtitle={`تسجيل الحجز لـ ${currentBusiness?.name || 'النشاط الحالي'}`}
+        maxWidth="xl"
+      >
+        <form onSubmit={handleCreateBooking} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Select
+              label="اختيار العميل / العريس *"
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+              options={customers.map((c) => ({
+                value: c.id,
+                label: `${c.name} (${c.phone})`,
+              }))}
+            />
+            <Select
+              label="الفرع المنفذ *"
+              value={branchId}
+              onChange={(e) => setBranchId(e.target.value)}
+              options={branches.map((br) => ({
+                value: br.id,
+                label: br.name,
+              }))}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              label="تاريخ الفعالية / الزفاف *"
+              type="date"
+              required
+              value={eventDate}
+              onChange={(e) => setEventDate(e.target.value)}
+            />
+            <Input
+              label="وقت البدء"
+              type="time"
+              value={startTime}
+              onChange={(e) => setStartTime(e.target.value)}
+            />
+            <Input
+              label="وقت الانتهاء"
+              type="time"
+              value={endTime}
+              onChange={(e) => setEndTime(e.target.value)}
+            />
+          </div>
+
+          {/* Services selector */}
+          <div className="pt-2 border-t border-[#E2E8F0]">
+            <label className="block text-xs font-semibold text-[#1E293B] mb-2">
+              اختيار الخدمات المشمولة في الحجز
+            </label>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto p-2 bg-[#F8FAFC] rounded-[12px] border border-[#E2E8F0]">
+              {services.map((srv) => {
+                const isSelected = selectedServiceIds.includes(srv.id);
+                return (
+                  <label
+                    key={srv.id}
+                    className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E2E8F0] hover:bg-[#F3EAFA]/30 cursor-pointer text-xs"
+                  >
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => {
+                          if (isSelected) {
+                            setSelectedServiceIds(selectedServiceIds.filter((id) => id !== srv.id));
+                          } else {
+                            setSelectedServiceIds([...selectedServiceIds, srv.id]);
+                          }
+                        }}
+                        className="rounded text-[#582F8E] focus:ring-[#582F8E]"
+                      />
+                      <span className="font-semibold text-[#1E293B]">{srv.name}</span>
+                    </div>
+                    <span className="font-bold text-[#582F8E]">{srv.price.toLocaleString()} {currency}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#E2E8F0]">
+            <Input
+              label={`المبلغ الإجمالي المتوقع (${currency})`}
+              type="number"
+              value={calculatedTotal > 0 ? calculatedTotal : 25000}
+              readOnly
+            />
+            <Input
+              label={`قيمة العربون / الدفعة المقدمة (${currency}) *`}
+              type="number"
+              value={depositAmount}
+              onChange={(e) => setDepositAmount(e.target.value)}
+            />
+          </div>
+
+          <Textarea
+            label="ملاحظات وشروط خاصة بالحجز"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="مثال: تقديم موعد الزفة ساعة، باقة إضافية،..."
+          />
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+            <Button type="button" variant="outline" onClick={handleCloseModal}>
+              {t('btn.cancel')}
+            </Button>
+            <Button type="submit" variant="primary">
+              تأكيد وتسجيل الحجز
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Booking Details Drawer */}
+      <Drawer
+        isOpen={!!selectedBooking}
+        onClose={() => setSelectedBooking(null)}
+        title={selectedBooking?.bookingNumber || 'تفاصيل الحجز'}
+        subtitle="سجل بيانات الحجز والخدمات والتحصيلات"
+        width="lg"
+      >
+        {selectedBooking && (
+          <div className="space-y-6">
+            {actionSuccessMessage && (
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[10px] text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{actionSuccessMessage}</span>
+              </div>
+            )}
+            {/* Status & Quick Change */}
+            <div className="p-4 rounded-[12px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#64748B]">الحالة الحالية:</span>
+                <StatusBadge status={selectedBooking.status} />
+              </div>
+              {hasPermission('manage_bookings') && (
+                <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between">
+                  <span className="text-xs text-[#1E293B] font-bold">تغيير حالة الحجز:</span>
+                  <div className="flex items-center gap-1">
+                    {(['confirmed', 'in_progress', 'completed', 'cancelled'] as BookingStatus[]).map((st) => (
+                      <button
+                        key={st}
+                        onClick={() => handleUpdateStatus(selectedBooking.id, st)}
+                        className={`text-[10px] px-2 py-1 rounded font-medium border cursor-pointer ${
+                          selectedBooking.status === st
+                            ? 'bg-[#582F8E] text-white border-transparent'
+                            : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-slate-50'
+                        }`}
+                      >
+                        {st === 'confirmed' ? 'تأكيد' : st === 'in_progress' ? 'قيد التنفيذ' : st === 'completed' ? 'اكتمال' : 'إلغاء'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Event & Customer Information */}
+            <div className="p-4 rounded-[12px] bg-white border border-[#E2E8F0] space-y-2 text-xs">
+              <h4 className="font-bold text-[#1E293B]">بيانات المناسبة والعميل</h4>
+              <div className="space-y-1.5 text-[#475569]">
+                <p>
+                  <span className="text-[#64748B]">العميل:</span>{' '}
+                  <span className="font-bold text-[#1E293B]">
+                    {customers.find((c) => c.id === selectedBooking.customerId)?.name}
+                  </span>
+                </p>
+                <p>
+                  <span className="text-[#64748B]">تاريخ الفعالية:</span>{' '}
+                  <span className="font-bold text-[#1E293B]">{selectedBooking.eventDate}</span>
+                </p>
+                <p>
+                  <span className="text-[#64748B]">الوقت:</span>{' '}
+                  <span>
+                    {selectedBooking.startTime} - {selectedBooking.endTime}
+                  </span>
+                </p>
+                <p>
+                  <span className="text-[#64748B]">الفرع:</span>{' '}
+                  <span>
+                    {branches.find((br) => br.id === selectedBooking.branchId)?.name}
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            {/* Financials & Balance */}
+            <div className="p-4 rounded-[12px] bg-[#F3EAFA]/30 border border-[#582F8E]/20 space-y-2">
+              <h4 className="text-xs font-bold text-[#582F8E]">البيانات المالية والرصيد</h4>
+              <div className="grid grid-cols-3 gap-2 text-center pt-2">
+                <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+                  <span className="text-[10px] text-[#64748B] block">الإجمالي</span>
+                  <span className="font-bold text-xs text-[#1E293B]">
+                    {selectedBooking.totalAmount.toLocaleString()} {currency}
+                  </span>
+                </div>
+                <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+                  <span className="text-[10px] text-[#64748B] block">المدفوع</span>
+                  <span className="font-bold text-xs text-emerald-700">
+                    {selectedBooking.paidAmount.toLocaleString()} {currency}
+                  </span>
+                </div>
+                <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+                  <span className="text-[10px] text-[#64748B] block">المتبقي</span>
+                  <span className="font-bold text-xs text-rose-600">
+                    {(selectedBooking.totalAmount - selectedBooking.paidAmount).toLocaleString()} {currency}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            {(hasPermission('manage_invoices') || hasPermission('record_payments')) && (
+              <div className="space-y-2">
+                <h4 className="text-xs font-bold text-[#1E293B]">إجراءات مالية مباشرة</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {hasPermission('manage_invoices') && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={<Receipt className="w-3.5 h-3.5 text-[#582F8E]" />}
+                      onClick={() => handleGenerateInvoice(selectedBooking)}
+                    >
+                      إصدار فاتورة للحجز
+                    </Button>
+                  )}
+                  {hasPermission('record_payments') && (
+                    <Button
+                      size="sm"
+                      variant="soft"
+                      icon={<CreditCard className="w-3.5 h-3.5" />}
+                      onClick={() => {
+                        if (onOpenQuickPayment) {
+                          onOpenQuickPayment(selectedBooking.id);
+                        }
+                      }}
+                    >
+                      تسجيل دفعة قبض
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </Drawer>
+    </div>
+  );
+};

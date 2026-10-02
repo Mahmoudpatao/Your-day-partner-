@@ -1,0 +1,6 @@
+{
+  "name": "Your Day Partner - شريك يومك",
+  "description": "نظام تخطيط موارد المؤسسات المتكامل لمزودي خدمات وحفلات الزفاف - Unified Wedding Services ERP Ecosystem",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
