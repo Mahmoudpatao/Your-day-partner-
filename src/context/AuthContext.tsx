@@ -1,6 +1,19 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { User, Provider, Business, Branch, UserRole, PermissionAction, ROLE_PERMISSIONS } from '../types';
+import {
+  User,
+  Provider,
+  Business,
+  Branch,
+  UserRole,
+  PermissionAction,
+  ROLE_PERMISSIONS,
+  BusinessSubscription,
+  SubscriptionPlan,
+  SubscriptionStatus,
+  MarketplaceConnectionStatus,
+} from '../types';
 import { storage } from '../services/storage';
+import { subscriptionStorage } from '../services/subscriptionStorage';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -15,6 +28,18 @@ interface AuthContextType {
   currency: string;
   taxRate: number;
   isTaxEnabled: boolean;
+  // SaaS Subscription Context
+  currentSubscription: BusinessSubscription | null;
+  effectiveSubscriptionStatus: SubscriptionStatus;
+  currentPlan: SubscriptionPlan | null;
+  remainingTrialDays: number;
+  daysUntilRenewal: number;
+  isTrial: boolean;
+  isSubscriptionActive: boolean;
+  isSubscriptionExpired: boolean;
+  marketplaceStatus: MarketplaceConnectionStatus;
+  updateMarketplaceConnection: (status: MarketplaceConnectionStatus) => void;
+  refreshSubscription: () => void;
   login: (email: string, password?: string) => boolean;
   logout: () => void;
   selectBusiness: (businessId: string) => void;
@@ -22,6 +47,7 @@ interface AuthContextType {
   switchUser: (userId: string) => void;
   refreshState: () => void;
   hasPermission: (action: PermissionAction) => boolean;
+  isPlatformAdmin: boolean;
   isOwner: boolean;
   isManager: boolean;
   isBranchManager: boolean;
@@ -40,10 +66,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [userBusinesses, setUserBusinesses] = useState<Business[]>([]);
   const [userBranches, setUserBranches] = useState<Branch[]>([]);
   const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [currentSubscription, setCurrentSubscription] = useState<BusinessSubscription | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   const refreshState = () => {
     setRefreshTrigger((prev) => prev + 1);
+  };
+
+  const refreshSubscription = () => {
+    if (currentBusiness) {
+      const sub = subscriptionStorage.getSubscriptionByBusinessId(currentBusiness.id);
+      setCurrentSubscription(sub || null);
+    }
   };
 
   useEffect(() => {
@@ -60,10 +94,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // businesses accessible to user based on role & assigned list
       const allBiz = storage.getBusinesses(user.providerId);
-      const accessibleBiz =
-        user.role === 'owner' || user.role === 'manager'
-          ? allBiz
-          : allBiz.filter((b) => user.accessibleBusinessIds.includes(b.id));
+      const isFullAdmin = user.role === 'platform_admin' || user.role === 'owner' || user.role === 'manager';
+      const accessibleBiz = isFullAdmin
+        ? allBiz
+        : allBiz.filter((b) => user.accessibleBusinessIds.includes(b.id));
       setUserBusinesses(accessibleBiz);
 
       // select current business
@@ -76,17 +110,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCurrentBusiness(activeBiz || null);
 
       if (activeBiz) {
+        // Resolve subscription for active business
+        let sub = subscriptionStorage.getSubscriptionByBusinessId(activeBiz.id);
+        if (!sub) {
+          sub = subscriptionStorage.createTrialSubscription({
+            businessId: activeBiz.id,
+            providerId: activeBiz.providerId,
+          });
+        }
+        setCurrentSubscription(sub || null);
+
         const allBranches = storage.getBranches(activeBiz.id);
         // If branch manager or employee has restricted branches, filter accordingly
         const accessibleBranches =
-          user.role === 'owner' || user.role === 'manager' || user.accessibleBranchIds.includes('all')
+          isFullAdmin || user.accessibleBranchIds.includes('all')
             ? allBranches
             : allBranches.filter((br) => user.accessibleBranchIds.includes(br.id));
         setUserBranches(accessibleBranches);
 
         const savedBranchId = storage.getCurrentBranchId();
         if (
-          (savedBranchId === 'all' && (user.role === 'owner' || user.role === 'manager')) ||
+          (savedBranchId === 'all' && isFullAdmin) ||
           accessibleBranches.some((br) => br.id === savedBranchId)
         ) {
           setCurrentBranchIdState(savedBranchId);
@@ -99,12 +143,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           storage.setCurrentBranchId('all');
         }
       } else {
+        setCurrentSubscription(null);
         setUserBranches([]);
         setCurrentBranchIdState('all');
       }
     } else {
       setCurrentProvider(null);
       setCurrentBusiness(null);
+      setCurrentSubscription(null);
       setUserBusinesses([]);
       setUserBranches([]);
       setCurrentBranchIdState('all');
@@ -114,6 +160,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const selectBusiness = (businessId: string) => {
     if (
       currentUser &&
+      currentUser.role !== 'platform_admin' &&
       currentUser.role !== 'owner' &&
       currentUser.role !== 'manager' &&
       !currentUser.accessibleBusinessIds.includes(businessId)
@@ -125,19 +172,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     storage.setCurrentBusinessId(businessId);
     const biz = userBusinesses.find((b) => b.id === businessId) || null;
     setCurrentBusiness(biz);
+
     if (biz) {
+      // Immediately switch subscription context to the new business
+      let sub = subscriptionStorage.getSubscriptionByBusinessId(biz.id);
+      if (!sub) {
+        sub = subscriptionStorage.createTrialSubscription({
+          businessId: biz.id,
+          providerId: biz.providerId,
+        });
+      }
+      setCurrentSubscription(sub || null);
+
       const allBranches = storage.getBranches(biz.id);
-      const accessibleBranches =
+      const isFullAdmin =
+        currentUser?.role === 'platform_admin' ||
         currentUser?.role === 'owner' ||
-        currentUser?.role === 'manager' ||
+        currentUser?.role === 'manager';
+
+      const accessibleBranches =
+        isFullAdmin ||
         currentUser?.accessibleBranchIds.includes('all')
           ? allBranches
           : allBranches.filter((br) => currentUser?.accessibleBranchIds.includes(br.id));
       setUserBranches(accessibleBranches);
 
       const canAccessAll =
-        currentUser?.role === 'owner' ||
-        currentUser?.role === 'manager' ||
+        isFullAdmin ||
         currentUser?.accessibleBranchIds.includes('all');
 
       if (canAccessAll) {
@@ -150,12 +211,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         storage.setCurrentBranchId('none');
         setCurrentBranchIdState('none');
       }
+    } else {
+      setCurrentSubscription(null);
     }
   };
 
   const selectBranch = (branchId: string) => {
     if (
       currentUser &&
+      currentUser.role !== 'platform_admin' &&
       currentUser.role !== 'owner' &&
       currentUser.role !== 'manager' &&
       !currentUser.accessibleBranchIds.includes('all')
@@ -208,6 +272,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const role = currentUser?.role;
 
+  // Subscription computed state
+  const effectiveSubscriptionStatus: SubscriptionStatus = currentSubscription
+    ? subscriptionStorage.getEffectiveSubscriptionStatus(currentSubscription)
+    : 'expired';
+
+  const currentPlan = currentSubscription
+    ? subscriptionStorage.getPlanById(currentSubscription.planId) || null
+    : null;
+
+  const remainingTrialDays = currentSubscription
+    ? subscriptionStorage.getRemainingTrialDays(currentSubscription)
+    : 0;
+
+  const daysUntilRenewal = currentSubscription
+    ? subscriptionStorage.getDaysUntilRenewal(currentSubscription)
+    : 0;
+
+  const updateMarketplaceConnection = (status: MarketplaceConnectionStatus) => {
+    if (!currentBusiness) return;
+    const updated = subscriptionStorage.setMarketplaceConnection(
+      currentBusiness.id,
+      status,
+      currentUser?.id
+    );
+    setCurrentSubscription(updated);
+    refreshState();
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -223,6 +315,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currency,
         taxRate,
         isTaxEnabled,
+        // SaaS Subscription
+        currentSubscription,
+        effectiveSubscriptionStatus,
+        currentPlan,
+        remainingTrialDays,
+        daysUntilRenewal,
+        isTrial: effectiveSubscriptionStatus === 'trial',
+        isSubscriptionActive: effectiveSubscriptionStatus === 'active',
+        isSubscriptionExpired: effectiveSubscriptionStatus === 'expired',
+        marketplaceStatus: currentSubscription?.marketplaceConnectionStatus || 'not_connected',
+        updateMarketplaceConnection,
+        refreshSubscription,
         login,
         logout,
         selectBusiness,
@@ -230,6 +334,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         switchUser,
         refreshState,
         hasPermission,
+        isPlatformAdmin: role === 'platform_admin',
         isOwner: role === 'owner',
         isManager: role === 'manager' || role === 'owner',
         isBranchManager: role === 'branch_manager',

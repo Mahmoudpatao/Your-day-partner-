@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert, AlertTriangle } from 'lucide-react';
 import { Topbar } from './Topbar';
 import { Sidebar } from './Sidebar';
 import { DashboardView } from '../views/DashboardView';
@@ -14,6 +14,69 @@ import { MessagesView } from '../views/MessagesView';
 import { NotificationsView } from '../views/NotificationsView';
 import { ReportsView } from '../views/ReportsView';
 import { SettingsView } from '../views/SettingsView';
+import { AdminSubscriptionsView } from '../views/AdminSubscriptionsView';
+import { BusinessSubscriptionView } from '../views/BusinessSubscriptionView';
+
+// Wedding Hall Specialized Views
+import { HallsListView } from '../../modules/halls/pages/HallsListView';
+import { HallPackagesView } from '../../modules/halls/pages/HallPackagesView';
+import { HallServicesView } from '../../modules/halls/pages/HallServicesView';
+import { HallMenusView } from '../../modules/halls/pages/HallMenusView';
+import { HallCakesView } from '../../modules/halls/pages/HallCakesView';
+import { HallDecorationView } from '../../modules/halls/pages/HallDecorationView';
+import { HallEntertainmentView } from '../../modules/halls/pages/HallEntertainmentView';
+import { HallAvailabilityView } from '../../modules/halls/pages/HallAvailabilityView';
+import { HallDashboardView } from '../../modules/halls/pages/HallDashboardView';
+import { HallReportsView } from '../../modules/halls/pages/HallReportsView';
+
+// Wedding Dresses Specialized Views
+import { DressDashboardView } from '../../modules/dresses/pages/DressDashboardView';
+import { DressesListView } from '../../modules/dresses/pages/DressesListView';
+import { DressCollectionsView } from '../../modules/dresses/pages/DressCollectionsView';
+import { DressFittingsView } from '../../modules/dresses/pages/DressFittingsView';
+import { DressAlterationsView } from '../../modules/dresses/pages/DressAlterationsView';
+import { DressAvailabilityView } from '../../modules/dresses/pages/DressAvailabilityView';
+import { DressReturnsView } from '../../modules/dresses/pages/DressReturnsView';
+import { DressReportsView } from '../../modules/dresses/pages/DressReportsView';
+
+// Suits Specialized Views
+import { SuitDashboardView } from '../../modules/suits/pages/SuitDashboardView';
+import { SuitsListView } from '../../modules/suits/pages/SuitsListView';
+import { SuitCollectionsView } from '../../modules/suits/pages/SuitCollectionsView';
+import { SuitFittingsView } from '../../modules/suits/pages/SuitFittingsView';
+import { SuitAlterationsView } from '../../modules/suits/pages/SuitAlterationsView';
+import { SuitAvailabilityView } from '../../modules/suits/pages/SuitAvailabilityView';
+import { SuitReturnsView } from '../../modules/suits/pages/SuitReturnsView';
+import { SuitReportsView } from '../../modules/suits/pages/SuitReportsView';
+
+// DJ & Entertainment Specialized Views
+import { DJDashboardView } from '../../modules/dj/pages/DJDashboardView';
+import { DJListView } from '../../modules/dj/pages/DJListView';
+import { DJPackagesView } from '../../modules/dj/pages/DJPackagesView';
+import { DJEquipmentView } from '../../modules/dj/pages/DJEquipmentView';
+import { DJSongsView } from '../../modules/dj/pages/DJSongsView';
+import { DJAvailabilityView } from '../../modules/dj/pages/DJAvailabilityView';
+import { DJReportsView } from '../../modules/dj/pages/DJReportsView';
+
+// Wedding Cars & Transportation Specialized Views
+import { CarsDashboardView } from '../../modules/cars/pages/CarsDashboardView';
+import { CarsVehiclesView } from '../../modules/cars/pages/CarsVehiclesView';
+import { CarsDriversView } from '../../modules/cars/pages/CarsDriversView';
+import { CarsPackagesView } from '../../modules/cars/pages/CarsPackagesView';
+import { CarsAddonsView } from '../../modules/cars/pages/CarsAddonsView';
+import { CarsAvailabilityView } from '../../modules/cars/pages/CarsAvailabilityView';
+import { CarsReportsView } from '../../modules/cars/pages/CarsReportsView';
+
+// Makeup Artists & Beauty Studio Specialized Views
+import { MakeupDashboardView } from '../../modules/makeup/pages/MakeupDashboardView';
+import { MakeupArtistsView } from '../../modules/makeup/pages/MakeupArtistsView';
+import { MakeupServicesView } from '../../modules/makeup/pages/MakeupServicesView';
+import { MakeupAddonsView } from '../../modules/makeup/pages/MakeupAddonsView';
+import { MakeupAvailabilityView } from '../../modules/makeup/pages/MakeupAvailabilityView';
+import { MakeupPortfolioView } from '../../modules/makeup/pages/MakeupPortfolioView';
+import { MakeupSuppliesView } from '../../modules/makeup/pages/MakeupSuppliesView';
+import { MakeupReportsView } from '../../modules/makeup/pages/MakeupReportsView';
+
 import { Modal } from '../common/Modal';
 import { Input, Select } from '../common/FormInputs';
 import { Button } from '../common/Button';
@@ -24,6 +87,47 @@ import { Customer, Wedding, Invoice, Payment, PaymentMethod, PermissionAction } 
 
 const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   dashboard: 'view_dashboard',
+  halls: 'hall.view',
+  hall_packages: 'hall.manage_packages',
+  hall_services: 'hall.manage_services',
+  hall_menus: 'hall.manage_services',
+  hall_cakes: 'hall.manage_services',
+  hall_decoration: 'hall.manage_services',
+  hall_entertainment: 'hall.manage_services',
+  hall_availability: 'hall.manage_availability',
+  dresses_list: 'dress.view',
+  dress_collections: 'dress.view',
+  dress_fittings: 'dress.manage_fittings',
+  dress_alterations: 'dress.manage_alterations',
+  dress_availability: 'dress.manage_availability',
+  dress_returns: 'dress.manage_returns',
+  dress_reports: 'dress.view_reports',
+  suits_list: 'suit.view',
+  suit_collections: 'suit.view',
+  suit_fittings: 'suit.manage_fittings',
+  suit_alterations: 'suit.manage_alterations',
+  suit_availability: 'suit.manage_availability',
+  suit_returns: 'suit.manage_returns',
+  suit_reports: 'suit.view_reports',
+  dj_list: 'dj.view',
+  dj_packages: 'dj.manage_packages',
+  dj_equipment: 'dj.manage_equipment',
+  dj_songs: 'dj.manage_song_requests',
+  dj_availability: 'dj.manage_availability',
+  dj_reports: 'dj.view_reports',
+  cars_fleet: 'cars.view',
+  cars_drivers: 'cars.manage_drivers',
+  cars_packages: 'cars.manage_packages',
+  cars_addons: 'cars.manage_addons',
+  cars_availability: 'cars.manage_availability',
+  cars_reports: 'cars.view_reports',
+  makeup_artists: 'makeup.view',
+  makeup_services: 'makeup.manage_services',
+  makeup_addons: 'makeup.manage_services',
+  makeup_availability: 'makeup.manage_availability',
+  makeup_portfolio: 'makeup.manage_portfolio',
+  makeup_supplies: 'makeup.manage_supplies',
+  makeup_reports: 'makeup.view_reports',
   customers: 'view_customers',
   bookings: 'view_bookings',
   calendar: 'view_bookings',
@@ -34,6 +138,7 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   messages: 'send_messages',
   notifications: null,
   reports: 'view_reports',
+  subscriptions: 'view_subscriptions',
   settings: 'manage_settings',
 };
 
@@ -47,6 +152,9 @@ export const ProviderWorkspaceLayout: React.FC = () => {
     taxRate,
     isTaxEnabled,
     hasPermission,
+    isSubscriptionExpired,
+    effectiveSubscriptionStatus,
+    remainingTrialDays,
   } = useAuth();
   const { t } = useLanguage();
   const [currentView, setCurrentView] = useState<string>('dashboard');
@@ -196,6 +304,88 @@ export const ProviderWorkspaceLayout: React.FC = () => {
     refreshState();
   };
 
+  const isWeddingHall = currentBusiness?.type === 'wedding_hall';
+  const isDresses = currentBusiness?.type === 'dresses' || currentBusiness?.type === 'wedding_dresses';
+  const isSuits = currentBusiness?.type === 'suits' || currentBusiness?.type === 'groom_suits';
+  const isDJ = currentBusiness?.type === 'dj';
+  const isCars = currentBusiness?.type === 'cars' || currentBusiness?.type === 'wedding_cars';
+  const isMakeup = currentBusiness?.type === 'makeup';
+
+  // If business changes to non-hall, non-dresses, non-suits, non-dj, non-cars, or non-makeup business, reset to dashboard if currently on a module-specific view
+  React.useEffect(() => {
+    const hallSpecificViews = [
+      'halls',
+      'hall_packages',
+      'hall_services',
+      'hall_menus',
+      'hall_cakes',
+      'hall_decoration',
+      'hall_entertainment',
+      'hall_availability',
+    ];
+    const dressSpecificViews = [
+      'dresses_list',
+      'dress_collections',
+      'dress_fittings',
+      'dress_alterations',
+      'dress_availability',
+      'dress_returns',
+      'dress_reports',
+    ];
+    const suitSpecificViews = [
+      'suits_list',
+      'suit_collections',
+      'suit_fittings',
+      'suit_alterations',
+      'suit_availability',
+      'suit_returns',
+      'suit_reports',
+    ];
+    const djSpecificViews = [
+      'dj_list',
+      'dj_packages',
+      'dj_equipment',
+      'dj_songs',
+      'dj_availability',
+      'dj_reports',
+    ];
+    const carSpecificViews = [
+      'cars_fleet',
+      'cars_drivers',
+      'cars_packages',
+      'cars_addons',
+      'cars_availability',
+      'cars_reports',
+    ];
+    const makeupSpecificViews = [
+      'makeup_artists',
+      'makeup_services',
+      'makeup_addons',
+      'makeup_availability',
+      'makeup_portfolio',
+      'makeup_supplies',
+      'makeup_reports',
+    ];
+    if (!isWeddingHall && hallSpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+    if (!isDresses && dressSpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+    if (!isSuits && suitSpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+    if (!isDJ && djSpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+    if (!isCars && carSpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+    if (!isMakeup && makeupSpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+  }, [currentBusiness?.id, currentBusiness?.type, isWeddingHall, isDresses, isSuits, isDJ, isCars, isMakeup, currentView]);
+
   const renderCurrentView = () => {
     const requiredPermission = VIEW_REQUIRED_PERMISSIONS[currentView];
     if (requiredPermission && !hasPermission(requiredPermission)) {
@@ -219,7 +409,19 @@ export const ProviderWorkspaceLayout: React.FC = () => {
 
     switch (currentView) {
       case 'dashboard':
-        return (
+        return isWeddingHall ? (
+          <HallDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isDresses ? (
+          <DressDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isSuits ? (
+          <SuitDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isDJ ? (
+          <DJDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isCars ? (
+          <CarsDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isMakeup ? (
+          <MakeupDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : (
           <DashboardView
             onNavigate={(v) => setCurrentView(v)}
             onOpenQuickBooking={() => {
@@ -228,6 +430,96 @@ export const ProviderWorkspaceLayout: React.FC = () => {
             }}
           />
         );
+      case 'halls':
+        return (
+          <HallsListView
+            onNavigateToAvailability={(hallId) => setCurrentView('hall_availability')}
+          />
+        );
+      case 'hall_packages':
+        return <HallPackagesView />;
+      case 'hall_services':
+        return <HallServicesView />;
+      case 'hall_menus':
+        return <HallMenusView />;
+      case 'hall_cakes':
+        return <HallCakesView />;
+      case 'hall_decoration':
+        return <HallDecorationView />;
+      case 'hall_entertainment':
+        return <HallEntertainmentView />;
+      case 'hall_availability':
+        return <HallAvailabilityView />;
+      case 'dresses_list':
+        return <DressesListView />;
+      case 'dress_collections':
+        return <DressCollectionsView />;
+      case 'dress_fittings':
+        return <DressFittingsView />;
+      case 'dress_alterations':
+        return <DressAlterationsView />;
+      case 'dress_availability':
+        return <DressAvailabilityView />;
+      case 'dress_returns':
+        return <DressReturnsView />;
+      case 'dress_reports':
+        return <DressReportsView />;
+      case 'suits_list':
+        return <SuitsListView />;
+      case 'suit_collections':
+        return <SuitCollectionsView />;
+      case 'suit_fittings':
+        return <SuitFittingsView />;
+      case 'suit_alterations':
+        return <SuitAlterationsView />;
+      case 'suit_availability':
+        return <SuitAvailabilityView />;
+      case 'suit_returns':
+        return <SuitReturnsView />;
+      case 'suit_reports':
+        return <SuitReportsView />;
+      case 'dj_list':
+        return <DJListView />;
+      case 'dj_packages':
+        return <DJPackagesView />;
+      case 'dj_equipment':
+        return <DJEquipmentView />;
+      case 'dj_songs':
+        return <DJSongsView />;
+      case 'dj_availability':
+        return <DJAvailabilityView />;
+      case 'dj_reports':
+        return <DJReportsView />;
+      case 'cars_dashboard':
+        return <CarsDashboardView onNavigate={(v) => setCurrentView(v)} />;
+      case 'cars_fleet':
+        return <CarsVehiclesView />;
+      case 'cars_drivers':
+        return <CarsDriversView />;
+      case 'cars_packages':
+        return <CarsPackagesView />;
+      case 'cars_addons':
+        return <CarsAddonsView />;
+      case 'cars_availability':
+        return <CarsAvailabilityView />;
+      case 'cars_reports':
+        return <CarsReportsView />;
+      case 'makeup_dashboard':
+        return <MakeupDashboardView onNavigate={(v) => setCurrentView(v)} />;
+      case 'makeup_artists':
+        return <MakeupArtistsView />;
+      case 'makeup_services':
+        return <MakeupServicesView />;
+      case 'makeup_addons':
+        return <MakeupAddonsView />;
+      case 'makeup_availability':
+        return <MakeupAvailabilityView />;
+      case 'makeup_portfolio':
+        return <MakeupPortfolioView />;
+      case 'makeup_supplies':
+        return <MakeupSuppliesView />;
+      case 'makeup_reports':
+        return <MakeupReportsView />;
       case 'customers':
         return (
           <CustomersView
@@ -248,7 +540,19 @@ export const ProviderWorkspaceLayout: React.FC = () => {
           />
         );
       case 'calendar':
-        return (
+        return isWeddingHall ? (
+          <HallAvailabilityView />
+        ) : isDresses ? (
+          <DressAvailabilityView />
+        ) : isSuits ? (
+          <SuitAvailabilityView />
+        ) : isDJ ? (
+          <DJAvailabilityView />
+        ) : isCars ? (
+          <CarsAvailabilityView />
+        ) : isMakeup ? (
+          <MakeupAvailabilityView />
+        ) : (
           <CalendarView
             onOpenQuickBooking={() => {
               setCurrentView('bookings');
@@ -269,11 +573,39 @@ export const ProviderWorkspaceLayout: React.FC = () => {
       case 'notifications':
         return <NotificationsView onNavigate={(v) => setCurrentView(v)} />;
       case 'reports':
-        return <ReportsView />;
+        return isWeddingHall ? (
+          <HallReportsView />
+        ) : isDresses ? (
+          <DressReportsView />
+        ) : isSuits ? (
+          <SuitReportsView />
+        ) : isDJ ? (
+          <DJReportsView />
+        ) : isCars ? (
+          <CarsReportsView />
+        ) : (
+          <ReportsView />
+        );
       case 'settings':
         return <SettingsView />;
+      case 'subscriptions':
+        return hasPermission('manage_subscriptions') ? (
+          <AdminSubscriptionsView />
+        ) : (
+          <BusinessSubscriptionView />
+        );
       default:
-        return (
+        return isWeddingHall ? (
+          <HallDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isDresses ? (
+          <DressDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isSuits ? (
+          <SuitDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isDJ ? (
+          <DJDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isCars ? (
+          <CarsDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : (
           <DashboardView
             onNavigate={(v) => setCurrentView(v)}
             onOpenQuickBooking={() => setCurrentView('bookings')}
@@ -301,7 +633,30 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         />
 
         <main className="flex-1 p-6 overflow-y-auto">
-          <div className="max-w-7xl mx-auto">{renderCurrentView()}</div>
+          <div className="max-w-7xl mx-auto">
+            {isSubscriptionExpired && currentView !== 'subscriptions' && (
+              <div className="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-amber-900 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+                  <div>
+                    <span className="font-extrabold block">
+                      انتهت الفترة التجريبية لنشاط «{currentBusiness?.name}»
+                    </span>
+                    <span className="text-[11px] text-amber-800">
+                      كافة بياناتك، والحجوزات، والفواتير، وقاعدة العملاء محفوظة بأمان تام في المنظومة دون حذف.
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setCurrentView('subscriptions')}
+                  className="px-4 py-2 bg-[#582F8E] text-white rounded-xl font-bold text-xs hover:bg-[#7C43C7] transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                >
+                  اختر باقة للاستمرار
+                </button>
+              </div>
+            )}
+            {renderCurrentView()}
+          </div>
         </main>
       </div>
 

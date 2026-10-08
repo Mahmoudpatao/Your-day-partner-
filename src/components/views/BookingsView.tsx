@@ -24,6 +24,16 @@ import { Drawer } from '../common/Drawer';
 import { Input, Select, Textarea } from '../common/FormInputs';
 import { StatusBadge } from '../common/StatusBadge';
 import { Tabs, TabItem } from '../common/Tabs';
+import { HallBookingModal } from '../../modules/halls/components/HallBookingModal';
+import { HallBookingDetailsDrawer } from '../../modules/halls/components/HallBookingDetailsDrawer';
+import { DressBookingModal } from '../../modules/dresses/components/DressBookingModal';
+import { DressBookingDetailsDrawer } from '../../modules/dresses/components/DressBookingDetailsDrawer';
+import { SuitBookingModal } from '../../modules/suits/components/SuitBookingModal';
+import { SuitBookingDetailsDrawer } from '../../modules/suits/components/SuitBookingDetailsDrawer';
+import { DJBookingModal } from '../../modules/dj/components/DJBookingModal';
+import { DJBookingDetailsDrawer } from '../../modules/dj/components/DJBookingDetailsDrawer';
+import { CarBookingModal } from '../../modules/cars/components/CarBookingModal';
+import { CarBookingDetailsDrawer } from '../../modules/cars/components/CarBookingDetailsDrawer';
 
 interface BookingsViewProps {
   initialOpenModal?: boolean;
@@ -41,19 +51,35 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
   const { currentBusiness, currentBranchId, currentProvider, currency, taxRate, isTaxEnabled, hasPermission } = useAuth();
   const { t } = useLanguage();
 
+  const isWeddingHall = currentBusiness?.type === 'wedding_hall';
+  const isDresses = currentBusiness?.type === 'dresses' || currentBusiness?.type === 'wedding_dresses';
+  const isSuits = currentBusiness?.type === 'suits' || currentBusiness?.type === 'groom_suits';
+  const isDJ = currentBusiness?.type === 'dj';
+  const isCars = currentBusiness?.type === 'cars' || currentBusiness?.type === 'wedding_cars';
+
   const [bookings, setBookings] = useState<Booking[]>(() =>
     storage.getBookings(currentBusiness?.id, currentBranchId)
   );
   const [activeStatusTab, setActiveStatusTab] = useState<string>('all');
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(initialOpenModal);
+  const [isHallBookingModalOpen, setIsHallBookingModalOpen] = useState(false);
+  const [isDressBookingModalOpen, setIsDressBookingModalOpen] = useState(false);
+  const [isSuitBookingModalOpen, setIsSuitBookingModalOpen] = useState(false);
+  const [isDJBookingModalOpen, setIsDJBookingModalOpen] = useState(false);
+  const [isCarBookingModalOpen, setIsCarBookingModalOpen] = useState(false);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
   React.useEffect(() => {
     if (initialOpenModal) {
-      setIsAddModalOpen(true);
+      if (isWeddingHall) setIsHallBookingModalOpen(true);
+      else if (isDresses) setIsDressBookingModalOpen(true);
+      else if (isSuits) setIsSuitBookingModalOpen(true);
+      else if (isDJ) setIsDJBookingModalOpen(true);
+      else if (isCars) setIsCarBookingModalOpen(true);
+      else setIsAddModalOpen(true);
     }
-  }, [initialOpenModal]);
+  }, [initialOpenModal, isWeddingHall, isDresses, isSuits, isDJ, isCars]);
 
   React.useEffect(() => {
     reloadData();
@@ -324,13 +350,35 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
             إدارة كافة حجوزات ومواعيد الأعراس وربطها بالعميل، الفرع، والخدمات
           </p>
         </div>
-        {hasPermission('manage_bookings') && (
+        {(hasPermission('manage_bookings') ||
+          (isDresses && hasPermission('dress.manage_bookings')) ||
+          (isSuits && hasPermission('suit.manage_bookings')) ||
+          (isDJ && hasPermission('dj.manage_bookings')) ||
+          (isCars && hasPermission('cars.manage_bookings')) ||
+          (isWeddingHall && hasPermission('hall.manage_bookings'))) && (
           <Button
             variant="primary"
             icon={<Plus className="w-4 h-4" />}
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={() => {
+              if (isWeddingHall) setIsHallBookingModalOpen(true);
+              else if (isDresses) setIsDressBookingModalOpen(true);
+              else if (isSuits) setIsSuitBookingModalOpen(true);
+              else if (isDJ) setIsDJBookingModalOpen(true);
+              else if (isCars) setIsCarBookingModalOpen(true);
+              else setIsAddModalOpen(true);
+            }}
           >
-            {t('app.newBooking')}
+            {isWeddingHall
+              ? 'حجز قاعة زفاف جديد'
+              : isDresses
+              ? 'حجز فستان زفاف جديد'
+              : isSuits
+              ? 'حجز بدلة عريس جديد'
+              : isDJ
+              ? 'حجز دي جي وحفل جديد'
+              : isCars
+              ? 'حجز سيارة زفاف جديد'
+              : t('app.newBooking')}
           </Button>
         )}
       </div>
@@ -360,8 +408,25 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
         emptyMessage="لا توجد حجوزات في هذه القائمة"
         emptySubtext="قم بإنشاء حجز جديد وتعيين تفاصيل الزفاف والخدمات المطلوبة"
         emptyAction={{
-          label: 'تسجيل حجز جديد',
-          onClick: () => setIsAddModalOpen(true),
+          label: isWeddingHall
+            ? 'حجز قاعة زفاف جديد'
+            : isDresses
+            ? 'حجز فستان زفاف جديد'
+            : isSuits
+            ? 'حجز بدلة عريس جديد'
+            : isDJ
+            ? 'حجز دي جي وحفل جديد'
+            : isCars
+            ? 'حجز سيارة زفاف جديد'
+            : 'تسجيل حجز جديد',
+          onClick: () => {
+            if (isWeddingHall) setIsHallBookingModalOpen(true);
+            else if (isDresses) setIsDressBookingModalOpen(true);
+            else if (isSuits) setIsSuitBookingModalOpen(true);
+            else if (isDJ) setIsDJBookingModalOpen(true);
+            else if (isCars) setIsCarBookingModalOpen(true);
+            else setIsAddModalOpen(true);
+          },
         }}
       />
 
@@ -485,139 +550,233 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
         </form>
       </Modal>
 
-      {/* Booking Details Drawer */}
-      <Drawer
-        isOpen={!!selectedBooking}
-        onClose={() => setSelectedBooking(null)}
-        title={selectedBooking?.bookingNumber || 'تفاصيل الحجز'}
-        subtitle="سجل بيانات الحجز والخدمات والتحصيلات"
-        width="lg"
-      >
-        {selectedBooking && (
-          <div className="space-y-6">
-            {actionSuccessMessage && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[10px] text-xs font-semibold text-emerald-800 flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>{actionSuccessMessage}</span>
+      {/* Booking Details Drawer - Specialized for Halls, Dresses, or Standard */}
+      {selectedBooking?.hallDetails || isWeddingHall ? (
+        <HallBookingDetailsDrawer
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          onOpenPayment={(b) => {
+            if (onOpenQuickPayment) onOpenQuickPayment(b.id);
+          }}
+        />
+      ) : selectedBooking?.dressDetails || isDresses ? (
+        <DressBookingDetailsDrawer
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          onOpenPayment={(b) => {
+            if (onOpenQuickPayment) onOpenQuickPayment(b.id);
+          }}
+          onUpdated={() => reloadData()}
+        />
+      ) : selectedBooking?.suitDetails || isSuits ? (
+        <SuitBookingDetailsDrawer
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          onOpenPayment={(b) => {
+            if (onOpenQuickPayment) onOpenQuickPayment(b.id);
+          }}
+          onUpdated={() => reloadData()}
+        />
+      ) : selectedBooking?.djDetails || isDJ ? (
+        <DJBookingDetailsDrawer
+          booking={selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          onOpenPayment={(b) => {
+            if (onOpenQuickPayment) onOpenQuickPayment(b.id);
+          }}
+          onUpdated={() => reloadData()}
+        />
+      ) : selectedBooking?.carDetails || isCars ? (
+        <CarBookingDetailsDrawer
+          isOpen={!!selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          booking={selectedBooking}
+          onUpdate={() => reloadData()}
+        />
+      ) : (
+        <Drawer
+          isOpen={!!selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          title={selectedBooking?.bookingNumber || 'تفاصيل الحجز'}
+          subtitle="سجل بيانات الحجز والخدمات والتحصيلات"
+          width="lg"
+        >
+          {selectedBooking && (
+            <div className="space-y-6">
+              {actionSuccessMessage && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-[10px] text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                  <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{actionSuccessMessage}</span>
+                </div>
+              )}
+              {/* Status & Quick Change */}
+              <div className="p-4 rounded-[12px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[#64748B]">الحالة الحالية:</span>
+                  <StatusBadge status={selectedBooking.status} />
+                </div>
+                {hasPermission('manage_bookings') && (
+                  <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between">
+                    <span className="text-xs text-[#1E293B] font-bold">تغيير حالة الحجز:</span>
+                    <div className="flex items-center gap-1">
+                      {(['confirmed', 'in_progress', 'completed', 'cancelled'] as BookingStatus[]).map((st) => (
+                        <button
+                          key={st}
+                          onClick={() => handleUpdateStatus(selectedBooking.id, st)}
+                          className={`text-[10px] px-2 py-1 rounded font-medium border cursor-pointer ${
+                            selectedBooking.status === st
+                              ? 'bg-[#582F8E] text-white border-transparent'
+                              : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-slate-50'
+                          }`}
+                        >
+                          {st === 'confirmed' ? 'تأكيد' : st === 'in_progress' ? 'قيد التنفيذ' : st === 'completed' ? 'اكتمال' : 'إلغاء'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-            {/* Status & Quick Change */}
-            <div className="p-4 rounded-[12px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#64748B]">الحالة الحالية:</span>
-                <StatusBadge status={selectedBooking.status} />
+
+              {/* Event & Customer Information */}
+              <div className="p-4 rounded-[12px] bg-white border border-[#E2E8F0] space-y-2 text-xs">
+                <h4 className="font-bold text-[#1E293B]">بيانات المناسبة والعميل</h4>
+                <div className="space-y-1.5 text-[#475569]">
+                  <p>
+                    <span className="text-[#64748B]">العميل:</span>{' '}
+                    <span className="font-bold text-[#1E293B]">
+                      {customers.find((c) => c.id === selectedBooking.customerId)?.name}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-[#64748B]">تاريخ الفعالية:</span>{' '}
+                    <span className="font-bold text-[#1E293B]">{selectedBooking.eventDate}</span>
+                  </p>
+                  <p>
+                    <span className="text-[#64748B]">الوقت:</span>{' '}
+                    <span>
+                      {selectedBooking.startTime} - {selectedBooking.endTime}
+                    </span>
+                  </p>
+                  <p>
+                    <span className="text-[#64748B]">الفرع:</span>{' '}
+                    <span>
+                      {branches.find((br) => br.id === selectedBooking.branchId)?.name}
+                    </span>
+                  </p>
+                </div>
               </div>
-              {hasPermission('manage_bookings') && (
-                <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between">
-                  <span className="text-xs text-[#1E293B] font-bold">تغيير حالة الحجز:</span>
-                  <div className="flex items-center gap-1">
-                    {(['confirmed', 'in_progress', 'completed', 'cancelled'] as BookingStatus[]).map((st) => (
-                      <button
-                        key={st}
-                        onClick={() => handleUpdateStatus(selectedBooking.id, st)}
-                        className={`text-[10px] px-2 py-1 rounded font-medium border cursor-pointer ${
-                          selectedBooking.status === st
-                            ? 'bg-[#582F8E] text-white border-transparent'
-                            : 'bg-white text-[#475569] border-[#CBD5E1] hover:bg-slate-50'
-                        }`}
+
+              {/* Financials & Balance */}
+              <div className="p-4 rounded-[12px] bg-[#F3EAFA]/30 border border-[#582F8E]/20 space-y-2">
+                <h4 className="text-xs font-bold text-[#582F8E]">البيانات المالية والرصيد</h4>
+                <div className="grid grid-cols-3 gap-2 text-center pt-2">
+                  <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+                    <span className="text-[10px] text-[#64748B] block">الإجمالي</span>
+                    <span className="font-bold text-xs text-[#1E293B]">
+                      {selectedBooking.totalAmount.toLocaleString()} {currency}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+                    <span className="text-[10px] text-[#64748B] block">المدفوع</span>
+                    <span className="font-bold text-xs text-emerald-700">
+                      {selectedBooking.paidAmount.toLocaleString()} {currency}
+                    </span>
+                  </div>
+                  <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
+                    <span className="text-[10px] text-[#64748B] block">المتبقي</span>
+                    <span className="font-bold text-xs text-rose-600">
+                      {(selectedBooking.totalAmount - selectedBooking.paidAmount).toLocaleString()} {currency}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Actions */}
+              {(hasPermission('manage_invoices') || hasPermission('record_payments')) && (
+                <div className="space-y-2">
+                  <h4 className="text-xs font-bold text-[#1E293B]">إجراءات مالية مباشرة</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    {hasPermission('manage_invoices') && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        icon={<Receipt className="w-3.5 h-3.5 text-[#582F8E]" />}
+                        onClick={() => handleGenerateInvoice(selectedBooking)}
                       >
-                        {st === 'confirmed' ? 'تأكيد' : st === 'in_progress' ? 'قيد التنفيذ' : st === 'completed' ? 'اكتمال' : 'إلغاء'}
-                      </button>
-                    ))}
+                        إصدار فاتورة للحجز
+                      </Button>
+                    )}
+                    {hasPermission('record_payments') && (
+                      <Button
+                        size="sm"
+                        variant="soft"
+                        icon={<CreditCard className="w-3.5 h-3.5" />}
+                        onClick={() => {
+                          if (onOpenQuickPayment) {
+                            onOpenQuickPayment(selectedBooking.id);
+                          }
+                        }}
+                      >
+                        تسجيل دفعة قبض
+                      </Button>
+                    )}
                   </div>
                 </div>
               )}
             </div>
+          )}
+        </Drawer>
+      )}
 
-            {/* Event & Customer Information */}
-            <div className="p-4 rounded-[12px] bg-white border border-[#E2E8F0] space-y-2 text-xs">
-              <h4 className="font-bold text-[#1E293B]">بيانات المناسبة والعميل</h4>
-              <div className="space-y-1.5 text-[#475569]">
-                <p>
-                  <span className="text-[#64748B]">العميل:</span>{' '}
-                  <span className="font-bold text-[#1E293B]">
-                    {customers.find((c) => c.id === selectedBooking.customerId)?.name}
-                  </span>
-                </p>
-                <p>
-                  <span className="text-[#64748B]">تاريخ الفعالية:</span>{' '}
-                  <span className="font-bold text-[#1E293B]">{selectedBooking.eventDate}</span>
-                </p>
-                <p>
-                  <span className="text-[#64748B]">الوقت:</span>{' '}
-                  <span>
-                    {selectedBooking.startTime} - {selectedBooking.endTime}
-                  </span>
-                </p>
-                <p>
-                  <span className="text-[#64748B]">الفرع:</span>{' '}
-                  <span>
-                    {branches.find((br) => br.id === selectedBooking.branchId)?.name}
-                  </span>
-                </p>
-              </div>
-            </div>
+      {/* Hall Booking Modal */}
+      <HallBookingModal
+        isOpen={isHallBookingModalOpen}
+        onClose={() => {
+          setIsHallBookingModalOpen(false);
+          reloadData();
+        }}
+        onBookingCreated={() => reloadData()}
+      />
 
-            {/* Financials & Balance */}
-            <div className="p-4 rounded-[12px] bg-[#F3EAFA]/30 border border-[#582F8E]/20 space-y-2">
-              <h4 className="text-xs font-bold text-[#582F8E]">البيانات المالية والرصيد</h4>
-              <div className="grid grid-cols-3 gap-2 text-center pt-2">
-                <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
-                  <span className="text-[10px] text-[#64748B] block">الإجمالي</span>
-                  <span className="font-bold text-xs text-[#1E293B]">
-                    {selectedBooking.totalAmount.toLocaleString()} {currency}
-                  </span>
-                </div>
-                <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
-                  <span className="text-[10px] text-[#64748B] block">المدفوع</span>
-                  <span className="font-bold text-xs text-emerald-700">
-                    {selectedBooking.paidAmount.toLocaleString()} {currency}
-                  </span>
-                </div>
-                <div className="p-2 rounded-lg bg-white border border-[#E2E8F0]">
-                  <span className="text-[10px] text-[#64748B] block">المتبقي</span>
-                  <span className="font-bold text-xs text-rose-600">
-                    {(selectedBooking.totalAmount - selectedBooking.paidAmount).toLocaleString()} {currency}
-                  </span>
-                </div>
-              </div>
-            </div>
+      {/* Dress Booking Modal */}
+      <DressBookingModal
+        isOpen={isDressBookingModalOpen}
+        onClose={() => {
+          setIsDressBookingModalOpen(false);
+          reloadData();
+        }}
+        onBookingCreated={() => reloadData()}
+      />
 
-            {/* Quick Actions */}
-            {(hasPermission('manage_invoices') || hasPermission('record_payments')) && (
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold text-[#1E293B]">إجراءات مالية مباشرة</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  {hasPermission('manage_invoices') && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      icon={<Receipt className="w-3.5 h-3.5 text-[#582F8E]" />}
-                      onClick={() => handleGenerateInvoice(selectedBooking)}
-                    >
-                      إصدار فاتورة للحجز
-                    </Button>
-                  )}
-                  {hasPermission('record_payments') && (
-                    <Button
-                      size="sm"
-                      variant="soft"
-                      icon={<CreditCard className="w-3.5 h-3.5" />}
-                      onClick={() => {
-                        if (onOpenQuickPayment) {
-                          onOpenQuickPayment(selectedBooking.id);
-                        }
-                      }}
-                    >
-                      تسجيل دفعة قبض
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </Drawer>
+      {/* Suit Booking Modal */}
+      <SuitBookingModal
+        isOpen={isSuitBookingModalOpen}
+        onClose={() => {
+          setIsSuitBookingModalOpen(false);
+          reloadData();
+        }}
+        onBookingCreated={() => reloadData()}
+      />
+
+      {/* DJ Booking Modal */}
+      <DJBookingModal
+        isOpen={isDJBookingModalOpen}
+        onClose={() => {
+          setIsDJBookingModalOpen(false);
+          reloadData();
+        }}
+        onSaved={() => reloadData()}
+      />
+
+      {/* Wedding Car Booking Modal */}
+      <CarBookingModal
+        isOpen={isCarBookingModalOpen}
+        onClose={() => {
+          setIsCarBookingModalOpen(false);
+          reloadData();
+        }}
+        onSuccess={() => reloadData()}
+      />
     </div>
   );
 };

@@ -15,6 +15,13 @@ import {
   Conversation,
   Notification,
 } from '../types';
+import { initialSuits } from '../modules/suits/data/demoData';
+import { initialDJs } from '../modules/dj/data/demoData';
+import { getEventAbsoluteInterval, validateEventTimes } from '../modules/dj/services/djTimeUtils';
+import {
+  getEventAbsoluteInterval as getCarAbsoluteInterval,
+  validateCarTimes,
+} from '../modules/cars/services/carTimeUtils';
 
 const STORAGE_KEYS = {
   USERS: 'ydp_users',
@@ -64,6 +71,18 @@ const initialProvider: Provider = {
 
 const initialUsers: User[] = [
   {
+    id: 'usr_admin_platform',
+    name: 'أدمن منصة Your Day (Platform Admin)',
+    nameEn: 'Your Day Platform Admin',
+    email: 'admin@yourday.eg',
+    phone: '+20 100 000 0001',
+    role: 'platform_admin',
+    providerId: 'prov_egypt_1',
+    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_acc_1'],
+    accessibleBranchIds: ['all'],
+    createdAt: '2024-01-01T00:00:00Z',
+  },
+  {
     id: 'usr_owner_1',
     name: 'م. أحمد حسام الشريف',
     nameEn: 'Eng. Ahmed El Sherif',
@@ -71,7 +90,7 @@ const initialUsers: User[] = [
     phone: '+20 100 123 4567',
     role: 'owner',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_cars_1', 'biz_acc_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_acc_1'],
     accessibleBranchIds: ['all'],
     createdAt: '2024-01-15T00:00:00Z',
   },
@@ -83,7 +102,7 @@ const initialUsers: User[] = [
     phone: '+20 111 987 6543',
     role: 'manager',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_cars_1', 'biz_acc_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_acc_1', 'biz_makeup_1'],
     accessibleBranchIds: ['all'],
     createdAt: '2024-02-01T00:00:00Z',
   },
@@ -107,7 +126,7 @@ const initialUsers: User[] = [
     phone: '+20 102 456 7890',
     role: 'accountant',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_cars_1', 'biz_dresses_1', 'biz_acc_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_cars_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_acc_1', 'biz_makeup_1'],
     accessibleBranchIds: ['all'],
     createdAt: '2024-03-01T00:00:00Z',
   },
@@ -119,8 +138,8 @@ const initialUsers: User[] = [
     phone: '+20 106 789 0123',
     role: 'employee',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_dresses_1'],
-    accessibleBranchIds: ['br_dresses_korba'],
+    accessibleBusinessIds: ['biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_makeup_1'],
+    accessibleBranchIds: ['br_dresses_korba', 'br_suits_mohandessin', 'br_suits_heliopolis', 'br_dj_cairo', 'br_dj_giza', 'br_makeup_tagamoa', 'br_makeup_zayed'],
     createdAt: '2024-03-15T00:00:00Z',
   },
   {
@@ -131,8 +150,8 @@ const initialUsers: User[] = [
     phone: '+20 115 678 9012',
     role: 'staff',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_cars_1'],
-    accessibleBranchIds: ['br_cars_cairo'],
+    accessibleBusinessIds: ['biz_cars_1', 'biz_suits_1'],
+    accessibleBranchIds: ['br_cars_cairo', 'br_suits_mohandessin'],
     createdAt: '2024-04-01T00:00:00Z',
   },
 ];
@@ -167,6 +186,34 @@ const initialBusinesses: Business[] = [
     createdAt: '2024-02-01T00:00:00Z',
   },
   {
+    id: 'biz_suits_1',
+    providerId: 'prov_egypt_1',
+    name: 'دار أوسكار لبدلات العريس والتاكسيدو',
+    nameEn: 'Oscar Groom Tuxedos & Suits',
+    type: 'suits',
+    licenseNumber: 'CR-EG-198420-S',
+    phone: '+20 2 3345 8899',
+    email: 'suits@laylatelomr.eg',
+    status: 'active',
+    branchesCount: 2,
+    description: 'أرقى تشكيلة بدلات تاكسيدو ملكية، تفصيل إيطالي مخصص، قمصان وبابيون وإكسسوارات رجالية راقية للزفاف والمناسبات.',
+    createdAt: '2024-02-10T00:00:00Z',
+  },
+  {
+    id: 'biz_dj_1',
+    providerId: 'prov_egypt_1',
+    name: 'شركة نغم لهندسة الصوت والدي جي',
+    nameEn: 'Nagham DJ & Sound Engineering',
+    type: 'dj',
+    licenseNumber: 'CR-EG-198420-DJ',
+    phone: '+20 2 2795 4400',
+    email: 'dj@laylatelomr.eg',
+    status: 'active',
+    branchesCount: 2,
+    description: 'أرقى عروض الدي جي وحفلات الزفاف، أحدث أنظمة الصوت لاين أري، إضاءة متحركة، مؤثرات بصرية وطواقم فنية متخصصة.',
+    createdAt: '2024-03-01T00:00:00Z',
+  },
+  {
     id: 'biz_cars_1',
     providerId: 'prov_egypt_1',
     name: 'رويال ليموزين مصر لسيارات الزفاف',
@@ -176,7 +223,7 @@ const initialBusinesses: Business[] = [
     phone: '+20 100 555 7788',
     email: 'cars@laylatelomr.eg',
     status: 'active',
-    branchesCount: 1,
+    branchesCount: 2,
     description: 'أسطول سيارات رولز رويس فانتوم، مرسيدس مايباخ، وكابريوليه كلاسيك مع سائقين مدربين وتزيين راقي.',
     createdAt: '2024-03-01T00:00:00Z',
   },
@@ -194,9 +241,83 @@ const initialBusinesses: Business[] = [
     description: 'أطقم زفاف زركون وألماس سويسري فاخر، تيجان ملكية، طرحات مشغولة يدوياً، وأزرار أكمام وساعات للعريس.',
     createdAt: '2024-04-10T00:00:00Z',
   },
+  {
+    id: 'biz_makeup_1',
+    providerId: 'prov_egypt_1',
+    name: 'مركز لمسة حرير لميكب العرائس والجمال',
+    nameEn: 'Silk Touch Bridal Makeup & Beauty Studio',
+    type: 'makeup',
+    licenseNumber: 'CR-EG-198420-MU',
+    phone: '+20 102 999 8811',
+    email: 'makeup@laylatelomr.eg',
+    status: 'active',
+    branchesCount: 2,
+    description: 'أرقى خدمات ميكب العرائس الملكي، تسريحات الشعر الفاخرة، بروفات مسبقة وخدمات منزلية وخارجية بأفخم الماركات العالمية.',
+    createdAt: '2024-03-01T00:00:00Z',
+  },
 ];
 
 const initialBranches: Branch[] = [
+  {
+    id: 'br_dj_cairo',
+    businessId: 'biz_dj_1',
+    providerId: 'prov_egypt_1',
+    name: 'فرع مدينة نصر - القاهرة',
+    nameEn: 'Nasr City Branch - Cairo',
+    code: 'CAI-DJ01',
+    city: 'القاهرة',
+    address: 'شارع عباس العقاد، مدينة نصر',
+    phone: '+20 2 2270 3344',
+    managerEmployeeId: 'usr_employee_1',
+    isActive: true,
+    capacity: 20,
+    createdAt: '2024-03-01T00:00:00Z',
+  },
+  {
+    id: 'br_dj_giza',
+    businessId: 'biz_dj_1',
+    providerId: 'prov_egypt_1',
+    name: 'فرع الشيخ زايد - الجيزة',
+    nameEn: 'Sheikh Zayed Branch - Giza',
+    code: 'GIZ-DJ02',
+    city: 'الجيزة',
+    address: 'وصلة دهشور، الشيخ زايد',
+    phone: '+20 2 3850 7788',
+    managerEmployeeId: 'usr_employee_1',
+    isActive: true,
+    capacity: 15,
+    createdAt: '2024-03-15T00:00:00Z',
+  },
+  {
+    id: 'br_suits_mohandessin',
+    businessId: 'biz_suits_1',
+    providerId: 'prov_egypt_1',
+    name: 'فرع المهندسين - الجيزة',
+    nameEn: 'Mohandessin Branch - Giza',
+    code: 'GIZ-ST01',
+    city: 'الجيزة',
+    address: 'شارع جامعة الدول العربية، المهندسين',
+    phone: '+20 2 3760 1122',
+    managerEmployeeId: 'usr_employee_1',
+    isActive: true,
+    capacity: 50,
+    createdAt: '2024-02-10T00:00:00Z',
+  },
+  {
+    id: 'br_suits_heliopolis',
+    businessId: 'biz_suits_1',
+    providerId: 'prov_egypt_1',
+    name: 'فرع مصر الجديدة - القاهرة',
+    nameEn: 'Heliopolis Branch - Cairo',
+    code: 'CAI-ST02',
+    city: 'القاهرة',
+    address: 'شارع الميرغني، مصر الجديدة',
+    phone: '+20 2 2419 5566',
+    managerEmployeeId: 'usr_employee_1',
+    isActive: true,
+    capacity: 45,
+    createdAt: '2024-02-20T00:00:00Z',
+  },
   {
     id: 'br_hall_tagamoa',
     businessId: 'biz_hall_1',
@@ -272,6 +393,21 @@ const initialBranches: Branch[] = [
     createdAt: '2024-03-01T00:00:00Z',
   },
   {
+    id: 'br_cars_giza',
+    businessId: 'biz_cars_1',
+    providerId: 'prov_egypt_1',
+    name: 'مركز أسطول الشيخ زايد والجيزة',
+    nameEn: 'Sheikh Zayed & Giza Fleet Center',
+    code: 'GIZ-CR02',
+    city: 'الجيزة',
+    address: 'محور 26 يوليو، مدخل زايد 2000، الشيخ زايد',
+    phone: '+20 102 456 7890',
+    managerEmployeeId: 'usr_staff_1',
+    isActive: true,
+    capacity: 25,
+    createdAt: '2024-03-10T00:00:00Z',
+  },
+  {
     id: 'br_acc_mallofarabia',
     businessId: 'biz_acc_1',
     providerId: 'prov_egypt_1',
@@ -284,6 +420,36 @@ const initialBranches: Branch[] = [
     isActive: true,
     capacity: 50,
     createdAt: '2024-04-10T00:00:00Z',
+  },
+  {
+    id: 'br_makeup_tagamoa',
+    businessId: 'biz_makeup_1',
+    providerId: 'prov_egypt_1',
+    name: 'فرع التجمع الخامس (القاهرة الجديدة)',
+    nameEn: 'Fifth Settlement Beauty Center',
+    code: 'CAI-MU01',
+    city: 'القاهرة الجديدة',
+    address: 'شارع التسعين الشمالي، التجمع الخامس',
+    phone: '+20 102 999 8811',
+    managerEmployeeId: 'usr_employee_1',
+    isActive: true,
+    capacity: 25,
+    createdAt: '2024-03-01T00:00:00Z',
+  },
+  {
+    id: 'br_makeup_zayed',
+    businessId: 'biz_makeup_1',
+    providerId: 'prov_egypt_1',
+    name: 'فرع الشيخ زايد (الجيزة)',
+    nameEn: 'Sheikh Zayed Studio',
+    code: 'GIZ-MU02',
+    city: 'الجيزة',
+    address: 'محور 26 يوليو، كابيتال بيزنس بارك، الشيخ زايد',
+    phone: '+20 102 999 8822',
+    managerEmployeeId: 'usr_employee_1',
+    isActive: true,
+    capacity: 20,
+    createdAt: '2024-03-15T00:00:00Z',
   },
 ];
 
@@ -689,6 +855,41 @@ const initialBookings: Booking[] = [
     status: 'confirmed',
     paymentStatus: 'partial',
     notes: 'الدفعة النهائية مستحقة قبل أسبوع من موعد الحفل',
+    hallDetails: {
+      hallId: 'hall_baron_royal',
+      hallName: 'القاعة الملكية الكبرى',
+      packageId: 'pkg_diamond_royal',
+      packageName: 'باقة الألماظ الملكية الشاملة (Diamond VIP)',
+      guestCount: 300,
+      menuId: 'menu_royal_buffet',
+      menuName: 'بوفيه الملوك الملكي VIP (Open Buffet)',
+      cakeId: 'cake_royal_pearl_5',
+      cakeName: 'تورتة اللؤلؤ الملكية - 5 أدوار',
+      decorationId: 'decor_mirror_lilies',
+      decorationName: 'كوشة المرايا الملكية وزهور الليليوم الطبيعية',
+      entertainmentIds: ['ent_star_zaffa', 'ent_dj_pro', 'ent_fire_show'],
+      entertainmentNames: [
+        'زفة النجوم الإسكندرانية والفرقة الاستعراضية',
+        'عرض الدي جي وهندسة الصوت ومؤثرات المسرح',
+        'عرض الفاير شو البارد وألعاب الأضواء والسباركيلز',
+      ],
+      songRequests: {
+        entranceSong: 'طلة عروس - حسين الجسمي',
+        firstDanceSong: 'من أول دقيقة - إليسا وسعد لمجرد',
+        cakeSong: 'مبروك يا عرايسنا - رامي عياش',
+        specialNotes: 'تأكيد انطلاق الفاير شو البارد فور بدء الرقصة الأولى وتقطيع التورتة',
+        playlistItems: [
+          'أغاني فيروز وقت استقبال الضيوف والكوكتيل',
+          'زفة بلدي إسكندراني بالطبول والمزامير',
+          'ميدلي أغاني تسعينات مصرية',
+        ],
+      },
+      baseHallPrice: 85000,
+      packagePrice: 165000,
+      menuPerPersonPrice: 420,
+      additionalServicesPrice: 15000,
+      discountAmount: 0,
+    },
     createdAt: '2026-08-10T10:30:00Z',
   },
   {
@@ -710,6 +911,48 @@ const initialBookings: Booking[] = [
     status: 'confirmed',
     paymentStatus: 'paid',
     notes: 'تم سداد كامل المبلغ مع اعتماد خط سير الزفة من الزمالك للشيخ زايد',
+    carDetails: {
+      vehicleId: 'veh_maybach_s680',
+      vehicleName: 'مرسيدس-مايباخ S-Class S680 فاخرة',
+      vehiclePlate: 'ق هـ ر 1984',
+      vehicleCategory: 'luxury_sedan',
+      driverId: 'drv_mohamed_ragab',
+      driverName: 'الكابتن محمد رجب',
+      driverPhone: '+20 100 234 5678',
+      withDriver: true,
+      packageId: 'pkg_wedding_entrance',
+      packageName: 'باقة زفة العروسين الملكية (Wedding Entrance)',
+      pickupLocation: 'فندق ماريوت الزمالك - صالون التجميل',
+      destinationLocation: 'فندق الفورسيزونز نايل بلازا - جاردن سيتي',
+      pickupTime: '15:00',
+      eventDate: '2026-10-25',
+      startTime: '15:00',
+      endTime: '01:00',
+      durationHours: 10,
+      preparationBufferMinutes: 60,
+      postTripBufferMinutes: 45,
+      preparationStartTime: '14:00',
+      postTripEndTime: '01:45',
+      stops: [
+        { order: 1, location: 'صالون الكوافير - الزمالك', arrivalTime: '15:00' },
+        { order: 2, location: 'قصر محمد علي بالمنيل (جلسة التصوير)', arrivalTime: '17:00' },
+        { order: 3, location: 'مدخل قاعة الفورسيزونز جاردن سيتي', arrivalTime: '19:30' },
+      ],
+      bridePickupLocation: 'فندق ماريوت الزمالك',
+      groomPickupLocation: 'نادي الجزيرة - الزمالك',
+      venueArrivalLocation: 'فندق الفورسيزونز نايل بلازا',
+      returnTrip: true,
+      returnTripTime: '01:00',
+      specialInstructions: 'تزيين السيارة بورد طبيعي هولندي أبيض مع شريط ساتان كلاسيكي',
+      basePrice: 18000,
+      extraHoursCount: 4,
+      extraHourRate: 1000,
+      extraHoursPrice: 4000,
+      stopsPrice: 800,
+      driverFee: 1200,
+      addonsPrice: 0,
+      discountAmount: 0,
+    },
     createdAt: '2026-08-20T12:00:00Z',
   },
   {
@@ -732,6 +975,37 @@ const initialBookings: Booking[] = [
     status: 'in_progress',
     paymentStatus: 'paid',
     notes: 'موعد البروفة النهائية محدد يوم 12 أكتوبر 2026',
+    dressDetails: {
+      dressId: 'dress_princess_jasmine',
+      dressName: 'فستان الأميرة ياسمين',
+      dressCode: 'DR-PRN-02',
+      selectedSize: '38',
+      isCustomFit: true,
+      measurements: {
+        bust: 88,
+        waist: 66,
+        hips: 96,
+        length: 155,
+      },
+      rentalStartDate: '2026-10-16',
+      rentalEndDate: '2026-10-20',
+      fittingAppointmentDates: ['2026-10-05', '2026-10-12'],
+      alterationCost: 1500,
+      alterationsDetails: {
+        types: ['waist', 'length'],
+        description: 'تضييق الخصر 2 سم وتقصير الحاشية الأمامية',
+        cost: 1500,
+        dueDate: '2026-10-10',
+      },
+      selectedAccessories: [
+        { id: 'acc_underskirt_6', name: 'جيبونة ملوكي 6 أدوار لتكبير التنورة', category: 'underskirt', price: 0 },
+        { id: 'acc_veil_cathedral', name: 'طرحة زفاف كاتيدرال ملكية (3 أمتار)', category: 'veil', price: 2500 },
+      ],
+      depositAmount: 8000,
+      depositRefundStatus: 'pending',
+      returnStatus: 'pending_return',
+      expectedReturnDate: '2026-10-20',
+    },
     createdAt: '2026-08-25T14:15:00Z',
   },
   {
@@ -754,6 +1028,181 @@ const initialBookings: Booking[] = [
     paymentStatus: 'partial',
     notes: 'تأمين استرجاع مسترد 3,000 ج.م عند إعادة الطقم والتاج بحالة سليمة',
     createdAt: '2026-09-12T15:00:00Z',
+  },
+  {
+    id: 'bk_1005',
+    bookingNumber: 'BK-2026-1005',
+    providerId: 'prov_egypt_1',
+    businessId: 'biz_suits_1',
+    branchId: 'br_suits_mohandessin',
+    customerId: 'cust_1',
+    weddingId: 'wed_1',
+    serviceIds: ['suit_black_tie_oscar'],
+    productIds: ['suit_black_tie_oscar'],
+    bookingDate: '2026-09-01',
+    eventDate: '2026-10-24',
+    startTime: '15:00',
+    endTime: '17:00',
+    totalAmount: 11000,
+    depositAmount: 4000,
+    paidAmount: 11000,
+    status: 'confirmed',
+    paymentStatus: 'paid',
+    notes: 'حجز تاكسيدو ملكي شال فاخر مع طقم أزرار أكمام وبابيون حرير',
+    suitDetails: {
+      suitId: 'suit_black_tie_oscar',
+      suitName: 'تاكسيدو الباشا الملكي شال لابيل (Royal Shawl Tuxedo)',
+      suitCode: 'ST-ROYAL-01',
+      selectedSize: '50',
+      measurements: {
+        height: 182,
+        weight: 80,
+        chest: 104,
+        waist: 88,
+        shoulder: 46,
+        sleeveLength: 64,
+        jacketLength: 76,
+        trouserWaist: 86,
+        trouserLength: 106,
+        thigh: 60,
+        neck: 41,
+        notes: 'تقصير البنطلون 2 سم وتجسيم بسيط في خصر الجاكيت',
+      },
+      rentalStartDate: '2026-10-23',
+      rentalEndDate: '2026-10-26',
+      expectedReturnDate: '2026-10-26',
+      fittingAppointmentDates: ['2026-10-18'],
+      alterationCost: 600,
+      alterationsDetails: {
+        types: ['shortening', 'waist_adjustment'],
+        description: 'تقصير بنطلون التاكسيدو بمقدار 2 سم وتضييق خصر الجاكيت',
+        cost: 600,
+        dueDate: '2026-10-22',
+      },
+      selectedAccessories: [
+        { id: 'acc_suit_bowtie_silk', name: 'بابيون سهرة حرير طبيعي أسود إيطالي', category: 'bow_tie', price: 0 },
+        { id: 'acc_suit_cufflinks_onyx', name: 'طقم أزرار أكمام بلاتين مرصع بالأونيكس الأسود', category: 'cufflinks', price: 0 },
+        { id: 'acc_suit_shirt_wing', name: 'قميص تاكسيدو سهرة فاخر (Wing Collar)', category: 'shirt', price: 900 },
+      ],
+      depositAmount: 4000,
+      depositRefundStatus: 'pending',
+      returnStatus: 'returned',
+    },
+    createdAt: '2026-09-01T10:00:00Z',
+  },
+  {
+    id: 'bk_1006',
+    bookingNumber: 'BK-2026-1006',
+    providerId: 'prov_egypt_1',
+    businessId: 'biz_dj_1',
+    branchId: 'br_dj_cairo',
+    customerId: 'cust_1',
+    weddingId: 'wed_1',
+    serviceIds: ['pkg_wedding_gold'],
+    productIds: ['eq_rcf_sub8006', 'eq_cold_spark'],
+    bookingDate: '2026-09-05',
+    eventDate: '2026-10-18',
+    startTime: '19:00',
+    endTime: '01:00',
+    totalAmount: 24500,
+    depositAmount: 10000,
+    paidAmount: 10000,
+    status: 'confirmed',
+    paymentStatus: 'partial',
+    notes: 'حجز دي جي الباقة الذهبية الملكية مع ماكينة سباركيلز وساب ووفر عملاق',
+    djDetails: {
+      djId: 'dj_omar',
+      djName: 'عمر كابو (DJ Omar Capo)',
+      isTeam: false,
+      packageId: 'pkg_wedding_gold',
+      packageName: 'باقة الزفاف الذهبية (Gold VIP Wedding)',
+      eventDate: '2026-10-18',
+      startTime: '19:00',
+      endTime: '01:00',
+      durationHours: 6,
+      setupStartTime: '17:30',
+      teardownEndTime: '02:00',
+      venueName: 'قصر البارون الكبرى - القاعة الملكية',
+      venueAddress: 'شارع التسعين الجنوبي، التجمع الخامس',
+      isOutdoor: false,
+      expectedGuests: 300,
+      mcIncluded: true,
+      mcName: 'أحمد نبيل (MC Ahmed Nabil)',
+      selectedEquipmentIds: ['eq_rcf_sub8006', 'eq_cold_spark'],
+      songRequests: {
+        entranceSong: 'طلة عروس - حسين الجسمي',
+        firstDanceSong: 'من أول دقيقة - إليسا وسعد لمجرد',
+        cakeSong: 'مبروك يا عرايسنا - رامي عياش',
+        brideEntranceSong: 'زفة ملكية - ماجد المهندس',
+        groomEntranceSong: 'دقوا المزاهر - فريد الأطرش',
+        requestedSongs: [
+          'سطلانة - عبد الباسط حمودة',
+          'وسع وسع - أحمد سعد',
+          'حبيبي يا ليل - عمرو دياب',
+          'الغزالة رايقة - كريم محمود عبد العزيز',
+        ],
+        doNotPlaySongs: [
+          'أغاني مهرجانات غير لائقة',
+          'أغاني أجنبية صاخبة في بداية الحفل',
+        ],
+        preferredGenres: ['arabic', 'egyptian', 'shaabi', 'pop', 'mixed'],
+        notes: 'التركيز على رقصة السلو مع تشغيل السحابة الباردة والشرارات الفورية',
+      },
+      basePackagePrice: 22000,
+      mcFee: 0,
+      equipmentAddonsPrice: 2500,
+      discountAmount: 0,
+      notes: 'تنسيق موعد الدخول مع مهندس صوت القاعة قبل الحفل بساعتين',
+    },
+    createdAt: '2026-09-05T11:00:00Z',
+  },
+  {
+    id: 'bk_1007',
+    bookingNumber: 'BK-MU-2026-1007',
+    providerId: 'prov_egypt_1',
+    businessId: 'biz_makeup_1',
+    branchId: 'br_makeup_tagamoa',
+    customerId: 'cust_1',
+    weddingId: 'wed_1',
+    serviceIds: ['srv_bridal_royal_vip'],
+    productIds: [],
+    bookingDate: '2026-08-15',
+    eventDate: '2026-10-18',
+    startTime: '11:00',
+    endTime: '15:00',
+    totalAmount: 18000,
+    depositAmount: 5000,
+    paidAmount: 5000,
+    status: 'confirmed',
+    paymentStatus: 'partial',
+    notes: 'تجهيز العروس مريم القاضي لجلسة تصوير زفاف القاعة الملكية',
+    makeupDetails: {
+      artistId: 'art_nour_elsharif',
+      artistName: 'نور الهدى الشريف',
+      assistantIds: ['art_sara_farid'],
+      assistantNames: ['سارة فريد'],
+      packageId: 'srv_bridal_royal_vip',
+      packageName: 'باقة العروس الملكية VIP الكاملة',
+      serviceCategory: 'bridal',
+      locationType: 'studio',
+      locationAddress: 'فرع التجمع الخامس',
+      travelFee: 0,
+      companionCount: 0,
+      companionTotal: 0,
+      trialSessionDate: '2026-10-05',
+      trialSessionStatus: 'completed',
+      readyByTime: '15:30',
+      skinTypeNotes: 'بشرة مختلطة حساسة - تفضل درجات النيود المضيئة والرموش الطبيعية',
+      selectedAddonIds: [],
+      addonsPrice: 0,
+      basePrice: 18000,
+      discountAmount: 0,
+      bufferMinutesBefore: 45,
+      bufferMinutesAfter: 45,
+      preparationStartTime: '10:15',
+      postSessionEndTime: '15:45',
+    },
+    createdAt: '2026-08-15T12:00:00Z',
   },
 ];
 
@@ -834,6 +1283,55 @@ const initialInvoices: Invoice[] = [
     ],
     createdAt: '2026-08-25T14:30:00Z',
   },
+  {
+    id: 'inv_2006',
+    invoiceNumber: 'INV-EG-2026-006',
+    providerId: 'prov_egypt_1',
+    businessId: 'biz_dj_1',
+    branchId: 'br_dj_cairo',
+    customerId: 'cust_1',
+    bookingId: 'bk_1006',
+    issueDate: '2026-09-05',
+    dueDate: '2026-10-18',
+    subtotal: 21491.23,
+    taxRateApplied: 14,
+    taxAmount: 3008.77,
+    discountAmount: 0,
+    totalAmount: 24500,
+    paidAmount: 10000,
+    status: 'partially_paid',
+    currency: 'EGP',
+    notes: 'فاتورة ضريبية رسمية لحجز باقة الدي جي الملكية والمؤثرات الصوتية',
+    items: [
+      { id: 'item_dj1', description: 'باقة الزفاف الذهبية (Gold VIP Wedding) - دي جي + مهندس صوت + MC', type: 'service', quantity: 1, unitPrice: 22000, total: 22000 },
+      { id: 'item_dj2', description: 'إضافة ساب ووفر عملاق RCF ومؤثرات سباركيلز باردة', type: 'product', quantity: 1, unitPrice: 2500, total: 2500 },
+    ],
+    createdAt: '2026-09-05T11:30:00Z',
+  },
+  {
+    id: 'inv_2007',
+    invoiceNumber: 'INV-EG-2026-007',
+    providerId: 'prov_egypt_1',
+    businessId: 'biz_makeup_1',
+    branchId: 'br_makeup_tagamoa',
+    customerId: 'cust_1',
+    bookingId: 'bk_1007',
+    issueDate: '2026-08-15',
+    dueDate: '2026-10-18',
+    subtotal: 15789.47,
+    taxRateApplied: 14,
+    taxAmount: 2210.53,
+    discountAmount: 0,
+    totalAmount: 18000,
+    paidAmount: 5000,
+    status: 'partially_paid',
+    currency: 'EGP',
+    notes: 'فاتورة ضريبية رسمية لحجز باقة العروس الملكية VIP',
+    items: [
+      { id: 'item_mu1', description: 'باقة العروس الملكية VIP الكاملة - الخبيرة نور الهدى الشريف', type: 'service', quantity: 1, unitPrice: 18000, total: 18000 },
+    ],
+    createdAt: '2026-08-15T12:30:00Z',
+  },
 ];
 
 const initialPayments: Payment[] = [
@@ -911,6 +1409,44 @@ const initialPayments: Payment[] = [
     paymentDate: '2026-08-25',
     recordedByEmployeeId: 'usr_manager_1',
     notes: 'سداد كامل قيمة فستان العروس وجلسة البروفات',
+    status: 'successful',
+  },
+  {
+    id: 'pay_3006',
+    paymentNumber: 'REC-EG-2026-006',
+    providerId: 'prov_egypt_1',
+    businessId: 'biz_dj_1',
+    branchId: 'br_dj_cairo',
+    invoiceId: 'inv_2006',
+    bookingId: 'bk_1006',
+    customerId: 'cust_1',
+    amount: 10000,
+    currency: 'EGP',
+    paymentMethod: 'electronic_wallet',
+    paymentProviderName: 'إنستاباي InstaPay',
+    transactionRef: 'INSTA-DJ-449102',
+    paymentDate: '2026-09-05',
+    recordedByEmployeeId: 'usr_owner_1',
+    notes: 'عربون تأكيد حجز دي جي الزفاف الملكي عبر إنستاباي',
+    status: 'successful',
+  },
+  {
+    id: 'pay_3007',
+    paymentNumber: 'REC-EG-2026-007',
+    providerId: 'prov_egypt_1',
+    businessId: 'biz_makeup_1',
+    branchId: 'br_makeup_tagamoa',
+    invoiceId: 'inv_2007',
+    bookingId: 'bk_1007',
+    customerId: 'cust_1',
+    amount: 5000,
+    currency: 'EGP',
+    paymentMethod: 'electronic_wallet',
+    paymentProviderName: 'إنستاباي InstaPay',
+    transactionRef: 'INSTA-MU-889104',
+    paymentDate: '2026-08-15',
+    recordedByEmployeeId: 'usr_owner_1',
+    notes: 'عربون تأكيد حجز باقة ميكب العروس الملكية عبر إنستاباي',
     status: 'successful',
   },
 ];
@@ -1038,10 +1574,16 @@ const initialNotifications: Notification[] = [
 ];
 
 class StorageService {
+  private memoryStore: Record<string, string> = {};
+
   private get<T>(key: string, fallback: T): T {
     try {
-      const data = localStorage.getItem(key);
-      return data ? JSON.parse(data) : fallback;
+      if (typeof localStorage !== 'undefined') {
+        const data = localStorage.getItem(key);
+        return data ? JSON.parse(data) : fallback;
+      }
+      const memData = this.memoryStore[key];
+      return memData ? JSON.parse(memData) : fallback;
     } catch {
       return fallback;
     }
@@ -1049,7 +1591,11 @@ class StorageService {
 
   private set<T>(key: string, value: T): void {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const serialized = JSON.stringify(value);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(key, serialized);
+      }
+      this.memoryStore[key] = serialized;
     } catch (e) {
       console.error(`Error saving to localStorage [${key}]:`, e);
     }
@@ -1247,6 +1793,30 @@ class StorageService {
   // Bookings
   public getBookings(businessId?: string, branchId?: string): Booking[] {
     let list = this.get(STORAGE_KEYS.BOOKINGS, initialBookings);
+    const bk1 = list.find((b: Booking) => b.id === 'bk_1001');
+    if (bk1 && !bk1.hallDetails) {
+      const initBk1 = initialBookings.find((b) => b.id === 'bk_1001');
+      if (initBk1?.hallDetails) {
+        bk1.hallDetails = initBk1.hallDetails;
+        this.set(STORAGE_KEYS.BOOKINGS, list);
+      }
+    }
+    const bk3 = list.find((b: Booking) => b.id === 'bk_1003');
+    if (bk3 && !bk3.dressDetails) {
+      const initBk3 = initialBookings.find((b) => b.id === 'bk_1003');
+      if (initBk3?.dressDetails) {
+        bk3.dressDetails = initBk3.dressDetails;
+        this.set(STORAGE_KEYS.BOOKINGS, list);
+      }
+    }
+    const bk5 = list.find((b: Booking) => b.id === 'bk_1005');
+    if (bk5 && !bk5.suitDetails) {
+      const initBk5 = initialBookings.find((b) => b.id === 'bk_1005');
+      if (initBk5?.suitDetails) {
+        bk5.suitDetails = initBk5.suitDetails;
+        this.set(STORAGE_KEYS.BOOKINGS, list);
+      }
+    }
     if (businessId) list = list.filter((b) => b.businessId === businessId);
     if (branchId && branchId !== 'all') list = list.filter((b) => b.branchId === branchId);
     return list;
@@ -1255,7 +1825,293 @@ class StorageService {
     return this.get(STORAGE_KEYS.BOOKINGS, initialBookings).find((b: Booking) => b.id === id);
   }
   public saveBooking(booking: Booking): void {
-    const list = this.get(STORAGE_KEYS.BOOKINGS, initialBookings);
+    const list = this.get<Booking[]>(STORAGE_KEYS.BOOKINGS, initialBookings);
+
+    // Storage-level Double-Booking Rejection for Wedding Halls
+    if (booking.hallDetails?.hallId && booking.status !== 'cancelled') {
+      const conflict = list.find(
+        (b: Booking) =>
+          b.id !== booking.id &&
+          b.status !== 'cancelled' &&
+          b.eventDate === booking.eventDate &&
+          b.hallDetails?.hallId === booking.hallDetails?.hallId
+      );
+      if (conflict) {
+        throw new Error(
+          `[DoubleBookingError] القاعة محجوزة بالفعل في تاريخ (${booking.eventDate}) لحساب العقد (${conflict.bookingNumber}). تم رفض الحجز المزدوج بمستوى التخزين المركزي.`
+        );
+      }
+    }
+
+    // Storage-level Conflicting Rental Period Rejection for Wedding Dresses
+    if (booking.dressDetails?.dressId && booking.status !== 'cancelled') {
+      const bStart = booking.dressDetails.rentalStartDate || booking.eventDate;
+      const bEnd = booking.dressDetails.rentalEndDate || booking.eventDate;
+      const conflict = list.find((b: Booking) => {
+        if (
+          b.id === booking.id ||
+          b.status === 'cancelled' ||
+          !b.dressDetails ||
+          b.dressDetails.dressId !== booking.dressDetails?.dressId
+        ) {
+          return false;
+        }
+        // If completed and returned in good order, effective occupied period ends on actualReturnDate
+        const isReturnedAndClean =
+          b.status === 'completed' &&
+          (b.dressDetails.returnStatus === 'returned' || b.dressDetails.returnStatus === 'ready_again');
+        const existStart = b.dressDetails.rentalStartDate || b.eventDate;
+        const existEnd = isReturnedAndClean
+          ? (b.dressDetails.actualReturnDate || b.dressDetails.rentalEndDate || b.eventDate)
+          : (b.dressDetails.rentalEndDate || b.eventDate);
+        return bStart <= existEnd && existStart <= bEnd;
+      });
+      if (conflict) {
+        throw new Error(
+          `[DressRentalConflictError] فستان الزفاف (${booking.dressDetails.dressName || booking.dressDetails.dressCode}) محجوز ومؤجر بالفعل خلال الفترة من (${conflict.dressDetails?.rentalStartDate || conflict.eventDate}) إلى (${conflict.dressDetails?.rentalEndDate || conflict.eventDate}) بموجب العقد رقم (${conflict.bookingNumber}). تم رفض التضارب بمستوى التخزين المركزي.`
+        );
+      }
+    }
+
+    // Storage-level Conflicting Rental Period Rejection for Groom Suits
+    if (booking.suitDetails?.suitId && booking.status !== 'cancelled') {
+      try {
+        const suitsRaw = typeof localStorage !== 'undefined' ? localStorage.getItem('ydp_suits') : null;
+        const suitsList: any[] = suitsRaw ? JSON.parse(suitsRaw) : initialSuits;
+        const st = suitsList.find((s) => s.id === booking.suitDetails?.suitId);
+        if (st) {
+          if (st.status === 'damaged') {
+            throw new Error(
+              `[SuitRentalConflictError] لا يمكن حجز البدلة (${st.name || st.code}) لأن حالتها الحالية تالفة وبانتظار الفحص والصيانة.`
+            );
+          }
+          if (st.status === 'maintenance') {
+            throw new Error(
+              `[SuitRentalConflictError] لا يمكن حجز البدلة (${st.name || st.code}) لأنها قيد الصيانة والترميم.`
+            );
+          }
+          if (st.status === 'cleaning') {
+            throw new Error(
+              `[SuitRentalConflictError] لا يمكن حجز البدلة (${st.name || st.code}) لأنها في التنظيف الجاف والتعقيم وغير جاهزة للحجز.`
+            );
+          }
+          if (st.status === 'inactive') {
+            throw new Error(
+              `[SuitRentalConflictError] لا يمكن حجز البدلة (${st.name || st.code}) لأنها مؤرشفة وغير نشطة.`
+            );
+          }
+        }
+      } catch (err: any) {
+        if (err.message && err.message.includes('[SuitRentalConflictError]')) {
+          throw err;
+        }
+      }
+
+      const bStart = booking.suitDetails.rentalStartDate || booking.eventDate;
+      const bEnd = booking.suitDetails.rentalEndDate || booking.eventDate;
+      const conflict = list.find((b: Booking) => {
+        if (
+          b.id === booking.id ||
+          b.status === 'cancelled' ||
+          !b.suitDetails ||
+          b.suitDetails.suitId !== booking.suitDetails?.suitId
+        ) {
+          return false;
+        }
+        // If completed but still damaged/cleaning/repair, it blocks availability
+        if (
+          b.status === 'completed' &&
+          b.suitDetails.returnStatus !== 'returned' &&
+          b.suitDetails.returnStatus !== 'ready_again'
+        ) {
+          return true;
+        }
+        // If completed and returned in good order, effective occupied period ends on actualReturnDate
+        const isReturnedAndClean =
+          b.status === 'completed' &&
+          (b.suitDetails.returnStatus === 'returned' || b.suitDetails.returnStatus === 'ready_again');
+        const existStart = b.suitDetails.rentalStartDate || b.eventDate;
+        const existEnd = isReturnedAndClean
+          ? (b.suitDetails.actualReturnDate || b.suitDetails.rentalEndDate || b.eventDate)
+          : (b.suitDetails.rentalEndDate || b.eventDate);
+        return bStart <= existEnd && existStart <= bEnd;
+      });
+      if (conflict) {
+        if (
+          conflict.status === 'completed' &&
+          conflict.suitDetails?.returnStatus !== 'returned' &&
+          conflict.suitDetails?.returnStatus !== 'ready_again'
+        ) {
+          throw new Error(
+            `[SuitRentalConflictError] بدلة العريس (${booking.suitDetails.suitName || booking.suitDetails.suitCode}) غير متاحة لأن العقد السابق رقم (${conflict.bookingNumber}) مسجل بحالة (${conflict.suitDetails?.returnStatus}) وبانتظار اعتماد الجاهزية (ready_again / returned). تم الرفض بمستوى التخزين المركزي.`
+          );
+        }
+        throw new Error(
+          `[SuitRentalConflictError] بدلة العريس (${booking.suitDetails.suitName || booking.suitDetails.suitCode}) محجوزة ومؤجرة بالفعل خلال الفترة من (${conflict.suitDetails?.rentalStartDate || conflict.eventDate}) إلى (${conflict.suitDetails?.rentalEndDate || conflict.eventDate}) بموجب العقد رقم (${conflict.bookingNumber}). تم رفض التضارب بمستوى التخزين المركزي.`
+        );
+      }
+    }
+
+    // Storage-level Double-Booking Rejection for DJ / Entertainment
+    if (booking.djDetails?.djId && booking.status !== 'cancelled') {
+      const dj = booking.djDetails;
+      const bDate = dj.eventDate || booking.eventDate;
+      const bStart = dj.startTime || booking.startTime || '18:00';
+      const bEnd = dj.endTime || booking.endTime || '23:00';
+
+      const calcDiffMinutes = (laterTime: string, earlierTime: string): number => {
+        const [lH, lM] = (laterTime || '00:00').split(':').map(Number);
+        const [eH, eM] = (earlierTime || '00:00').split(':').map(Number);
+        const diff = ((lH || 0) * 60 + (lM || 0)) - ((eH || 0) * 60 + (eM || 0));
+        return Math.max(0, diff < 0 ? diff + 1440 : diff);
+      };
+
+      const setupMins = dj.setupStartTime
+        ? calcDiffMinutes(bStart, dj.setupStartTime)
+        : 60;
+      const teardownMins = dj.teardownEndTime
+        ? calcDiffMinutes(dj.teardownEndTime, bEnd)
+        : 45;
+
+      const val = validateEventTimes(bDate, bStart, bEnd, setupMins, teardownMins);
+      if (!val.valid) {
+        throw new Error(`[DJValidationError] ${val.error}`);
+      }
+
+      const reqInterval = getEventAbsoluteInterval(
+        bDate,
+        bStart,
+        bEnd,
+        setupMins,
+        teardownMins
+      );
+
+      const conflict = list.find((b: Booking) => {
+        if (
+          b.id === booking.id ||
+          b.status === 'cancelled' ||
+          !b.djDetails ||
+          b.djDetails.djId !== booking.djDetails?.djId
+        ) {
+          return false;
+        }
+
+        const existDate = b.djDetails.eventDate || b.eventDate;
+        const existStart = b.djDetails.startTime || b.startTime || '18:00';
+        const existEnd = b.djDetails.endTime || b.endTime || '23:00';
+        const existSetup = b.djDetails.setupStartTime
+          ? calcDiffMinutes(existStart, b.djDetails.setupStartTime)
+          : 60;
+        const existTeardown = b.djDetails.teardownEndTime
+          ? calcDiffMinutes(b.djDetails.teardownEndTime, existEnd)
+          : 45;
+
+        const existInterval = getEventAbsoluteInterval(
+          existDate,
+          existStart,
+          existEnd,
+          existSetup,
+          existTeardown
+        );
+
+        return reqInterval.effectiveStartMs < existInterval.effectiveEndMs &&
+               existInterval.effectiveStartMs < reqInterval.effectiveEndMs;
+      });
+
+      if (conflict) {
+        const cDate = conflict.djDetails?.eventDate || conflict.eventDate;
+        const cStart = conflict.djDetails?.startTime || conflict.startTime;
+        const cEnd = conflict.djDetails?.endTime || conflict.endTime;
+        throw new Error(
+          `[DJDoubleBookingError] فنان / فريق الدي جي (${booking.djDetails.djName}) مرتبط بالفعل بحجز آخر بتاريخ (${cDate}) من الساعة (${cStart}) إلى (${cEnd}) بموجب العقد رقم (${conflict.bookingNumber}). تم منع التعارض المزدوج بمستوى التخزين المركزي.`
+        );
+      }
+    }
+
+    // Storage-level Double-Booking Rejection for Wedding Cars (Vehicle & Driver)
+    if (booking.carDetails?.vehicleId && booking.status !== 'cancelled') {
+      const car = booking.carDetails;
+      const bDate = car.eventDate || booking.eventDate;
+      const bStart = car.startTime || booking.startTime || '18:00';
+      const bEnd = car.endTime || booking.endTime || '23:00';
+      const bPrep = car.preparationBufferMinutes !== undefined ? car.preparationBufferMinutes : 60;
+      const bPost = car.postTripBufferMinutes !== undefined ? car.postTripBufferMinutes : 45;
+
+      const val = validateCarTimes(bDate, bStart, bEnd, bPrep, bPost);
+      if (!val.valid) {
+        throw new Error(`[CarValidationError] ${val.error}`);
+      }
+
+      const reqInterval = getCarAbsoluteInterval(bDate, bStart, bEnd, bPrep, bPost);
+
+      // 1. Vehicle Conflict Check
+      const vehConflict = list.find((b: Booking) => {
+        if (
+          b.id === booking.id ||
+          b.status === 'cancelled' ||
+          !b.carDetails ||
+          b.carDetails.vehicleId !== car.vehicleId
+        ) {
+          return false;
+        }
+
+        const existDate = b.carDetails.eventDate || b.eventDate;
+        const existStart = b.carDetails.startTime || b.startTime || '18:00';
+        const existEnd = b.carDetails.endTime || b.endTime || '23:00';
+        const existPrep = b.carDetails.preparationBufferMinutes !== undefined ? b.carDetails.preparationBufferMinutes : 60;
+        const existPost = b.carDetails.postTripBufferMinutes !== undefined ? b.carDetails.postTripBufferMinutes : 45;
+
+        const existInterval = getCarAbsoluteInterval(existDate, existStart, existEnd, existPrep, existPost);
+
+        return reqInterval.effectiveStartMs < existInterval.effectiveEndMs &&
+               existInterval.effectiveStartMs < reqInterval.effectiveEndMs;
+      });
+
+      if (vehConflict) {
+        const cDate = vehConflict.carDetails?.eventDate || vehConflict.eventDate;
+        const cStart = vehConflict.carDetails?.startTime || vehConflict.startTime;
+        const cEnd = vehConflict.carDetails?.endTime || vehConflict.endTime;
+        throw new Error(
+          `[VehicleDoubleBookingError] السيارة (${car.vehicleName || car.vehiclePlate}) محجوزة ومجدولة بالفعل لرحلة أخرى بتاريخ (${cDate}) من الساعة (${cStart}) إلى (${cEnd}) بموجب العقد رقم (${vehConflict.bookingNumber}). تم منع التعارض المزدوج بمستوى التخزين المركزي.`
+        );
+      }
+
+      // 2. Driver Conflict Check (if withDriver and driver assigned)
+      if (car.withDriver && car.driverId) {
+        const drvConflict = list.find((b: Booking) => {
+          if (
+            b.id === booking.id ||
+            b.status === 'cancelled' ||
+            !b.carDetails ||
+            !b.carDetails.withDriver ||
+            b.carDetails.driverId !== car.driverId
+          ) {
+            return false;
+          }
+
+          const existDate = b.carDetails.eventDate || b.eventDate;
+          const existStart = b.carDetails.startTime || b.startTime || '18:00';
+          const existEnd = b.carDetails.endTime || b.endTime || '23:00';
+          const existPrep = b.carDetails.preparationBufferMinutes !== undefined ? b.carDetails.preparationBufferMinutes : 60;
+          const existPost = b.carDetails.postTripBufferMinutes !== undefined ? b.carDetails.postTripBufferMinutes : 45;
+
+          const existInterval = getCarAbsoluteInterval(existDate, existStart, existEnd, existPrep, existPost);
+
+          return reqInterval.effectiveStartMs < existInterval.effectiveEndMs &&
+                 existInterval.effectiveStartMs < reqInterval.effectiveEndMs;
+        });
+
+        if (drvConflict) {
+          const cDate = drvConflict.carDetails?.eventDate || drvConflict.eventDate;
+          const cStart = drvConflict.carDetails?.startTime || drvConflict.startTime;
+          const cEnd = drvConflict.carDetails?.endTime || drvConflict.endTime;
+          throw new Error(
+            `[DriverDoubleBookingError] السائق (${car.driverName || 'المعين'}) مرتبط بالفعل بمشوار زفاف آخر بتاريخ (${cDate}) من الساعة (${cStart}) إلى (${cEnd}) بموجب العقد رقم (${drvConflict.bookingNumber}). تم منع تعيين نفس السائق في حجزين متداخلين.`
+          );
+        }
+      }
+    }
+
     const idx = list.findIndex((b: Booking) => b.id === booking.id);
     if (idx >= 0) list[idx] = booking;
     else list.unshift(booking);
@@ -1297,21 +2153,35 @@ class StorageService {
     if (branchId && branchId !== 'all') list = list.filter((p) => p.branchId === branchId);
     return list;
   }
+  public getPaymentById(id: string): Payment | undefined {
+    return this.get<Payment[]>(STORAGE_KEYS.PAYMENTS, initialPayments).find((p: Payment) => p.id === id);
+  }
   public savePayment(payment: Payment): void {
-    const list = this.get(STORAGE_KEYS.PAYMENTS, initialPayments);
-    list.unshift(payment);
+    const list = this.get<Payment[]>(STORAGE_KEYS.PAYMENTS, initialPayments);
+    const existingIdx = list.findIndex((p: Payment) => p.id === payment.id);
+    if (existingIdx >= 0) {
+      list[existingIdx] = payment;
+    } else {
+      list.unshift(payment);
+    }
     this.set(STORAGE_KEYS.PAYMENTS, list);
 
     let linkedBookingId = payment.bookingId;
 
-    if (payment.invoiceId && payment.status === 'successful') {
+    if (payment.invoiceId) {
       const inv = this.getInvoiceById(payment.invoiceId);
       if (inv) {
-        inv.paidAmount = (inv.paidAmount || 0) + payment.amount;
+        // Deterministically compute paid amount from all successful payments for this invoice
+        const invPayments = list.filter(
+          (p: Payment) => p.invoiceId === inv.id && p.status === 'successful'
+        );
+        inv.paidAmount = invPayments.reduce((sum, p) => sum + p.amount, 0);
         if (inv.paidAmount >= inv.totalAmount) {
           inv.status = 'paid';
         } else if (inv.paidAmount > 0) {
           inv.status = 'partially_paid';
+        } else {
+          inv.status = 'issued';
         }
         this.saveInvoice(inv);
         if (!linkedBookingId && inv.bookingId) {
@@ -1320,23 +2190,29 @@ class StorageService {
       }
     }
 
-    if (linkedBookingId && payment.status === 'successful') {
+    if (linkedBookingId) {
       const b = this.getBookingById(linkedBookingId);
       if (b) {
-        b.paidAmount = (b.paidAmount || 0) + payment.amount;
+        // Deterministically compute paid amount from all successful payments for this booking
+        const bookingPayments = list.filter(
+          (p: Payment) => p.bookingId === b.id && p.status === 'successful'
+        );
+        b.paidAmount = bookingPayments.reduce((sum, p) => sum + p.amount, 0);
         if (b.paidAmount >= b.totalAmount) {
           b.paymentStatus = 'paid';
         } else if (b.paidAmount > 0) {
           b.paymentStatus = 'partial';
+        } else {
+          b.paymentStatus = 'unpaid';
         }
         this.saveBooking(b);
       }
     }
 
-    if (payment.customerId && payment.status === 'successful') {
+    if (payment.customerId) {
       const cust = this.getCustomerById(payment.customerId);
       if (cust) {
-        const allCustPayments = this.getPayments().filter(
+        const allCustPayments = list.filter(
           (p) => p.customerId === cust.id && p.status === 'successful'
         );
         cust.totalSpent = allCustPayments.reduce((sum, p) => sum + p.amount, 0);

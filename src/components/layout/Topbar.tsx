@@ -51,6 +51,9 @@ export const Topbar: React.FC<TopbarProps> = ({
     switchUser,
     hasPermission,
     logout,
+    effectiveSubscriptionStatus,
+    remainingTrialDays,
+    currentPlan,
   } = useAuth();
   const { t, lang, toggleLang } = useLanguage();
 
@@ -246,6 +249,28 @@ export const Topbar: React.FC<TopbarProps> = ({
             </div>
           )}
         </div>
+
+        {/* SaaS Subscription Status Pill */}
+        <button
+          onClick={() => onNavigate('subscriptions')}
+          className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-xs font-bold border transition-colors cursor-pointer ${
+            effectiveSubscriptionStatus === 'trial'
+              ? 'bg-[#F3EAFA] text-[#582F8E] border-[#582F8E]/25 hover:bg-purple-100'
+              : effectiveSubscriptionStatus === 'active'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+              : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
+          }`}
+          title="عرض تفاصيل اشتراك وباقة النشاط"
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>
+            {effectiveSubscriptionStatus === 'trial'
+              ? `تجربة: ${remainingTrialDays} يوم متبقي`
+              : effectiveSubscriptionStatus === 'active'
+              ? (currentPlan?.name ? currentPlan.name.split(' ')[0] : 'اشتراك نشط')
+              : 'انتهت التجربة'}
+          </span>
+        </button>
       </div>
 
       {/* Right side: Quick Action (permission gated), Notifs, Lang, User Profile */}

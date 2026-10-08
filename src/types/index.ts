@@ -1,15 +1,27 @@
+import type { DressBookingDetails } from '../modules/dresses/types';
+import type { SuitBookingDetails } from '../modules/suits/types';
+import type { DJBookingDetails } from '../modules/dj/types';
+import type { CarBookingDetails } from '../modules/cars/types';
+import type { MakeupBookingDetails } from '../modules/makeup/types';
+
+export * from './subscription';
+
 export type BusinessType =
   | 'wedding_hall'
   | 'dresses'
+  | 'wedding_dresses'
   | 'suits'
+  | 'groom_suits'
   | 'dj'
   | 'cars'
+  | 'wedding_cars'
   | 'makeup'
   | 'barber'
   | 'flowers'
   | 'accessories';
 
 export type UserRole =
+  | 'platform_admin'
   | 'owner'
   | 'manager'
   | 'branch_manager'
@@ -34,9 +46,181 @@ export type PermissionAction =
   | 'view_reports'
   | 'manage_settings'
   | 'manage_catalog'
-  | 'send_messages';
+  | 'send_messages'
+  // Hall Specific Permissions
+  | 'hall.view'
+  | 'hall.create'
+  | 'hall.edit'
+  | 'hall.delete'
+  | 'hall.manage_availability'
+  | 'hall.manage_packages'
+  | 'hall.manage_services'
+  | 'hall.manage_pricing'
+  | 'hall.manage_bookings'
+  | 'hall.view_reports'
+  // Dress Specific Permissions
+  | 'dress.view'
+  | 'dress.create'
+  | 'dress.edit'
+  | 'dress.delete'
+  | 'dress.manage_inventory'
+  | 'dress.manage_availability'
+  | 'dress.manage_pricing'
+  | 'dress.manage_fittings'
+  | 'dress.manage_alterations'
+  | 'dress.manage_bookings'
+  | 'dress.manage_returns'
+  | 'dress.view_reports'
+  // Suit Specific Permissions
+  | 'suit.view'
+  | 'suit.create'
+  | 'suit.edit'
+  | 'suit.delete'
+  | 'suit.manage_availability'
+  | 'suit.manage_fittings'
+  | 'suit.manage_alterations'
+  | 'suit.manage_pricing'
+  | 'suit.manage_bookings'
+  | 'suit.manage_returns'
+  | 'suit.manage_collections'
+  | 'suit.view_reports'
+  // DJ Specific Permissions
+  | 'dj.view'
+  | 'dj.create'
+  | 'dj.edit'
+  | 'dj.delete'
+  | 'dj.manage_packages'
+  | 'dj.manage_services'
+  | 'dj.manage_equipment'
+  | 'dj.manage_availability'
+  | 'dj.manage_pricing'
+  | 'dj.manage_bookings'
+  | 'dj.manage_song_requests'
+  | 'dj.view_reports'
+  // Cars / Wedding Transportation Specific Permissions
+  | 'cars.view'
+  | 'cars.create'
+  | 'cars.edit'
+  | 'cars.delete'
+  | 'cars.manage_vehicles'
+  | 'cars.manage_drivers'
+  | 'cars.manage_packages'
+  | 'cars.manage_addons'
+  | 'cars.manage_availability'
+  | 'cars.manage_pricing'
+  | 'cars.manage_bookings'
+  | 'cars.view_reports'
+  // Makeup Artist & Beauty Studio Specific Permissions
+  | 'makeup.view'
+  | 'makeup.create'
+  | 'makeup.edit'
+  | 'makeup.delete'
+  | 'makeup.manage_artists'
+  | 'makeup.manage_services'
+  | 'makeup.manage_packages'
+  | 'makeup.manage_availability'
+  | 'makeup.manage_pricing'
+  | 'makeup.manage_bookings'
+  | 'makeup.manage_portfolio'
+  | 'makeup.manage_supplies'
+  | 'makeup.view_reports'
+  // SaaS Subscription Permissions
+  | 'manage_subscriptions'
+  | 'view_subscriptions';
 
 export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
+  platform_admin: [
+    'view_dashboard',
+    'manage_businesses',
+    'manage_branches',
+    'manage_employees',
+    'view_employees',
+    'manage_customers',
+    'view_customers',
+    'manage_bookings',
+    'view_bookings',
+    'manage_invoices',
+    'view_invoices',
+    'record_payments',
+    'view_payments',
+    'view_reports',
+    'manage_settings',
+    'manage_subscriptions',
+    'view_subscriptions',
+    'manage_catalog',
+    'send_messages',
+    'hall.view',
+    'hall.create',
+    'hall.edit',
+    'hall.delete',
+    'hall.manage_availability',
+    'hall.manage_packages',
+    'hall.manage_services',
+    'hall.manage_pricing',
+    'hall.manage_bookings',
+    'hall.view_reports',
+    'dress.view',
+    'dress.create',
+    'dress.edit',
+    'dress.delete',
+    'dress.manage_inventory',
+    'dress.manage_availability',
+    'dress.manage_pricing',
+    'dress.manage_fittings',
+    'dress.manage_alterations',
+    'dress.manage_bookings',
+    'dress.manage_returns',
+    'dress.view_reports',
+    'suit.view',
+    'suit.create',
+    'suit.edit',
+    'suit.delete',
+    'suit.manage_availability',
+    'suit.manage_fittings',
+    'suit.manage_alterations',
+    'suit.manage_pricing',
+    'suit.manage_bookings',
+    'suit.manage_returns',
+    'suit.manage_collections',
+    'suit.view_reports',
+    'dj.view',
+    'dj.create',
+    'dj.edit',
+    'dj.delete',
+    'dj.manage_packages',
+    'dj.manage_services',
+    'dj.manage_equipment',
+    'dj.manage_availability',
+    'dj.manage_pricing',
+    'dj.manage_bookings',
+    'dj.manage_song_requests',
+    'dj.view_reports',
+    'cars.view',
+    'cars.create',
+    'cars.edit',
+    'cars.delete',
+    'cars.manage_vehicles',
+    'cars.manage_drivers',
+    'cars.manage_packages',
+    'cars.manage_addons',
+    'cars.manage_availability',
+    'cars.manage_pricing',
+    'cars.manage_bookings',
+    'cars.view_reports',
+    'makeup.view',
+    'makeup.create',
+    'makeup.edit',
+    'makeup.delete',
+    'makeup.manage_artists',
+    'makeup.manage_services',
+    'makeup.manage_packages',
+    'makeup.manage_availability',
+    'makeup.manage_pricing',
+    'makeup.manage_bookings',
+    'makeup.manage_portfolio',
+    'makeup.manage_supplies',
+    'makeup.view_reports',
+  ],
   owner: [
     'view_dashboard',
     'manage_businesses',
@@ -53,8 +237,80 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'view_payments',
     'view_reports',
     'manage_settings',
+    'view_subscriptions',
     'manage_catalog',
     'send_messages',
+    'hall.view',
+    'hall.create',
+    'hall.edit',
+    'hall.delete',
+    'hall.manage_availability',
+    'hall.manage_packages',
+    'hall.manage_services',
+    'hall.manage_pricing',
+    'hall.manage_bookings',
+    'hall.view_reports',
+    'dress.view',
+    'dress.create',
+    'dress.edit',
+    'dress.delete',
+    'dress.manage_inventory',
+    'dress.manage_availability',
+    'dress.manage_pricing',
+    'dress.manage_fittings',
+    'dress.manage_alterations',
+    'dress.manage_bookings',
+    'dress.manage_returns',
+    'dress.view_reports',
+    'suit.view',
+    'suit.create',
+    'suit.edit',
+    'suit.delete',
+    'suit.manage_availability',
+    'suit.manage_fittings',
+    'suit.manage_alterations',
+    'suit.manage_pricing',
+    'suit.manage_bookings',
+    'suit.manage_returns',
+    'suit.manage_collections',
+    'suit.view_reports',
+    'dj.view',
+    'dj.create',
+    'dj.edit',
+    'dj.delete',
+    'dj.manage_packages',
+    'dj.manage_services',
+    'dj.manage_equipment',
+    'dj.manage_availability',
+    'dj.manage_pricing',
+    'dj.manage_bookings',
+    'dj.manage_song_requests',
+    'dj.view_reports',
+    'cars.view',
+    'cars.create',
+    'cars.edit',
+    'cars.delete',
+    'cars.manage_vehicles',
+    'cars.manage_drivers',
+    'cars.manage_packages',
+    'cars.manage_addons',
+    'cars.manage_availability',
+    'cars.manage_pricing',
+    'cars.manage_bookings',
+    'cars.view_reports',
+    'makeup.view',
+    'makeup.create',
+    'makeup.edit',
+    'makeup.delete',
+    'makeup.manage_artists',
+    'makeup.manage_services',
+    'makeup.manage_packages',
+    'makeup.manage_availability',
+    'makeup.manage_pricing',
+    'makeup.manage_bookings',
+    'makeup.manage_portfolio',
+    'makeup.manage_supplies',
+    'makeup.view_reports',
   ],
   manager: [
     'view_dashboard',
@@ -71,11 +327,84 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'view_payments',
     'view_reports',
     'manage_settings',
+    'view_subscriptions',
     'manage_catalog',
     'send_messages',
+    'hall.view',
+    'hall.create',
+    'hall.edit',
+    'hall.delete',
+    'hall.manage_availability',
+    'hall.manage_packages',
+    'hall.manage_services',
+    'hall.manage_pricing',
+    'hall.manage_bookings',
+    'hall.view_reports',
+    'dress.view',
+    'dress.create',
+    'dress.edit',
+    'dress.delete',
+    'dress.manage_inventory',
+    'dress.manage_availability',
+    'dress.manage_pricing',
+    'dress.manage_fittings',
+    'dress.manage_alterations',
+    'dress.manage_bookings',
+    'dress.manage_returns',
+    'dress.view_reports',
+    'suit.view',
+    'suit.create',
+    'suit.edit',
+    'suit.delete',
+    'suit.manage_availability',
+    'suit.manage_fittings',
+    'suit.manage_alterations',
+    'suit.manage_pricing',
+    'suit.manage_bookings',
+    'suit.manage_returns',
+    'suit.manage_collections',
+    'suit.view_reports',
+    'dj.view',
+    'dj.create',
+    'dj.edit',
+    'dj.delete',
+    'dj.manage_packages',
+    'dj.manage_services',
+    'dj.manage_equipment',
+    'dj.manage_availability',
+    'dj.manage_pricing',
+    'dj.manage_bookings',
+    'dj.manage_song_requests',
+    'dj.view_reports',
+    'cars.view',
+    'cars.create',
+    'cars.edit',
+    'cars.delete',
+    'cars.manage_vehicles',
+    'cars.manage_drivers',
+    'cars.manage_packages',
+    'cars.manage_addons',
+    'cars.manage_availability',
+    'cars.manage_pricing',
+    'cars.manage_bookings',
+    'cars.view_reports',
+    'makeup.view',
+    'makeup.create',
+    'makeup.edit',
+    'makeup.delete',
+    'makeup.manage_artists',
+    'makeup.manage_services',
+    'makeup.manage_packages',
+    'makeup.manage_availability',
+    'makeup.manage_pricing',
+    'makeup.manage_bookings',
+    'makeup.manage_portfolio',
+    'makeup.manage_supplies',
+    'makeup.view_reports',
   ],
   branch_manager: [
     'view_dashboard',
+    'view_subscriptions',
     'view_employees',
     'manage_customers',
     'view_customers',
@@ -87,9 +416,59 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'view_payments',
     'manage_catalog',
     'send_messages',
+    'hall.view',
+    'hall.edit',
+    'hall.manage_availability',
+    'hall.manage_packages',
+    'hall.manage_services',
+    'hall.manage_bookings',
+    'dress.view',
+    'dress.create',
+    'dress.edit',
+    'dress.manage_inventory',
+    'dress.manage_availability',
+    'dress.manage_fittings',
+    'dress.manage_alterations',
+    'dress.manage_bookings',
+    'dress.manage_returns',
+    'suit.view',
+    'suit.create',
+    'suit.edit',
+    'suit.manage_availability',
+    'suit.manage_fittings',
+    'suit.manage_alterations',
+    'suit.manage_bookings',
+    'suit.manage_returns',
+    'suit.manage_collections',
+    'dj.view',
+    'dj.create',
+    'dj.edit',
+    'dj.manage_packages',
+    'dj.manage_services',
+    'dj.manage_equipment',
+    'dj.manage_availability',
+    'dj.manage_bookings',
+    'dj.manage_song_requests',
+    'cars.view',
+    'cars.create',
+    'cars.edit',
+    'cars.manage_vehicles',
+    'cars.manage_drivers',
+    'cars.manage_availability',
+    'cars.manage_bookings',
+    'makeup.view',
+    'makeup.create',
+    'makeup.edit',
+    'makeup.manage_artists',
+    'makeup.manage_services',
+    'makeup.manage_availability',
+    'makeup.manage_bookings',
+    'makeup.manage_portfolio',
+    'makeup.manage_supplies',
   ],
   accountant: [
     'view_dashboard',
+    'view_subscriptions',
     'view_customers',
     'view_bookings',
     'manage_invoices',
@@ -98,9 +477,28 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'view_payments',
     'view_reports',
     'send_messages',
+    'hall.view',
+    'hall.manage_pricing',
+    'hall.view_reports',
+    'dress.view',
+    'dress.manage_pricing',
+    'dress.view_reports',
+    'suit.view',
+    'suit.manage_pricing',
+    'suit.view_reports',
+    'dj.view',
+    'dj.manage_pricing',
+    'dj.view_reports',
+    'cars.view',
+    'cars.manage_pricing',
+    'cars.view_reports',
+    'makeup.view',
+    'makeup.manage_pricing',
+    'makeup.view_reports',
   ],
   employee: [
     'view_dashboard',
+    'view_subscriptions',
     'manage_customers',
     'view_customers',
     'manage_bookings',
@@ -108,12 +506,49 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'view_invoices',
     'manage_catalog',
     'send_messages',
+    'hall.view',
+    'hall.manage_availability',
+    'hall.manage_bookings',
+    'dress.view',
+    'dress.manage_availability',
+    'dress.manage_fittings',
+    'dress.manage_alterations',
+    'dress.manage_bookings',
+    'dress.manage_returns',
+    'suit.view',
+    'suit.manage_availability',
+    'suit.manage_fittings',
+    'suit.manage_alterations',
+    'suit.manage_bookings',
+    'suit.manage_returns',
+    'dj.view',
+    'dj.manage_services',
+    'dj.manage_equipment',
+    'dj.manage_availability',
+    'dj.manage_bookings',
+    'dj.manage_song_requests',
+    'cars.view',
+    'cars.manage_availability',
+    'cars.manage_bookings',
+    'makeup.view',
+    'makeup.manage_services',
+    'makeup.manage_availability',
+    'makeup.manage_bookings',
+    'makeup.manage_portfolio',
+    'makeup.manage_supplies',
   ],
   staff: [
     'view_dashboard',
+    'view_subscriptions',
     'view_customers',
     'view_bookings',
     'send_messages',
+    'hall.view',
+    'dress.view',
+    'suit.view',
+    'dj.view',
+    'cars.view',
+    'makeup.view',
   ],
 };
 
@@ -276,6 +711,34 @@ export interface Product {
 export type BookingStatus = 'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
 export type PaymentStatus = 'unpaid' | 'partial' | 'paid' | 'refunded';
 
+export interface HallBookingDetails {
+  hallId?: string;
+  hallName?: string;
+  packageId?: string;
+  packageName?: string;
+  guestCount?: number;
+  menuId?: string;
+  menuName?: string;
+  cakeId?: string;
+  cakeName?: string;
+  decorationId?: string;
+  decorationName?: string;
+  entertainmentIds?: string[];
+  entertainmentNames?: string[];
+  songRequests?: {
+    entranceSong?: string;
+    firstDanceSong?: string;
+    cakeSong?: string;
+    specialNotes?: string;
+    playlistItems?: string[];
+  };
+  baseHallPrice?: number;
+  packagePrice?: number;
+  menuPerPersonPrice?: number;
+  additionalServicesPrice?: number;
+  discountAmount?: number;
+}
+
 export interface Booking {
   id: string;
   bookingNumber: string;
@@ -296,6 +759,12 @@ export interface Booking {
   status: BookingStatus;
   paymentStatus: PaymentStatus;
   notes?: string;
+  hallDetails?: HallBookingDetails;
+  dressDetails?: DressBookingDetails;
+  suitDetails?: SuitBookingDetails;
+  djDetails?: DJBookingDetails;
+  carDetails?: CarBookingDetails;
+  makeupDetails?: MakeupBookingDetails;
   createdAt: string;
 }
 

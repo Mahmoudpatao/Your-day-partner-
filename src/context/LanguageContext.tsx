@@ -67,6 +67,7 @@ const translations: Record<Language, Record<string, string>> = {
     'dash.quickStats': 'مؤشرات الأداء',
 
     // Roles
+    'role.platform_admin': 'مدير المنصة (Platform Admin)',
     'role.owner': 'المالك التنفيذي',
     'role.manager': 'مدير عام',
     'role.branch_manager': 'مدير فرع',
@@ -155,6 +156,7 @@ const translations: Record<Language, Record<string, string>> = {
     'dash.quickStats': 'Performance KPIs',
 
     // Roles
+    'role.platform_admin': 'Platform Admin',
     'role.owner': 'Owner / Executive',
     'role.manager': 'General Manager',
     'role.branch_manager': 'Branch Manager',
