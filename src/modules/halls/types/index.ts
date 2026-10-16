@@ -181,3 +181,6 @@ export interface BlockedDate {
   createdBy: string;
   createdAt: string;
 }
+
+export * from './v2';
+

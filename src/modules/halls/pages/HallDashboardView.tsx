@@ -101,6 +101,107 @@ export const HallDashboardView: React.FC<HallDashboardViewProps> = ({
         </div>
       </div>
 
+      {/* V2 End-to-End Venue ERP Quick Access Hub */}
+      <div className="bg-white p-4 rounded-[18px] border border-slate-200/90 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-bold text-slate-800 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#582F8E]" />
+            <span>محطات منظومة إدارة القاعات المتكاملة (Venue ERP V2 Hub)</span>
+          </span>
+          <span className="text-[11px] text-slate-400">وصول سريع لكافة مسارات التشغيل</span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+          <button
+            onClick={() => onNavigate('hall_leads')}
+            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-purple-50 hover:border-purple-200 transition-all text-center space-y-1 group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#582F8E] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+              <Users className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 block">العملاء المحتملون</span>
+            <span className="text-[9px] text-slate-400 block">CRM & معاينات</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('hall_quotations')}
+            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-purple-50 hover:border-purple-200 transition-all text-center space-y-1 group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#582F8E] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+              <Plus className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 block">عروض الأسعار</span>
+            <span className="text-[9px] text-slate-400 block">بروبوزال وتسعير</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('hall_contracts')}
+            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-purple-50 hover:border-purple-200 transition-all text-center space-y-1 group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#582F8E] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 block">عقود القاعات</span>
+            <span className="text-[9px] text-slate-400 block">توقيع وبنود مرنة</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('hall_operations')}
+            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-purple-50 hover:border-purple-200 transition-all text-center space-y-1 group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#582F8E] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+              <Calendar className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 block">تشغيل BEO</span>
+            <span className="text-[9px] text-slate-400 block">ورديات ومخطط 2D</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('hall_vendors')}
+            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-purple-50 hover:border-purple-200 transition-all text-center space-y-1 group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#582F8E] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+              <Building2 className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 block">دليل الموردين</span>
+            <span className="text-[9px] text-slate-400 block">تصاريح وأحمال</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('hall_inventory')}
+            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-purple-50 hover:border-purple-200 transition-all text-center space-y-1 group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#582F8E] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+              <TrendingUp className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 block">المأكولات والمخزون</span>
+            <span className="text-[9px] text-slate-400 block">وصفات BOM وهالك</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('hall_settlements')}
+            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-purple-50 hover:border-purple-200 transition-all text-center space-y-1 group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#582F8E] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+              <CreditCard className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 block">تسوية التأمين</span>
+            <span className="text-[9px] text-slate-400 block">تلفيات وساعات تأخير</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('hall_ai_insights')}
+            className="p-2.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-purple-50 hover:border-purple-200 transition-all text-center space-y-1 group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-purple-100 text-[#582F8E] flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <span className="text-[11px] font-bold text-slate-800 block">تحليلات الذكاء</span>
+            <span className="text-[9px] text-slate-400 block">رؤى وتوصيات AI</span>
+          </button>
+        </div>
+      </div>
+
       {/* Primary KPI Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard

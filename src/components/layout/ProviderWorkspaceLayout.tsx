@@ -28,6 +28,15 @@ import { HallEntertainmentView } from '../../modules/halls/pages/HallEntertainme
 import { HallAvailabilityView } from '../../modules/halls/pages/HallAvailabilityView';
 import { HallDashboardView } from '../../modules/halls/pages/HallDashboardView';
 import { HallReportsView } from '../../modules/halls/pages/HallReportsView';
+import { HallLeadsView } from '../../modules/halls/pages/HallLeadsView';
+import { HallQuotationsView } from '../../modules/halls/pages/HallQuotationsView';
+import { HallContractsView } from '../../modules/halls/pages/HallContractsView';
+import { HallVendorsView } from '../../modules/halls/pages/HallVendorsView';
+import { HallInventoryView } from '../../modules/halls/pages/HallInventoryView';
+import { HallOperationsView } from '../../modules/halls/pages/HallOperationsView';
+import { HallSettlementView } from '../../modules/halls/pages/HallSettlementView';
+import { HallAnalyticsView } from '../../modules/halls/pages/HallAnalyticsView';
+import { HallAIInsightsView } from '../../modules/halls/pages/HallAIInsightsView';
 
 // Wedding Dresses Specialized Views
 import { DressDashboardView } from '../../modules/dresses/pages/DressDashboardView';
@@ -126,6 +135,15 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   hall_decoration: 'hall.manage_services',
   hall_entertainment: 'hall.manage_services',
   hall_availability: 'hall.manage_availability',
+  hall_leads: 'hall.view',
+  hall_quotations: 'hall.view',
+  hall_contracts: 'hall.manage_bookings',
+  hall_vendors: 'hall.view',
+  hall_inventory: 'hall.manage_services',
+  hall_operations: 'hall.manage_bookings',
+  hall_settlements: 'hall.manage_pricing',
+  hall_analytics: 'hall.view_reports',
+  hall_ai_insights: 'hall.view_reports',
   dresses_list: 'dress.view',
   dress_collections: 'dress.view',
   dress_fittings: 'dress.manage_fittings',
@@ -378,6 +396,15 @@ export const ProviderWorkspaceLayout: React.FC = () => {
       'hall_decoration',
       'hall_entertainment',
       'hall_availability',
+      'hall_leads',
+      'hall_quotations',
+      'hall_contracts',
+      'hall_vendors',
+      'hall_inventory',
+      'hall_operations',
+      'hall_settlements',
+      'hall_analytics',
+      'hall_ai_insights',
     ];
     const dressSpecificViews = [
       'dresses_list',
@@ -549,6 +576,24 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <HallEntertainmentView />;
       case 'hall_availability':
         return <HallAvailabilityView />;
+      case 'hall_leads':
+        return <HallLeadsView onNavigateToQuotations={(leadId) => setCurrentView('hall_quotations')} />;
+      case 'hall_quotations':
+        return <HallQuotationsView onNavigateToContracts={(quotationId) => setCurrentView('hall_contracts')} />;
+      case 'hall_contracts':
+        return <HallContractsView />;
+      case 'hall_vendors':
+        return <HallVendorsView />;
+      case 'hall_inventory':
+        return <HallInventoryView />;
+      case 'hall_operations':
+        return <HallOperationsView />;
+      case 'hall_settlements':
+        return <HallSettlementView />;
+      case 'hall_analytics':
+        return <HallAnalyticsView />;
+      case 'hall_ai_insights':
+        return <HallAIInsightsView />;
       case 'dresses_list':
         return <DressesListView />;
       case 'dress_collections':

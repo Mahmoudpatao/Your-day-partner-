@@ -33,6 +33,9 @@ import {
   ShieldCheck,
   Truck,
   Gem,
+  FileText,
+  FileCheck,
+  UtensilsCrossed,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -58,33 +61,49 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
   const isFlowers = currentBusiness?.type === 'flowers';
   const isAccessories = currentBusiness?.type === 'accessories';
 
-  // Navigation Items for Wedding Hall specialized business
+  // Navigation Items for Wedding Hall specialized business (V1 + V2 End-to-End Venue ERP)
   const hallNavItems: {
     id: string;
     label: string;
     icon: React.ElementType;
     permission?: PermissionAction;
-    section?: 'main' | 'hall' | 'core';
+    section?: 'main' | 'hall_sales' | 'hall_ops' | 'hall_vendors' | 'hall_fnb' | 'hall_finance' | 'hall_reports' | 'core';
   }[] = [
     { id: 'dashboard', label: 'لوحة مؤشرات القاعات', icon: LayoutDashboard, permission: 'view_dashboard', section: 'main' },
 
-    // Specialized Hall Management Section
-    { id: 'halls', label: 'إدارة القاعات والأماكن', icon: Building2, permission: 'hall.view', section: 'hall' },
-    { id: 'hall_packages', label: 'باقات الزفاف الملكية', icon: Package, permission: 'hall.manage_packages', section: 'hall' },
-    { id: 'hall_services', label: 'تجهيزات وخدمات القاعة', icon: Sparkles, permission: 'hall.manage_services', section: 'hall' },
-    { id: 'hall_menus', label: 'قوائم الطعام والبوفيه', icon: Utensils, permission: 'hall.manage_services', section: 'hall' },
-    { id: 'hall_cakes', label: 'تورتات الزفاف', icon: Cake, permission: 'hall.manage_services', section: 'hall' },
-    { id: 'hall_decoration', label: 'الكوشة والديكور', icon: Flower2, permission: 'hall.manage_services', section: 'hall' },
-    { id: 'hall_entertainment', label: 'الفقرات الفنية والزفات', icon: Music, permission: 'hall.manage_services', section: 'hall' },
-    { id: 'hall_availability', label: 'جدول التوفر والتقويم', icon: Calendar, permission: 'hall.manage_availability', section: 'hall' },
+    // 1. المبيعات والعملاء (Sales & CRM)
+    { id: 'hall_leads', label: 'العملاء المحتملون والجولات', icon: Users, permission: 'hall.view', section: 'hall_sales' },
+    { id: 'hall_quotations', label: 'عروض الأسعار والبروبوزال', icon: FileText, permission: 'hall.view', section: 'hall_sales' },
+    { id: 'hall_contracts', label: 'عقود القاعات والتوقيع', icon: FileCheck, permission: 'hall.manage_bookings', section: 'hall_sales' },
+    { id: 'bookings', label: 'الحجوزات والتعاقدات', icon: CalendarDays, permission: 'view_bookings', section: 'hall_sales' },
+    { id: 'customers', label: 'العرسان والعملاء', icon: Users, permission: 'view_customers', section: 'hall_sales' },
+
+    // 2. التشغيل والعمليات (Event Operations)
+    { id: 'hall_availability', label: 'تقويم القاعات والتوفر', icon: Calendar, permission: 'hall.manage_availability', section: 'hall_ops' },
+    { id: 'hall_operations', label: 'تشغيل الحفل والورديات والـ BEO', icon: Layers, permission: 'hall.manage_bookings', section: 'hall_ops' },
+    { id: 'halls', label: 'إدارة القاعات والأماكن', icon: Building2, permission: 'hall.view', section: 'hall_ops' },
+    { id: 'hall_packages', label: 'باقات الزفاف الملكية', icon: Package, permission: 'hall.manage_packages', section: 'hall_ops' },
+    { id: 'hall_services', label: 'تجهيزات وخدمات القاعة', icon: Sparkles, permission: 'hall.manage_services', section: 'hall_ops' },
+
+    // 3. إدارة الموردين (Vendor Management)
+    { id: 'hall_vendors', label: 'دليل الموردين والتصاريح', icon: Truck, permission: 'hall.view', section: 'hall_vendors' },
+
+    // 4. المأكولات والمخزون (F&B & Inventory)
+    { id: 'hall_menus', label: 'قوائم الطعام والبوفيه', icon: Utensils, permission: 'hall.manage_services', section: 'hall_fnb' },
+    { id: 'hall_cakes', label: 'تورتات الزفاف', icon: Cake, permission: 'hall.manage_services', section: 'hall_fnb' },
+    { id: 'hall_inventory', label: 'المخزون ووصفات المطبخ (BOM)', icon: UtensilsCrossed, permission: 'hall.manage_services', section: 'hall_fnb' },
+
+    // 5. المالية والتسوية (Finance & Settlement)
+    { id: 'invoices', label: 'الفواتير الضريبية', icon: Receipt, permission: 'view_invoices', section: 'hall_finance' },
+    { id: 'payments', label: 'سندات القبض والدفعات', icon: CreditCard, permission: 'view_payments', section: 'hall_finance' },
+    { id: 'hall_settlements', label: 'فحص الحفل وتسوية التأمين', icon: ShieldCheck, permission: 'hall.manage_pricing', section: 'hall_finance' },
+
+    // 6. التقارير والذكاء (Reports & AI Insights)
+    { id: 'hall_analytics', label: 'لوحة التحليلات والإيرادات', icon: BarChart3, permission: 'hall.view_reports', section: 'hall_reports' },
+    { id: 'hall_ai_insights', label: 'الرؤى الذكية والتوصيات (AI)', icon: Sparkles, permission: 'hall.view_reports', section: 'hall_reports' },
 
     // Core Shared Section
-    { id: 'bookings', label: 'الحجوزات والتعاقدات', icon: CalendarDays, permission: 'view_bookings', section: 'core' },
-    { id: 'customers', label: 'العرسان والعملاء', icon: Users, permission: 'view_customers', section: 'core' },
-    { id: 'invoices', label: 'الفواتير الضريبية', icon: Receipt, permission: 'view_invoices', section: 'core' },
-    { id: 'payments', label: 'سندات القبض والدفعات', icon: CreditCard, permission: 'view_payments', section: 'core' },
     { id: 'employees', label: 'طاقم العمل والمنسقين', icon: UserCheck, permission: 'view_employees', section: 'core' },
-    { id: 'reports', label: 'تقارير وإيرادات القاعات', icon: BarChart3, permission: 'hall.view_reports', section: 'core' },
     { id: 'messages', label: 'المحادثات', icon: MessageSquare, permission: 'send_messages', section: 'core' },
     { id: 'notifications', label: 'الإشعارات', icon: Bell, section: 'core' },
     { id: 'subscriptions', label: 'اشتراكات المنظومة (SaaS)', icon: ShieldCheck, permission: 'view_subscriptions', section: 'core' },
@@ -429,12 +448,158 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
                 );
               })}
 
+            {/* 1. Sales & CRM */}
             <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
-              <Building2 className="w-3 h-3" />
-              <span>إدارة قاعات الأفراح</span>
+              <Users className="w-3 h-3" />
+              <span>المبيعات والعملاء</span>
             </div>
             {hallNavItems
-              .filter((i) => i.section === 'hall' && (!i.permission || hasPermission(i.permission)))
+              .filter((i) => i.section === 'hall_sales' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            {/* 2. Operations & Shifts */}
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
+              <Building2 className="w-3 h-3" />
+              <span>التشغيل والعمليات</span>
+            </div>
+            {hallNavItems
+              .filter((i) => i.section === 'hall_ops' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            {/* 3. Vendors */}
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
+              <Truck className="w-3 h-3" />
+              <span>إدارة الموردين</span>
+            </div>
+            {hallNavItems
+              .filter((i) => i.section === 'hall_vendors' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            {/* 4. F&B & Inventory */}
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
+              <UtensilsCrossed className="w-3 h-3" />
+              <span>المأكولات والمخزون</span>
+            </div>
+            {hallNavItems
+              .filter((i) => i.section === 'hall_fnb' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            {/* 5. Finance & Settlement */}
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
+              <Receipt className="w-3 h-3" />
+              <span>المالية والتسوية</span>
+            </div>
+            {hallNavItems
+              .filter((i) => i.section === 'hall_finance' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            {/* 6. Reports & AI Insights */}
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
+              <BarChart3 className="w-3 h-3" />
+              <span>التقارير والذكاء (AI)</span>
+            </div>
+            {hallNavItems
+              .filter((i) => i.section === 'hall_reports' && (!i.permission || hasPermission(i.permission)))
               .map((item) => {
                 const isActive = currentView === item.id;
                 const Icon = item.icon;
