@@ -3,6 +3,9 @@ import type { SuitBookingDetails } from '../modules/suits/types';
 import type { DJBookingDetails } from '../modules/dj/types';
 import type { CarBookingDetails } from '../modules/cars/types';
 import type { MakeupBookingDetails } from '../modules/makeup/types';
+import type { BarberBookingDetails } from '../modules/barber/types';
+import type { FlowerBookingDetails } from '../modules/flowers/types';
+import type { AccessoryBookingDetails } from '../modules/accessories/types';
 
 export * from './subscription';
 
@@ -124,6 +127,47 @@ export type PermissionAction =
   | 'makeup.manage_portfolio'
   | 'makeup.manage_supplies'
   | 'makeup.view_reports'
+  // Barber & Groom Care Specific Permissions
+  | 'barber.view'
+  | 'barber.create'
+  | 'barber.edit'
+  | 'barber.delete'
+  | 'barber.manage_barbers'
+  | 'barber.manage_services'
+  | 'barber.manage_packages'
+  | 'barber.manage_availability'
+  | 'barber.manage_pricing'
+  | 'barber.manage_bookings'
+  | 'barber.manage_supplies'
+  | 'barber.view_reports'
+  // Flowers & Floral Design Specific Permissions
+  | 'flower.view'
+  | 'flower.create'
+  | 'flower.edit'
+  | 'flower.delete'
+  | 'flower.manage_products'
+  | 'flower.manage_arrangements'
+  | 'flower.manage_services'
+  | 'flower.manage_packages'
+  | 'flower.manage_orders'
+  | 'flower.manage_availability'
+  | 'flower.manage_inventory'
+  | 'flower.manage_pricing'
+  | 'flower.record_payments'
+  | 'flower.view_reports'
+  // Accessories & Jewelry Specific Permissions
+  | 'accessory.view'
+  | 'accessory.create'
+  | 'accessory.edit'
+  | 'accessory.delete'
+  | 'accessory.manage_inventory'
+  | 'accessory.manage_variants'
+  | 'accessory.manage_pricing'
+  | 'accessory.manage_services'
+  | 'accessory.manage_bookings'
+  | 'accessory.manage_returns'
+  | 'accessory.manage_custom_orders'
+  | 'accessory.view_reports'
   // SaaS Subscription Permissions
   | 'manage_subscriptions'
   | 'view_subscriptions';
@@ -220,6 +264,44 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
     'makeup.view_reports',
+    'barber.view',
+    'barber.create',
+    'barber.edit',
+    'barber.delete',
+    'barber.manage_barbers',
+    'barber.manage_services',
+    'barber.manage_packages',
+    'barber.manage_availability',
+    'barber.manage_pricing',
+    'barber.manage_bookings',
+    'barber.manage_supplies',
+    'barber.view_reports',
+    'flower.view',
+    'flower.create',
+    'flower.edit',
+    'flower.delete',
+    'flower.manage_products',
+    'flower.manage_arrangements',
+    'flower.manage_services',
+    'flower.manage_packages',
+    'flower.manage_orders',
+    'flower.manage_availability',
+    'flower.manage_inventory',
+    'flower.manage_pricing',
+    'flower.record_payments',
+    'flower.view_reports',
+    'accessory.view',
+    'accessory.create',
+    'accessory.edit',
+    'accessory.delete',
+    'accessory.manage_inventory',
+    'accessory.manage_variants',
+    'accessory.manage_pricing',
+    'accessory.manage_services',
+    'accessory.manage_bookings',
+    'accessory.manage_returns',
+    'accessory.manage_custom_orders',
+    'accessory.view_reports',
   ],
   owner: [
     'view_dashboard',
@@ -311,6 +393,44 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
     'makeup.view_reports',
+    'barber.view',
+    'barber.create',
+    'barber.edit',
+    'barber.delete',
+    'barber.manage_barbers',
+    'barber.manage_services',
+    'barber.manage_packages',
+    'barber.manage_availability',
+    'barber.manage_pricing',
+    'barber.manage_bookings',
+    'barber.manage_supplies',
+    'barber.view_reports',
+    'flower.view',
+    'flower.create',
+    'flower.edit',
+    'flower.delete',
+    'flower.manage_products',
+    'flower.manage_arrangements',
+    'flower.manage_services',
+    'flower.manage_packages',
+    'flower.manage_orders',
+    'flower.manage_availability',
+    'flower.manage_inventory',
+    'flower.manage_pricing',
+    'flower.record_payments',
+    'flower.view_reports',
+    'accessory.view',
+    'accessory.create',
+    'accessory.edit',
+    'accessory.delete',
+    'accessory.manage_inventory',
+    'accessory.manage_variants',
+    'accessory.manage_pricing',
+    'accessory.manage_services',
+    'accessory.manage_bookings',
+    'accessory.manage_returns',
+    'accessory.manage_custom_orders',
+    'accessory.view_reports',
   ],
   manager: [
     'view_dashboard',
@@ -401,6 +521,44 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
     'makeup.view_reports',
+    'barber.view',
+    'barber.create',
+    'barber.edit',
+    'barber.delete',
+    'barber.manage_barbers',
+    'barber.manage_services',
+    'barber.manage_packages',
+    'barber.manage_availability',
+    'barber.manage_pricing',
+    'barber.manage_bookings',
+    'barber.manage_supplies',
+    'barber.view_reports',
+    'flower.view',
+    'flower.create',
+    'flower.edit',
+    'flower.delete',
+    'flower.manage_products',
+    'flower.manage_arrangements',
+    'flower.manage_services',
+    'flower.manage_packages',
+    'flower.manage_orders',
+    'flower.manage_availability',
+    'flower.manage_inventory',
+    'flower.manage_pricing',
+    'flower.record_payments',
+    'flower.view_reports',
+    'accessory.view',
+    'accessory.create',
+    'accessory.edit',
+    'accessory.delete',
+    'accessory.manage_inventory',
+    'accessory.manage_variants',
+    'accessory.manage_pricing',
+    'accessory.manage_services',
+    'accessory.manage_bookings',
+    'accessory.manage_returns',
+    'accessory.manage_custom_orders',
+    'accessory.view_reports',
   ],
   branch_manager: [
     'view_dashboard',
@@ -465,6 +623,34 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_bookings',
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
+    'barber.view',
+    'barber.create',
+    'barber.edit',
+    'barber.manage_barbers',
+    'barber.manage_services',
+    'barber.manage_availability',
+    'barber.manage_bookings',
+    'barber.manage_supplies',
+    'flower.view',
+    'flower.create',
+    'flower.edit',
+    'flower.manage_products',
+    'flower.manage_arrangements',
+    'flower.manage_services',
+    'flower.manage_packages',
+    'flower.manage_orders',
+    'flower.manage_availability',
+    'flower.manage_inventory',
+    'flower.record_payments',
+    'accessory.view',
+    'accessory.create',
+    'accessory.edit',
+    'accessory.manage_inventory',
+    'accessory.manage_variants',
+    'accessory.manage_services',
+    'accessory.manage_bookings',
+    'accessory.manage_returns',
+    'accessory.manage_custom_orders',
   ],
   accountant: [
     'view_dashboard',
@@ -495,6 +681,16 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.view',
     'makeup.manage_pricing',
     'makeup.view_reports',
+    'barber.view',
+    'barber.manage_pricing',
+    'barber.view_reports',
+    'flower.view',
+    'flower.manage_pricing',
+    'flower.record_payments',
+    'flower.view_reports',
+    'accessory.view',
+    'accessory.manage_pricing',
+    'accessory.view_reports',
   ],
   employee: [
     'view_dashboard',
@@ -536,6 +732,21 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_bookings',
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
+    'barber.view',
+    'barber.manage_services',
+    'barber.manage_availability',
+    'barber.manage_bookings',
+    'barber.manage_supplies',
+    'flower.view',
+    'flower.manage_arrangements',
+    'flower.manage_orders',
+    'flower.manage_availability',
+    'flower.manage_inventory',
+    'accessory.view',
+    'accessory.manage_inventory',
+    'accessory.manage_bookings',
+    'accessory.manage_returns',
+    'accessory.manage_custom_orders',
   ],
   staff: [
     'view_dashboard',
@@ -549,6 +760,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'dj.view',
     'cars.view',
     'makeup.view',
+    'barber.view',
+    'flower.view',
+    'accessory.view',
   ],
 };
 
@@ -765,6 +979,9 @@ export interface Booking {
   djDetails?: DJBookingDetails;
   carDetails?: CarBookingDetails;
   makeupDetails?: MakeupBookingDetails;
+  barberDetails?: BarberBookingDetails;
+  flowerDetails?: FlowerBookingDetails;
+  accessoryDetails?: AccessoryBookingDetails;
   createdAt: string;
 }
 

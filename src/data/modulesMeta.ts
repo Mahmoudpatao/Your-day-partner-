@@ -12,6 +12,39 @@ export interface ModuleDefinition {
   featuresListEn: string[];
 }
 
+export interface BusinessActivity {
+  id: BusinessType;
+  moduleKey: string;
+  label: string;
+  labelEn: string;
+}
+
+export const CANONICAL_MODULE_KEYS: BusinessType[] = [
+  'wedding_hall',
+  'dresses',
+  'suits',
+  'dj',
+  'cars',
+  'makeup',
+  'barber',
+  'flowers',
+  'accessories',
+];
+
+export const CANONICAL_REGISTRATION_ACTIVITIES: BusinessActivity[] = [
+  { id: 'wedding_hall', moduleKey: 'halls', label: 'قاعات الزفاف', labelEn: 'Wedding Halls' },
+  { id: 'dresses', moduleKey: 'dresses', label: 'فساتين الزفاف', labelEn: 'Wedding Dresses' },
+  { id: 'suits', moduleKey: 'suits', label: 'بدل الزفاف', labelEn: 'Wedding Suits' },
+  { id: 'dj', moduleKey: 'dj', label: 'DJ', labelEn: 'DJ' },
+  { id: 'cars', moduleKey: 'cars', label: 'سيارات الزفاف', labelEn: 'Wedding Cars' },
+  { id: 'makeup', moduleKey: 'makeup', label: 'التجميل', labelEn: 'Beauty & Makeup' },
+  { id: 'barber', moduleKey: 'barbers', label: 'الحلاقة', labelEn: 'Groom Barber' },
+  { id: 'flowers', moduleKey: 'flowers', label: 'الزهور', labelEn: 'Flowers & Decor' },
+  { id: 'accessories', moduleKey: 'accessories', label: 'الإكسسوارات', labelEn: 'Accessories' },
+];
+
+export const BUSINESS_ACTIVITIES = CANONICAL_REGISTRATION_ACTIVITIES;
+
 export const BUSINESS_MODULES: Record<BusinessType, ModuleDefinition> = {
   wedding_hall: {
     id: 'wedding_hall',

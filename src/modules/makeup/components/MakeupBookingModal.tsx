@@ -154,6 +154,11 @@ export const MakeupBookingModal: React.FC<MakeupBookingModalProps> = ({
     const isTaxEnabled = provider ? provider.isTaxEnabled : false;
     const taxRate = provider ? provider.taxRate : 0;
 
+    const srv = services.find((s) => s.id === serviceId);
+    const depositPct = srv && srv.price > 0 && srv.depositRequired
+      ? Math.round((srv.depositRequired / srv.price) * 100)
+      : undefined;
+
     return makeupStorage.calcMakeupPricing({
       basePrice,
       companionTotal,
@@ -162,6 +167,7 @@ export const MakeupBookingModal: React.FC<MakeupBookingModalProps> = ({
       discountAmount: parseFloat(discountAmount) || 0,
       taxRate,
       isTaxEnabled,
+      depositPercentage: depositPct,
     });
   }, [services, serviceId, locationType, travelZoneId, travelZones, companionCount, companionServiceType, selectedAddonIds, addons, discountAmount, currentBusiness?.providerId]);
 

@@ -77,6 +77,37 @@ import { MakeupPortfolioView } from '../../modules/makeup/pages/MakeupPortfolioV
 import { MakeupSuppliesView } from '../../modules/makeup/pages/MakeupSuppliesView';
 import { MakeupReportsView } from '../../modules/makeup/pages/MakeupReportsView';
 
+// Barbers & Groom Care Specialized Views
+import { BarberDashboardView } from '../../modules/barber/pages/BarberDashboardView';
+import { BarbersListView } from '../../modules/barber/pages/BarbersListView';
+import { BarberServicesView } from '../../modules/barber/pages/BarberServicesView';
+import { BarberAddonsView } from '../../modules/barber/pages/BarberAddonsView';
+import { BarberAvailabilityView } from '../../modules/barber/pages/BarberAvailabilityView';
+import { BarberSuppliesView } from '../../modules/barber/pages/BarberSuppliesView';
+import { BarberReportsView } from '../../modules/barber/pages/BarberReportsView';
+
+// Flowers & Floral Design Specialized Views
+import { FlowersDashboardView } from '../../modules/flowers/pages/FlowersDashboardView';
+import { FlowerCatalogView } from '../../modules/flowers/pages/FlowerCatalogView';
+import { FlowerArrangementsView } from '../../modules/flowers/pages/FlowerArrangementsView';
+import { FlowerServicesPackagesView } from '../../modules/flowers/pages/FlowerServicesPackagesView';
+import { FlowerOrdersView } from '../../modules/flowers/pages/FlowerOrdersView';
+import { FlowerAvailabilityView } from '../../modules/flowers/pages/FlowerAvailabilityView';
+import { FlowerSuppliersView } from '../../modules/flowers/pages/FlowerSuppliersView';
+import { FlowerReportsView } from '../../modules/flowers/pages/FlowerReportsView';
+
+// Wedding Accessories & Jewelry Specialized Views
+import { AccessoriesDashboardView } from '../../modules/accessories/pages/AccessoriesDashboardView';
+import { AccessoriesProductsView } from '../../modules/accessories/pages/AccessoriesProductsView';
+import { AccessoriesSetsView } from '../../modules/accessories/pages/AccessoriesSetsView';
+import { AccessoriesServicesView } from '../../modules/accessories/pages/AccessoriesServicesView';
+import { AccessoriesInventoryView } from '../../modules/accessories/pages/AccessoriesInventoryView';
+import { AccessoriesOrdersView } from '../../modules/accessories/pages/AccessoriesOrdersView';
+import { AccessoriesReturnsView } from '../../modules/accessories/pages/AccessoriesReturnsView';
+import { AccessoriesAvailabilityView } from '../../modules/accessories/pages/AccessoriesAvailabilityView';
+import { AccessoriesCustomOrdersView } from '../../modules/accessories/pages/AccessoriesCustomOrdersView';
+import { AccessoriesReportsView } from '../../modules/accessories/pages/AccessoriesReportsView';
+
 import { Modal } from '../common/Modal';
 import { Input, Select } from '../common/FormInputs';
 import { Button } from '../common/Button';
@@ -128,6 +159,28 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   makeup_portfolio: 'makeup.manage_portfolio',
   makeup_supplies: 'makeup.manage_supplies',
   makeup_reports: 'makeup.view_reports',
+  barber_list: 'barber.view',
+  barber_services: 'barber.manage_services',
+  barber_addons: 'barber.manage_services',
+  barber_availability: 'barber.manage_availability',
+  barber_supplies: 'barber.manage_supplies',
+  barber_reports: 'barber.view_reports',
+  flower_catalog: 'flower.manage_products',
+  flower_arrangements: 'flower.manage_arrangements',
+  flower_services: 'flower.manage_services',
+  flower_orders: 'flower.view',
+  flower_availability: 'flower.manage_availability',
+  flower_suppliers: 'flower.manage_products',
+  flower_reports: 'flower.view_reports',
+  accessory_products: 'accessory.view',
+  accessory_sets: 'accessory.view',
+  accessory_services: 'accessory.manage_services',
+  accessory_inventory: 'accessory.manage_inventory',
+  accessory_orders: 'accessory.manage_bookings',
+  accessory_returns: 'accessory.manage_returns',
+  accessory_availability: 'accessory.manage_bookings',
+  accessory_custom_orders: 'accessory.manage_custom_orders',
+  accessory_reports: 'accessory.view_reports',
   customers: 'view_customers',
   bookings: 'view_bookings',
   calendar: 'view_bookings',
@@ -310,8 +363,11 @@ export const ProviderWorkspaceLayout: React.FC = () => {
   const isDJ = currentBusiness?.type === 'dj';
   const isCars = currentBusiness?.type === 'cars' || currentBusiness?.type === 'wedding_cars';
   const isMakeup = currentBusiness?.type === 'makeup';
+  const isBarber = currentBusiness?.type === 'barber';
+  const isFlowers = currentBusiness?.type === 'flowers';
+  const isAccessories = currentBusiness?.type === 'accessories';
 
-  // If business changes to non-hall, non-dresses, non-suits, non-dj, non-cars, or non-makeup business, reset to dashboard if currently on a module-specific view
+  // If business changes to non-hall, non-dresses, non-suits, non-dj, non-cars, non-makeup, non-barber, or non-flowers business, reset to dashboard if currently on a module-specific view
   React.useEffect(() => {
     const hallSpecificViews = [
       'halls',
@@ -366,6 +422,34 @@ export const ProviderWorkspaceLayout: React.FC = () => {
       'makeup_supplies',
       'makeup_reports',
     ];
+    const barberSpecificViews = [
+      'barber_list',
+      'barber_services',
+      'barber_addons',
+      'barber_availability',
+      'barber_supplies',
+      'barber_reports',
+    ];
+    const flowerSpecificViews = [
+      'flower_catalog',
+      'flower_arrangements',
+      'flower_services',
+      'flower_orders',
+      'flower_availability',
+      'flower_suppliers',
+      'flower_reports',
+    ];
+    const accessorySpecificViews = [
+      'accessory_products',
+      'accessory_sets',
+      'accessory_services',
+      'accessory_inventory',
+      'accessory_orders',
+      'accessory_returns',
+      'accessory_availability',
+      'accessory_custom_orders',
+      'accessory_reports',
+    ];
     if (!isWeddingHall && hallSpecificViews.includes(currentView)) {
       setCurrentView('dashboard');
     }
@@ -384,7 +468,16 @@ export const ProviderWorkspaceLayout: React.FC = () => {
     if (!isMakeup && makeupSpecificViews.includes(currentView)) {
       setCurrentView('dashboard');
     }
-  }, [currentBusiness?.id, currentBusiness?.type, isWeddingHall, isDresses, isSuits, isDJ, isCars, isMakeup, currentView]);
+    if (!isBarber && barberSpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+    if (!isFlowers && flowerSpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+    if (!isAccessories && accessorySpecificViews.includes(currentView)) {
+      setCurrentView('dashboard');
+    }
+  }, [currentBusiness?.id, currentBusiness?.type, isWeddingHall, isDresses, isSuits, isDJ, isCars, isMakeup, isBarber, isFlowers, isAccessories, currentView]);
 
   const renderCurrentView = () => {
     const requiredPermission = VIEW_REQUIRED_PERMISSIONS[currentView];
@@ -421,6 +514,12 @@ export const ProviderWorkspaceLayout: React.FC = () => {
           <CarsDashboardView onNavigate={(v) => setCurrentView(v)} />
         ) : isMakeup ? (
           <MakeupDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isBarber ? (
+          <BarberDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isFlowers ? (
+          <FlowersDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isAccessories ? (
+          <AccessoriesDashboardView onNavigate={(v) => setCurrentView(v)} />
         ) : (
           <DashboardView
             onNavigate={(v) => setCurrentView(v)}
@@ -520,6 +619,56 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <MakeupSuppliesView />;
       case 'makeup_reports':
         return <MakeupReportsView />;
+      case 'barber_dashboard':
+        return <BarberDashboardView onNavigate={(v) => setCurrentView(v)} />;
+      case 'barber_list':
+        return <BarbersListView />;
+      case 'barber_services':
+        return <BarberServicesView />;
+      case 'barber_addons':
+        return <BarberAddonsView />;
+      case 'barber_availability':
+        return <BarberAvailabilityView />;
+      case 'barber_supplies':
+        return <BarberSuppliesView />;
+      case 'barber_reports':
+        return <BarberReportsView />;
+      case 'flower_dashboard':
+        return <FlowersDashboardView onNavigate={(v) => setCurrentView(v)} />;
+      case 'flower_catalog':
+        return <FlowerCatalogView />;
+      case 'flower_arrangements':
+        return <FlowerArrangementsView />;
+      case 'flower_services':
+        return <FlowerServicesPackagesView />;
+      case 'flower_orders':
+        return <FlowerOrdersView />;
+      case 'flower_availability':
+        return <FlowerAvailabilityView />;
+      case 'flower_suppliers':
+        return <FlowerSuppliersView />;
+      case 'flower_reports':
+        return <FlowerReportsView />;
+      case 'accessory_dashboard':
+        return <AccessoriesDashboardView onNavigate={(v) => setCurrentView(v)} />;
+      case 'accessory_products':
+        return <AccessoriesProductsView />;
+      case 'accessory_sets':
+        return <AccessoriesSetsView />;
+      case 'accessory_services':
+        return <AccessoriesServicesView />;
+      case 'accessory_inventory':
+        return <AccessoriesInventoryView />;
+      case 'accessory_orders':
+        return <AccessoriesOrdersView />;
+      case 'accessory_returns':
+        return <AccessoriesReturnsView />;
+      case 'accessory_availability':
+        return <AccessoriesAvailabilityView />;
+      case 'accessory_custom_orders':
+        return <AccessoriesCustomOrdersView />;
+      case 'accessory_reports':
+        return <AccessoriesReportsView />;
       case 'customers':
         return (
           <CustomersView
@@ -552,6 +701,12 @@ export const ProviderWorkspaceLayout: React.FC = () => {
           <CarsAvailabilityView />
         ) : isMakeup ? (
           <MakeupAvailabilityView />
+        ) : isBarber ? (
+          <BarberAvailabilityView />
+        ) : isFlowers ? (
+          <FlowerAvailabilityView />
+        ) : isAccessories ? (
+          <AccessoriesAvailabilityView />
         ) : (
           <CalendarView
             onOpenQuickBooking={() => {
@@ -583,6 +738,8 @@ export const ProviderWorkspaceLayout: React.FC = () => {
           <DJReportsView />
         ) : isCars ? (
           <CarsReportsView />
+        ) : isAccessories ? (
+          <AccessoriesReportsView />
         ) : (
           <ReportsView />
         );
@@ -605,6 +762,14 @@ export const ProviderWorkspaceLayout: React.FC = () => {
           <DJDashboardView onNavigate={(v) => setCurrentView(v)} />
         ) : isCars ? (
           <CarsDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isMakeup ? (
+          <MakeupDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isBarber ? (
+          <BarberDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isFlowers ? (
+          <FlowersDashboardView onNavigate={(v) => setCurrentView(v)} />
+        ) : isAccessories ? (
+          <AccessoriesDashboardView onNavigate={(v) => setCurrentView(v)} />
         ) : (
           <DashboardView
             onNavigate={(v) => setCurrentView(v)}

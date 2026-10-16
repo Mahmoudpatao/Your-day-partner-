@@ -43,8 +43,15 @@ export function validateMakeupTimes(
   const startMins = parseTimeToMinutes(startTime);
   const endMins = parseTimeToMinutes(endTime);
 
-  if (endMins <= startMins) {
-    return { valid: false, reason: 'وقت نهاية الجلسة يجب أن يكون بعد وقت البداية' };
+  // If start and end are identical, reject zero-length interval
+  if (startMins === endMins) {
+    return { valid: false, reason: 'وقت نهاية الجلسة لا يمكن أن يكون مطابقاً لوقت البداية (مدة صفرية)' };
+  }
+
+  // Cross-midnight intervals (where endMins < startMins, e.g. 22:00 -> 02:00) are valid and span into next day
+  const effectiveDurationMins = endMins > startMins ? (endMins - startMins) : ((24 * 60 - startMins) + endMins);
+  if (effectiveDurationMins <= 0) {
+    return { valid: false, reason: 'مدة الجلسة يجب أن تكون أكبر من صفر' };
   }
 
   if (bufferBeforeMinutes < 0 || bufferAfterMinutes < 0) {
@@ -74,9 +81,15 @@ export function getEventAbsoluteInterval(
   const [startH, startM] = (startTime || '10:00').split(':').map(Number);
   const [endH, endM] = (endTime || '14:00').split(':').map(Number);
 
+  const startTotalMins = startH * 60 + startM;
+  const endTotalMins = endH * 60 + endM;
+  const crossesMidnight = endTotalMins < startTotalMins;
+
   const baseDate = new Date(`${eventDate}T00:00:00`);
-  const nominalStartMs = baseDate.getTime() + (startH * 60 + startM) * 60 * 1000;
-  const nominalEndMs = baseDate.getTime() + (endH * 60 + endM) * 60 * 1000;
+  const nominalStartMs = baseDate.getTime() + startTotalMins * 60 * 1000;
+  // If session crosses midnight, add 24 hours to nominalEndMs
+  const midnightOffsetMs = crossesMidnight ? 24 * 60 * 60 * 1000 : 0;
+  const nominalEndMs = baseDate.getTime() + endTotalMins * 60 * 1000 + midnightOffsetMs;
 
   const effectiveStartMs = nominalStartMs - bufferBeforeMinutes * 60 * 1000;
   const effectiveEndMs = nominalEndMs + bufferAfterMinutes * 60 * 1000;

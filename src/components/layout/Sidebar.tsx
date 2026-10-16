@@ -31,6 +31,8 @@ import {
   Car,
   Shield,
   ShieldCheck,
+  Truck,
+  Gem,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -52,6 +54,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
   const isDJ = currentBusiness?.type === 'dj';
   const isCars = currentBusiness?.type === 'cars' || currentBusiness?.type === 'wedding_cars';
   const isMakeup = currentBusiness?.type === 'makeup';
+  const isBarber = currentBusiness?.type === 'barber';
+  const isFlowers = currentBusiness?.type === 'flowers';
+  const isAccessories = currentBusiness?.type === 'accessories';
 
   // Navigation Items for Wedding Hall specialized business
   const hallNavItems: {
@@ -229,6 +234,98 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
 
     // Core Shared Section
     { id: 'bookings', label: 'الحجوزات والتعاقدات', icon: CalendarDays, permission: 'view_bookings', section: 'core' },
+    { id: 'customers', label: 'العرسان والعملاء', icon: Users, permission: 'view_customers', section: 'core' },
+    { id: 'invoices', label: 'الفواتير الضريبية', icon: Receipt, permission: 'view_invoices', section: 'core' },
+    { id: 'payments', label: 'سندات القبض والدفعات', icon: CreditCard, permission: 'view_payments', section: 'core' },
+    { id: 'employees', label: 'طاقم العمل والمنسقين', icon: UserCheck, permission: 'view_employees', section: 'core' },
+    { id: 'messages', label: 'المحادثات', icon: MessageSquare, permission: 'send_messages', section: 'core' },
+    { id: 'notifications', label: 'الإشعارات', icon: Bell, section: 'core' },
+    { id: 'subscriptions', label: 'اشتراكات المنظومة (SaaS)', icon: ShieldCheck, permission: 'view_subscriptions', section: 'core' },
+    { id: 'settings', label: 'إعدادات المنظومة', icon: Settings, permission: 'manage_settings', section: 'core' },
+  ];
+
+  // Navigation Items for Barber & Groom Care specialized business
+  const barberNavItems: {
+    id: string;
+    label: string;
+    icon: React.ElementType;
+    permission?: PermissionAction;
+    section?: 'main' | 'barber' | 'core';
+  }[] = [
+    { id: 'dashboard', label: 'لوحة مؤشرات الصالون', icon: LayoutDashboard, permission: 'view_dashboard', section: 'main' },
+
+    // Specialized Barber Section
+    { id: 'barber_list', label: 'طاقم الحلاقين والمصففين', icon: Scissors, permission: 'barber.view', section: 'barber' },
+    { id: 'barber_services', label: 'باقات وخدمات العريس', icon: Sparkles, permission: 'barber.manage_services', section: 'barber' },
+    { id: 'barber_addons', label: 'الإضافات ورسوم الانتقال', icon: Shield, permission: 'barber.manage_services', section: 'barber' },
+    { id: 'barber_availability', label: 'جدول التوفر والتقويم', icon: Calendar, permission: 'barber.manage_availability', section: 'barber' },
+    { id: 'barber_supplies', label: 'المستحضرات وأدوات الحلاقة', icon: Package, permission: 'barber.manage_supplies', section: 'barber' },
+    { id: 'barber_reports', label: 'تقارير وإيرادات الحلاقة', icon: BarChart3, permission: 'barber.view_reports', section: 'barber' },
+
+    // Core Shared Section
+    { id: 'bookings', label: 'الحجوزات والتعاقدات', icon: CalendarDays, permission: 'view_bookings', section: 'core' },
+    { id: 'customers', label: 'العرسان والعملاء', icon: Users, permission: 'view_customers', section: 'core' },
+    { id: 'invoices', label: 'الفواتير الضريبية', icon: Receipt, permission: 'view_invoices', section: 'core' },
+    { id: 'payments', label: 'سندات القبض والدفعات', icon: CreditCard, permission: 'view_payments', section: 'core' },
+    { id: 'employees', label: 'طاقم العمل والمنسقين', icon: UserCheck, permission: 'view_employees', section: 'core' },
+    { id: 'messages', label: 'المحادثات', icon: MessageSquare, permission: 'send_messages', section: 'core' },
+    { id: 'notifications', label: 'الإشعارات', icon: Bell, section: 'core' },
+    { id: 'subscriptions', label: 'اشتراكات المنظومة (SaaS)', icon: ShieldCheck, permission: 'view_subscriptions', section: 'core' },
+    { id: 'settings', label: 'إعدادات المنظومة', icon: Settings, permission: 'manage_settings', section: 'core' },
+  ];
+
+  // Navigation Items for Flowers & Floral Design specialized business
+  const flowerNavItems: {
+    id: string;
+    label: string;
+    icon: React.ElementType;
+    permission?: PermissionAction;
+    section?: 'main' | 'flowers' | 'core';
+  }[] = [
+    { id: 'dashboard', label: 'لوحة مؤشرات الزهور', icon: LayoutDashboard, permission: 'view_dashboard', section: 'main' },
+
+    // Specialized Flowers Section
+    { id: 'flower_catalog', label: 'مستودع وخامات الزهور', icon: Package, permission: 'flower.manage_products', section: 'flowers' },
+    { id: 'flower_arrangements', label: 'المسكات وتصاميم القاعات', icon: Flower2, permission: 'flower.manage_arrangements', section: 'flowers' },
+    { id: 'flower_services', label: 'باقات الزفاف والخدمات', icon: Sparkles, permission: 'flower.manage_packages', section: 'flowers' },
+    { id: 'flower_orders', label: 'عقود وحجوزات الزهور', icon: CalendarDays, permission: 'flower.view', section: 'flowers' },
+    { id: 'flower_availability', label: 'جدول التجهيز والتركيب', icon: Calendar, permission: 'flower.manage_availability', section: 'flowers' },
+    { id: 'flower_suppliers', label: 'الموردون والتوصيل المبرد', icon: Truck, permission: 'flower.manage_products', section: 'flowers' },
+    { id: 'flower_reports', label: 'تقارير وإيرادات الزهور', icon: BarChart3, permission: 'flower.view_reports', section: 'flowers' },
+
+    // Core Shared Section
+    { id: 'customers', label: 'العرسان والعملاء', icon: Users, permission: 'view_customers', section: 'core' },
+    { id: 'invoices', label: 'الفواتير الضريبية', icon: Receipt, permission: 'view_invoices', section: 'core' },
+    { id: 'payments', label: 'سندات القبض والدفعات', icon: CreditCard, permission: 'view_payments', section: 'core' },
+    { id: 'employees', label: 'طاقم العمل والمنسقين', icon: UserCheck, permission: 'view_employees', section: 'core' },
+    { id: 'messages', label: 'المحادثات', icon: MessageSquare, permission: 'send_messages', section: 'core' },
+    { id: 'notifications', label: 'الإشعارات', icon: Bell, section: 'core' },
+    { id: 'subscriptions', label: 'اشتراكات المنظومة (SaaS)', icon: ShieldCheck, permission: 'view_subscriptions', section: 'core' },
+    { id: 'settings', label: 'إعدادات المنظومة', icon: Settings, permission: 'manage_settings', section: 'core' },
+  ];
+
+  // Navigation Items for Wedding Accessories & Jewelry specialized business
+  const accessoryNavItems: {
+    id: string;
+    label: string;
+    icon: React.ElementType;
+    permission?: PermissionAction;
+    section?: 'main' | 'accessories' | 'core';
+  }[] = [
+    { id: 'dashboard', label: 'لوحة مؤشرات الإكسسوارات', icon: LayoutDashboard, permission: 'view_dashboard', section: 'main' },
+
+    // Specialized Accessories Section
+    { id: 'accessory_products', label: 'كتالوج ومخزون التيجان والمجوهرات', icon: Gem, permission: 'accessory.view', section: 'accessories' },
+    { id: 'accessory_sets', label: 'أطقم الإكسسوارات الملكية', icon: Crown, permission: 'accessory.view', section: 'accessories' },
+    { id: 'accessory_services', label: 'خدمات التوصيل والتلميع والبروفات', icon: Sparkles, permission: 'accessory.manage_services', section: 'accessories' },
+    { id: 'accessory_inventory', label: 'سجل حركات وتدقيق المخزون', icon: Package, permission: 'accessory.manage_inventory', section: 'accessories' },
+    { id: 'accessory_orders', label: 'عقود التأجير والبيع', icon: CalendarDays, permission: 'accessory.manage_bookings', section: 'accessories' },
+    { id: 'accessory_returns', label: 'فحص الاسترجاع والتأمين', icon: RotateCcw, permission: 'accessory.manage_returns', section: 'accessories' },
+    { id: 'accessory_availability', label: 'جدول التوفر ومواعيد التسليم', icon: Calendar, permission: 'accessory.manage_bookings', section: 'accessories' },
+    { id: 'accessory_custom_orders', label: 'الطلبات والتصاميم الخاصة', icon: Sparkles, permission: 'accessory.manage_custom_orders', section: 'accessories' },
+    { id: 'accessory_reports', label: 'تقارير وإيرادات الإكسسوارات', icon: BarChart3, permission: 'accessory.view_reports', section: 'accessories' },
+
+    // Core Shared Section
     { id: 'customers', label: 'العرسان والعملاء', icon: Users, permission: 'view_customers', section: 'core' },
     { id: 'invoices', label: 'الفواتير الضريبية', icon: Receipt, permission: 'view_invoices', section: 'core' },
     { id: 'payments', label: 'سندات القبض والدفعات', icon: CreditCard, permission: 'view_payments', section: 'core' },
@@ -789,6 +886,261 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
               العمليات المركزية (Core)
             </div>
             {makeupNavItems
+              .filter((i) => i.section === 'core' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+          </>
+        ) : isBarber ? (
+          <>
+            {/* Barber & Groom Care Sections */}
+            <div className="px-3 py-1 text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">
+              نظرة عامة
+            </div>
+            {barberNavItems
+              .filter((i) => i.section === 'main' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
+              <Scissors className="w-3 h-3" />
+              <span>إدارة صالون الحلاقة والعناية</span>
+            </div>
+            {barberNavItems
+              .filter((i) => i.section === 'barber' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">
+              العمليات المركزية (Core)
+            </div>
+            {barberNavItems
+              .filter((i) => i.section === 'core' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+          </>
+        ) : isFlowers ? (
+          <>
+            {/* Flowers & Floral Design Sections */}
+            <div className="px-3 py-1 text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">
+              نظرة عامة
+            </div>
+            {flowerNavItems
+              .filter((i) => i.section === 'main' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
+              <Flower2 className="w-3 h-3" />
+              <span>إدارة الزهور وتنسيق الأفراح</span>
+            </div>
+            {flowerNavItems
+              .filter((i) => i.section === 'flowers' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">
+              العمليات المركزية (Core)
+            </div>
+            {flowerNavItems
+              .filter((i) => i.section === 'core' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+          </>
+        ) : isAccessories ? (
+          <>
+            {/* Accessories Sections */}
+            <div className="px-3 py-1 text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">
+              نظرة عامة
+            </div>
+            {accessoryNavItems
+              .filter((i) => i.section === 'main' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#582F8E] uppercase tracking-wider flex items-center gap-1">
+              <Gem className="w-3 h-3" />
+              <span>إدارة التيجان والمجوهرات الملكية</span>
+            </div>
+            {accessoryNavItems
+              .filter((i) => i.section === 'accessories' && (!i.permission || hasPermission(i.permission)))
+              .map((item) => {
+                const isActive = currentView === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => onNavigate(item.id)}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-[10px] text-xs font-medium transition-all duration-150 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#582F8E] text-white font-semibold shadow-xs'
+                        : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#1E293B]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-[#64748B]'}`} />
+                      <span>{item.label}</span>
+                    </div>
+                    {isActive && <div className="w-1.5 h-1.5 rounded-full bg-white shrink-0" />}
+                  </button>
+                );
+              })}
+
+            <div className="px-3 pt-3 pb-1 text-[10px] font-bold text-[#94A3B8] uppercase tracking-wider">
+              العمليات المركزية (Core)
+            </div>
+            {accessoryNavItems
               .filter((i) => i.section === 'core' && (!i.permission || hasPermission(i.permission)))
               .map((item) => {
                 const isActive = currentView === item.id;

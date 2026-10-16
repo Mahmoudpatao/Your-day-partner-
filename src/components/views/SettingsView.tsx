@@ -18,7 +18,7 @@ import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
 import { Input, Select } from '../common/FormInputs';
-import { BUSINESS_MODULES } from '../../data/modulesMeta';
+import { BUSINESS_MODULES, CANONICAL_MODULE_KEYS } from '../../data/modulesMeta';
 
 export const SettingsView: React.FC = () => {
   const { currentProvider, currentBusiness, refreshState } = useAuth();
@@ -374,7 +374,8 @@ export const SettingsView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {Object.values(BUSINESS_MODULES).map((mod) => {
+          {CANONICAL_MODULE_KEYS.map((key) => {
+            const mod = BUSINESS_MODULES[key];
             const isCurrent = currentBusiness?.type === mod.id;
             return (
               <div

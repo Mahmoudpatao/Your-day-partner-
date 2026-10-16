@@ -15,11 +15,12 @@ import { useLanguage } from '../../context/LanguageContext';
 import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { Input, Select } from '../common/FormInputs';
-import { BUSINESS_MODULES } from '../../data/modulesMeta';
+import { CANONICAL_REGISTRATION_ACTIVITIES } from '../../data/modulesMeta';
 import { BusinessType } from '../../types';
+import { storage } from '../../services/storage';
 
 export const AuthView: React.FC = () => {
-  const { login, allUsers, switchUser } = useAuth();
+  const { login, allUsers, switchUser, selectBusiness } = useAuth();
   const { t, lang, toggleLang } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<'login' | 'register'>('login');
@@ -108,12 +109,12 @@ export const AuthView: React.FC = () => {
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
             <div>
               <h2 className="text-lg font-bold text-[#1E293B]">
-                {activeTab === 'login' ? 'تسجيل الدخول للمنظومة' : 'تسجيل مزود خدمة جديد'}
+                {activeTab === 'login' ? 'تسجيل الدخول للمنظومة' : 'اختر نوع النشاط'}
               </h2>
               <p className="text-xs text-[#64748B]">
                 {activeTab === 'login'
                   ? 'أدخل بيانات حسابك أو اختر أحد أدوار التجربة السريعة'
-                  : 'أنشئ حساب منظومة لشركتك واختر نشاطك الأساسي'}
+                  : 'تسجيل مزود خدمة جديد وتحديد النشاط من بين القطاعات الـ 9'}
               </p>
             </div>
 
@@ -292,6 +293,11 @@ export const AuthView: React.FC = () => {
               onSubmit={(e) => {
                 e.preventDefault();
                 login('ahmed@laylatelomr.eg');
+                const allBiz = storage.getBusinesses('prov_egypt_1');
+                const matching = allBiz.find((b) => b.type === regBusinessType);
+                if (matching) {
+                  selectBusiness(matching.id);
+                }
               }}
               className="space-y-3.5"
             >
@@ -331,12 +337,12 @@ export const AuthView: React.FC = () => {
               />
 
               <Select
-                label="النشاط الأساسي المبدئي (من بين القطاعات الـ 9) *"
+                label="اختر نوع النشاط *"
                 value={regBusinessType}
                 onChange={(e) => setRegBusinessType(e.target.value as BusinessType)}
-                options={Object.values(BUSINESS_MODULES).map((m) => ({
-                  value: m.id,
-                  label: `${m.nameAr} (${m.tag})`,
+                options={CANONICAL_REGISTRATION_ACTIVITIES.map((act) => ({
+                  value: act.id,
+                  label: act.label,
                 }))}
               />
 

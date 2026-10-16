@@ -34,6 +34,8 @@ import { DJBookingModal } from '../../modules/dj/components/DJBookingModal';
 import { DJBookingDetailsDrawer } from '../../modules/dj/components/DJBookingDetailsDrawer';
 import { CarBookingModal } from '../../modules/cars/components/CarBookingModal';
 import { CarBookingDetailsDrawer } from '../../modules/cars/components/CarBookingDetailsDrawer';
+import { FlowerBookingModal } from '../../modules/flowers/components/FlowerBookingModal';
+import { FlowerBookingDetailsDrawer } from '../../modules/flowers/components/FlowerBookingDetailsDrawer';
 
 interface BookingsViewProps {
   initialOpenModal?: boolean;
@@ -56,6 +58,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
   const isSuits = currentBusiness?.type === 'suits' || currentBusiness?.type === 'groom_suits';
   const isDJ = currentBusiness?.type === 'dj';
   const isCars = currentBusiness?.type === 'cars' || currentBusiness?.type === 'wedding_cars';
+  const isFlowers = currentBusiness?.type === 'flowers';
 
   const [bookings, setBookings] = useState<Booking[]>(() =>
     storage.getBookings(currentBusiness?.id, currentBranchId)
@@ -68,6 +71,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
   const [isSuitBookingModalOpen, setIsSuitBookingModalOpen] = useState(false);
   const [isDJBookingModalOpen, setIsDJBookingModalOpen] = useState(false);
   const [isCarBookingModalOpen, setIsCarBookingModalOpen] = useState(false);
+  const [isFlowerBookingModalOpen, setIsFlowerBookingModalOpen] = useState(false);
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
   React.useEffect(() => {
@@ -77,9 +81,10 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
       else if (isSuits) setIsSuitBookingModalOpen(true);
       else if (isDJ) setIsDJBookingModalOpen(true);
       else if (isCars) setIsCarBookingModalOpen(true);
+      else if (isFlowers) setIsFlowerBookingModalOpen(true);
       else setIsAddModalOpen(true);
     }
-  }, [initialOpenModal, isWeddingHall, isDresses, isSuits, isDJ, isCars]);
+  }, [initialOpenModal, isWeddingHall, isDresses, isSuits, isDJ, isCars, isFlowers]);
 
   React.useEffect(() => {
     reloadData();
@@ -365,6 +370,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
               else if (isSuits) setIsSuitBookingModalOpen(true);
               else if (isDJ) setIsDJBookingModalOpen(true);
               else if (isCars) setIsCarBookingModalOpen(true);
+              else if (isFlowers) setIsFlowerBookingModalOpen(true);
               else setIsAddModalOpen(true);
             }}
           >
@@ -378,6 +384,8 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
               ? 'حجز دي جي وحفل جديد'
               : isCars
               ? 'حجز سيارة زفاف جديد'
+              : isFlowers
+              ? 'تعاقد زهور وزينة جديد'
               : t('app.newBooking')}
           </Button>
         )}
@@ -418,6 +426,8 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
             ? 'حجز دي جي وحفل جديد'
             : isCars
             ? 'حجز سيارة زفاف جديد'
+            : isFlowers
+            ? 'تعاقد زهور وزينة جديد'
             : 'تسجيل حجز جديد',
           onClick: () => {
             if (isWeddingHall) setIsHallBookingModalOpen(true);
@@ -425,6 +435,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
             else if (isSuits) setIsSuitBookingModalOpen(true);
             else if (isDJ) setIsDJBookingModalOpen(true);
             else if (isCars) setIsCarBookingModalOpen(true);
+            else if (isFlowers) setIsFlowerBookingModalOpen(true);
             else setIsAddModalOpen(true);
           },
         }}
@@ -592,6 +603,13 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
           onClose={() => setSelectedBooking(null)}
           booking={selectedBooking}
           onUpdate={() => reloadData()}
+        />
+      ) : selectedBooking?.flowerDetails || isFlowers ? (
+        <FlowerBookingDetailsDrawer
+          isOpen={!!selectedBooking}
+          onClose={() => setSelectedBooking(null)}
+          booking={selectedBooking}
+          onStatusChange={() => reloadData()}
         />
       ) : (
         <Drawer
@@ -773,6 +791,16 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
         isOpen={isCarBookingModalOpen}
         onClose={() => {
           setIsCarBookingModalOpen(false);
+          reloadData();
+        }}
+        onSuccess={() => reloadData()}
+      />
+
+      {/* Flower Booking Modal */}
+      <FlowerBookingModal
+        isOpen={isFlowerBookingModalOpen}
+        onClose={() => {
+          setIsFlowerBookingModalOpen(false);
           reloadData();
         }}
         onSuccess={() => reloadData()}

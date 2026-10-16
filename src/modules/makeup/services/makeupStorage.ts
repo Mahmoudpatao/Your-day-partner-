@@ -96,7 +96,7 @@ class MakeupStorageService {
   public getArtists(businessId?: string, branchId?: string): MakeupArtist[] {
     const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
     let list = this.get<MakeupArtist[]>(MAKEUP_STORAGE_KEYS.ARTISTS, initialArtists);
-    if (targetBizId) {
+    if (targetBizId && targetBizId !== 'all') {
       list = list.filter((a) => a.businessId === targetBizId);
     }
     if (branchId && branchId !== 'all') {
@@ -105,11 +105,23 @@ class MakeupStorageService {
     return list;
   }
 
-  public getArtistById(id: string): MakeupArtist | undefined {
-    return this.get<MakeupArtist[]>(MAKEUP_STORAGE_KEYS.ARTISTS, initialArtists).find((a) => a.id === id);
+  public getArtistById(id: string, businessId?: string): MakeupArtist | undefined {
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
+    const artist = this.get<MakeupArtist[]>(MAKEUP_STORAGE_KEYS.ARTISTS, initialArtists).find((a) => a.id === id);
+    if (!artist) return undefined;
+    if (targetBizId && targetBizId !== 'all' && artist.businessId !== targetBizId) {
+      return undefined;
+    }
+    return artist;
   }
 
   public saveArtist(artist: MakeupArtist, actingUserId?: string): void {
+    const cleanName = (artist.name || '').trim();
+    if (!cleanName) {
+      throw new Error('[ValidationError] اسم خبيرة التجميل مطلوب ولا يمكن أن يكون فارغاً.');
+    }
+    artist.name = cleanName;
+
     const list = this.get<MakeupArtist[]>(MAKEUP_STORAGE_KEYS.ARTISTS, initialArtists);
     const existingIndex = list.findIndex((a) => a.id === artist.id);
 
@@ -146,7 +158,7 @@ class MakeupStorageService {
   public getServices(businessId?: string, branchId?: string): MakeupService[] {
     const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
     let list = this.get<MakeupService[]>(MAKEUP_STORAGE_KEYS.SERVICES, initialServices);
-    if (targetBizId) {
+    if (targetBizId && targetBizId !== 'all') {
       list = list.filter((s) => s.businessId === targetBizId);
     }
     if (branchId && branchId !== 'all') {
@@ -155,11 +167,31 @@ class MakeupStorageService {
     return list;
   }
 
-  public getServiceById(id: string): MakeupService | undefined {
-    return this.get<MakeupService[]>(MAKEUP_STORAGE_KEYS.SERVICES, initialServices).find((s) => s.id === id);
+  public getServiceById(id: string, businessId?: string): MakeupService | undefined {
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
+    const service = this.get<MakeupService[]>(MAKEUP_STORAGE_KEYS.SERVICES, initialServices).find((s) => s.id === id);
+    if (!service) return undefined;
+    if (targetBizId && targetBizId !== 'all' && service.businessId !== targetBizId) {
+      return undefined;
+    }
+    return service;
   }
 
   public saveService(service: MakeupService, actingUserId?: string): void {
+    const cleanName = (service.name || '').trim();
+    if (!cleanName) {
+      throw new Error('[ValidationError] اسم الخدمة مطلوب ولا يمكن أن يكون فارغاً.');
+    }
+    service.name = cleanName;
+
+    if (service.price < 0) {
+      throw new Error(`[ValidationError] سعر الخدمة لا يمكن أن يكون سالباً (${service.price} ج.م).`);
+    }
+
+    if (!service.durationMinutes || service.durationMinutes <= 0) {
+      throw new Error(`[ValidationError] مدة الخدمة يجب أن تكون أكبر من صفر (${service.durationMinutes} دقيقة).`);
+    }
+
     const list = this.get<MakeupService[]>(MAKEUP_STORAGE_KEYS.SERVICES, initialServices);
     const existingIndex = list.findIndex((s) => s.id === service.id);
 
@@ -183,15 +215,35 @@ class MakeupStorageService {
   public getAddons(businessId?: string): MakeupAddon[] {
     const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
     const list = this.get<MakeupAddon[]>(MAKEUP_STORAGE_KEYS.ADDONS, initialAddons);
-    return targetBizId ? list.filter((a) => a.businessId === targetBizId) : list;
+    return targetBizId && targetBizId !== 'all' ? list.filter((a) => a.businessId === targetBizId) : list;
   }
 
-  public getAddonById(id: string): MakeupAddon | undefined {
-    return this.get<MakeupAddon[]>(MAKEUP_STORAGE_KEYS.ADDONS, initialAddons).find((a) => a.id === id);
+  public getAddonById(id: string, businessId?: string): MakeupAddon | undefined {
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
+    const addon = this.get<MakeupAddon[]>(MAKEUP_STORAGE_KEYS.ADDONS, initialAddons).find((a) => a.id === id);
+    if (!addon) return undefined;
+    if (targetBizId && targetBizId !== 'all' && addon.businessId !== targetBizId) {
+      return undefined;
+    }
+    return addon;
   }
 
   public saveAddon(addon: MakeupAddon, actingUserId?: string): void {
     this.enforcePermission('makeup.manage_services', actingUserId);
+    const cleanName = (addon.name || '').trim();
+    if (!cleanName) {
+      throw new Error('[ValidationError] اسم الإضافة مطلوب ولا يمكن أن يكون فارغاً.');
+    }
+    addon.name = cleanName;
+
+    if (addon.price < 0) {
+      throw new Error(`[ValidationError] سعر الإضافة لا يمكن أن يكون سالباً (${addon.price} ج.م).`);
+    }
+
+    if (addon.durationMinutes < 0) {
+      throw new Error(`[ValidationError] مدة الإضافة لا يمكن أن تكون سالبة (${addon.durationMinutes} دقيقة).`);
+    }
+
     const list = this.get<MakeupAddon[]>(MAKEUP_STORAGE_KEYS.ADDONS, initialAddons);
     const idx = list.findIndex((a) => a.id === addon.id);
     if (idx >= 0) list[idx] = addon;
@@ -218,6 +270,16 @@ class MakeupStorageService {
     return list;
   }
 
+  public getPortfolioItemById(id: string, businessId?: string): MakeupPortfolioItem | undefined {
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
+    const item = this.get<MakeupPortfolioItem[]>(MAKEUP_STORAGE_KEYS.PORTFOLIO, initialPortfolio).find((p) => p.id === id);
+    if (!item) return undefined;
+    if (targetBizId && targetBizId !== 'all' && item.businessId !== targetBizId) {
+      return undefined;
+    }
+    return item;
+  }
+
   public savePortfolioItem(item: MakeupPortfolioItem, actingUserId?: string): void {
     this.enforcePermission('makeup.manage_portfolio', actingUserId);
     const list = this.get<MakeupPortfolioItem[]>(MAKEUP_STORAGE_KEYS.PORTFOLIO, initialPortfolio);
@@ -237,13 +299,23 @@ class MakeupStorageService {
   public getSupplies(businessId?: string, branchId?: string): MakeupSupplyItem[] {
     const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
     let list = this.get<MakeupSupplyItem[]>(MAKEUP_STORAGE_KEYS.SUPPLIES, initialSupplies);
-    if (targetBizId) {
+    if (targetBizId && targetBizId !== 'all') {
       list = list.filter((s) => s.businessId === targetBizId);
     }
     if (branchId && branchId !== 'all') {
       list = list.filter((s) => !s.branchId || s.branchId === branchId);
     }
     return list;
+  }
+
+  public getSupplyItemById(id: string, businessId?: string): MakeupSupplyItem | undefined {
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
+    const item = this.get<MakeupSupplyItem[]>(MAKEUP_STORAGE_KEYS.SUPPLIES, initialSupplies).find((s) => s.id === id);
+    if (!item) return undefined;
+    if (targetBizId && targetBizId !== 'all' && item.businessId !== targetBizId) {
+      return undefined;
+    }
+    return item;
   }
 
   public saveSupplyItem(item: MakeupSupplyItem, actingUserId?: string): void {
@@ -274,7 +346,17 @@ class MakeupStorageService {
   public getTravelZones(businessId?: string): MakeupTravelZone[] {
     const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
     const list = this.get<MakeupTravelZone[]>(MAKEUP_STORAGE_KEYS.TRAVEL_ZONES, initialTravelZones);
-    return targetBizId ? list.filter((z) => z.businessId === targetBizId) : list;
+    return targetBizId && targetBizId !== 'all' ? list.filter((z) => z.businessId === targetBizId) : list;
+  }
+
+  public getTravelZoneById(id: string, businessId?: string): MakeupTravelZone | undefined {
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
+    const zone = this.get<MakeupTravelZone[]>(MAKEUP_STORAGE_KEYS.TRAVEL_ZONES, initialTravelZones).find((z) => z.id === id);
+    if (!zone) return undefined;
+    if (targetBizId && targetBizId !== 'all' && zone.businessId !== targetBizId) {
+      return undefined;
+    }
+    return zone;
   }
 
   public saveTravelZone(zone: MakeupTravelZone, actingUserId?: string): void {
@@ -308,7 +390,7 @@ class MakeupStorageService {
       return { isAvailable: false, conflictReason: val.reason };
     }
 
-    const artist = this.getArtistById(artistId);
+    const artist = this.getArtistById(artistId, businessId);
     if (!artist) {
       return { isAvailable: false, conflictReason: 'خبيرة التجميل المحددة غير موجودة بالنظام' };
     }
@@ -388,7 +470,7 @@ class MakeupStorageService {
     excludeBookingId?: string,
     businessId?: string
   ): { isAvailable: boolean; conflictReason?: string } {
-    const assistant = this.getArtistById(assistantId);
+    const assistant = this.getArtistById(assistantId, businessId);
     if (!assistant || assistant.roleTitle !== 'assistant') {
       return { isAvailable: false, conflictReason: 'المساعدة المحددة غير موجودة' };
     }
@@ -450,8 +532,9 @@ class MakeupStorageService {
     const taxAmount = effectiveTaxRate > 0 ? Math.round((subtotal * (effectiveTaxRate / 100)) * 100) / 100 : 0;
     const totalAmount = subtotal + taxAmount;
 
-    // Minimum deposit default 30% of total if not specified, rounded cleanly
-    const depositAmount = Math.round(totalAmount * 0.3);
+    // Dynamic deposit percentage configured via parameter (e.g. 10%, 25%, 30%, 50%), defaulting to 0 if not specified
+    const depositPct = params.depositPercentage !== undefined ? Math.max(0, params.depositPercentage) : 0;
+    const depositAmount = depositPct > 0 ? Math.round(totalAmount * (depositPct / 100)) : 0;
     const remainingAmount = Math.max(0, totalAmount - depositAmount);
 
     return {
@@ -491,6 +574,7 @@ class MakeupStorageService {
       skinTypeNotes?: string;
       selectedAddonIds?: string[];
       discountAmount?: number;
+      depositPercentage?: number;
       notes?: string;
       weddingId?: string;
       createInvoice?: boolean;
@@ -501,12 +585,12 @@ class MakeupStorageService {
   ): { booking: Booking; invoice?: any; payment?: Payment } {
     this.enforcePermission('makeup.manage_bookings', actingUserId);
 
-    const artist = this.getArtistById(data.artistId);
+    const artist = this.getArtistById(data.artistId, data.businessId);
     if (!artist) {
       throw new Error(`خبيرة التجميل ذات المعرف [${data.artistId}] غير موجودة.`);
     }
 
-    const service = data.serviceId ? this.getServiceById(data.serviceId) : undefined;
+    const service = data.serviceId ? this.getServiceById(data.serviceId, data.businessId) : undefined;
     const bufferBefore = service?.bufferMinutesBefore || 30;
     const bufferAfter = service?.bufferMinutesAfter || 30;
 
@@ -568,6 +652,11 @@ class MakeupStorageService {
         .reduce((sum, a) => sum + a.price, 0);
     }
 
+    let resolvedDepositPct: number | undefined = data.depositPercentage;
+    if (resolvedDepositPct === undefined && service && service.price > 0 && service.depositRequired) {
+      resolvedDepositPct = Math.round((service.depositRequired / service.price) * 100);
+    }
+
     const pricing = this.calcMakeupPricing({
       basePrice,
       companionTotal,
@@ -576,6 +665,7 @@ class MakeupStorageService {
       discountAmount: data.discountAmount || 0,
       taxRate,
       isTaxEnabled,
+      depositPercentage: resolvedDepositPct,
     });
 
     // 3. Build MakeupBookingDetails
@@ -588,7 +678,7 @@ class MakeupStorageService {
     );
 
     const assistantNames = data.assistantIds
-      ? data.assistantIds.map((id) => this.getArtistById(id)?.name || id)
+      ? data.assistantIds.map((id) => this.getArtistById(id, data.businessId)?.name || id)
       : [];
 
     const makeupDetails: MakeupBookingDetails = {

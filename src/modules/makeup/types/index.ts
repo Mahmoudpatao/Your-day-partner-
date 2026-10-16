@@ -163,6 +163,7 @@ export interface MakeupPricingParams {
   discountAmount?: number;
   taxRate: number;
   isTaxEnabled: boolean;
+  depositPercentage?: number;
 }
 
 export interface MakeupPricingResult {
