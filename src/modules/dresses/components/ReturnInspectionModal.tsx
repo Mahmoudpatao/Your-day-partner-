@@ -65,6 +65,10 @@ export const ReturnInspectionModal: React.FC<ReturnInspectionModalProps> = ({
       setErrorMsg('بيانات الفستان غير مكتملة في هذا العقد.');
       return;
     }
+    if (!currentBusiness?.id) {
+      setErrorMsg('سياق المنشأة غير متوفر. لا يمكن حفظ سجل الاسترجاع.');
+      return;
+    }
 
     let returnStatus: DressReturnStatus = 'returned';
     if (condition === 'damaged' || condition === 'torn') {
@@ -79,7 +83,7 @@ export const ReturnInspectionModal: React.FC<ReturnInspectionModalProps> = ({
 
     const returnRecord: DressReturnRecord = {
       id: 'ret_' + Date.now(),
-      businessId: currentBusiness?.id || 'biz_dresses_1',
+      businessId: currentBusiness.id,
       branchId: booking.branchId,
       bookingId: booking.id,
       dressId: dressDetails.dressId,
@@ -206,7 +210,7 @@ export const ReturnInspectionModal: React.FC<ReturnInspectionModalProps> = ({
             <Select
               label="حالة التنظيف والتعقيم المطلوب *"
               value={cleaningStatus}
-              onChange={(e) => setCleaningStatus(e.target.value as any)}
+              onChange={(e) => setCleaningStatus(e.target.value as DressReturnRecord['cleaningStatus'])}
               options={[
                 { value: 'in_cleaning', label: 'إرسال للتنظيف الجاف والتعقيم (موصى به)' },
                 { value: 'not_needed', label: 'لا يحتاج تنظيف (جاهز فوراً)' },

@@ -159,15 +159,15 @@ export const DJReportsView: React.FC = () => {
       {/* Date Period Filter Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
         {[
-          { id: 'all', label: 'كافة الفترات (All Time)' },
-          { id: 'today', label: 'اليوم (Today)' },
-          { id: 'this_week', label: 'هذا الأسبوع (This Week)' },
-          { id: 'this_month', label: 'هذا الشهر (This Month)' },
-          { id: 'this_year', label: 'هذا العام (This Year)' },
+          { id: 'all' as const, label: 'كافة الفترات (All Time)' },
+          { id: 'today' as const, label: 'اليوم (Today)' },
+          { id: 'this_week' as const, label: 'هذا الأسبوع (This Week)' },
+          { id: 'this_month' as const, label: 'هذا الشهر (This Month)' },
+          { id: 'this_year' as const, label: 'هذا العام (This Year)' },
         ].map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setPeriod(tab.id as any)}
+            onClick={() => setPeriod(tab.id)}
             className={`px-3 py-1.5 rounded-[10px] text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
               period === tab.id
                 ? 'bg-[#582F8E] text-white shadow-xs'

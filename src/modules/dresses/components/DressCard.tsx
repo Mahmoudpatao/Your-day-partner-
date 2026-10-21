@@ -85,6 +85,30 @@ const STATUS_CONFIG: Record<
     text: 'text-slate-500',
     dot: 'bg-slate-400',
   },
+  returned: {
+    label: 'تم الاسترجاع',
+    bg: 'bg-teal-50',
+    text: 'text-teal-700',
+    dot: 'bg-teal-500',
+  },
+  inspection: {
+    label: 'قيد الفحص الفني',
+    bg: 'bg-indigo-50',
+    text: 'text-indigo-700',
+    dot: 'bg-indigo-500',
+  },
+  repair: {
+    label: 'قيد الصيانة والترميم',
+    bg: 'bg-rose-50',
+    text: 'text-rose-700',
+    dot: 'bg-rose-500',
+  },
+  unavailable: {
+    label: 'خارج الخدمة',
+    bg: 'bg-slate-200',
+    text: 'text-slate-700',
+    dot: 'bg-slate-500',
+  },
 };
 
 export const DressCard: React.FC<DressCardProps> = ({

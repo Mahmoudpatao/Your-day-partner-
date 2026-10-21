@@ -59,11 +59,15 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       setErrorMsg(`غير مصرح لك بـ ${collectionToEdit ? 'تعديل' : 'إضافة'} مجموعة فساتين (صلاحية ${collectionToEdit ? 'dress.edit' : 'dress.create'} مطلوبة).`);
       return;
     }
+    if (!currentBusiness?.id) {
+      setErrorMsg('سياق المنشأة غير متوفر. لا يمكن حفظ المجموعة.');
+      return;
+    }
     if (!name || !seasonYear) return;
 
     const colData: DressCollection = {
       id: collectionToEdit ? collectionToEdit.id : 'col_' + Date.now(),
-      businessId: currentBusiness?.id || 'biz_dresses_1',
+      businessId: currentBusiness.id,
       name,
       nameEn: nameEn || name,
       seasonYear,

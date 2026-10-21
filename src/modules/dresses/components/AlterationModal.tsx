@@ -33,7 +33,7 @@ export const AlterationModal: React.FC<AlterationModalProps> = ({
   alterationToEdit,
   onSaved,
 }) => {
-  const { currentProvider, currentBusiness, currency, hasPermission } = useAuth();
+  const { currentProvider, currentBusiness, currentBranch, currency, hasPermission } = useAuth();
   const [errorMsg, setErrorMsg] = useState('');
 
   const dresses = dressStorage.getDresses(currentBusiness?.id);
@@ -89,12 +89,24 @@ export const AlterationModal: React.FC<AlterationModalProps> = ({
       setErrorMsg('غير مصرح لك بإنشاء أو تعديل مهام التعديل والخياطة (صلاحية dress.manage_alterations مطلوبة).');
       return;
     }
+    if (!currentBusiness?.id) {
+      setErrorMsg('سياق المنشأة غير متوفر. لا يمكن حفظ مهمة التعديل.');
+      return;
+    }
+    const resolvedBranchId =
+      branchId ||
+      (currentBranch?.id !== 'all' ? currentBranch?.id : undefined) ||
+      branches[0]?.id;
+    if (!resolvedBranchId) {
+      setErrorMsg('يرجى تحديد فرع الأتيليه التابع له طلب التعديل.');
+      return;
+    }
     if (!dressId || !customerId || !dueDate) return;
 
     const alterationData: DressAlteration = {
       id: alterationToEdit ? alterationToEdit.id : 'alt_' + Date.now(),
-      businessId: currentBusiness?.id || 'biz_dresses_1',
-      branchId: branchId || branches[0]?.id || 'br_dresses_korba',
+      businessId: currentBusiness.id,
+      branchId: resolvedBranchId,
       dressId,
       customerId,
       types,

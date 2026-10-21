@@ -202,7 +202,7 @@ export const DressesListView: React.FC = () => {
             <span className="text-[#64748B]">الترتيب حسب:</span>
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => setSortBy(e.target.value as 'newest' | 'price_asc' | 'price_desc' | 'name')}
               className="bg-[#F8FAFC] border border-[#CBD5E1] rounded-[8px] px-2.5 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-[#582F8E]"
             >
               <option value="newest">الأحدث إضافة</option>

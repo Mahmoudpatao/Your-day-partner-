@@ -1,0 +1,1854 @@
+You are implementing the next major expansion of the existing
+Your Day Partner Wedding DJ module.
+
+PROJECT:
+Your Day Partner
+React + Vite + TypeScript
+Arabic-first / RTL
+Local/mock data architecture for now
+No Firebase/backend implementation yet.
+
+TARGET MODULE:
+Wedding DJ / Entertainment
+Existing business activity key:
+dj
+Arabic label:
+DJ
+
+============================================================
+EXECUTION MODE
+
+This is an IMPLEMENTATION task.
+
+Do NOT create another architecture proposal.
+Do NOT ask for architecture approval again.
+Do NOT stop at analysis.
+
+First inspect the existing DJ V1 implementation and understand
+its current architecture, storage, types, routes, permissions,
+Core integrations, and tests.
+
+Then implement DJ V2 incrementally.
+
+DO NOT rewrite DJ V1 from scratch.
+
+DO NOT replace existing Core contracts.
+
+DO NOT introduce unrelated refactors.
+
+DO NOT modify other modules unless a Core integration,
+permission, navigation, or shared contract is strictly required.
+
+Preserve all existing DJ V1 behavior.
+
+============================================================
+
+1. EXISTING DJ V1 — MUST REMAIN COMPATIBLE
+   ============================================================
+
+The existing DJ module already contains V1 functionality.
+
+Before implementation, inspect the actual repository and identify
+the authoritative existing:
+
+- DJ types
+- DJ storage/service
+- DJ pages/views
+- DJ components
+- DJ packages
+- DJ add-ons
+- DJ booking flow
+- DJ availability
+- DJ scheduling
+- DJ pricing
+- DJ reports
+- DJ permissions
+- DJ Core Booking integration
+- DJ tests/audits
+
+The latest known DJ V1 baseline is:
+
+40/40 tests passing.
+
+Preserve that baseline.
+
+Do not assume file names if the repository has evolved.
+Use the actual repository structure.
+
+============================================================
+2. CORE ARCHITECTURAL INVARIANTS
+
+The system already has a canonical Core architecture.
+
+Continue using:
+
+User
+Provider
+Business
+Branch
+Employee
+Customer
+Wedding
+Booking
+Invoice
+Payment
+Message
+Notification
+Report
+BusinessSubscription
+
+DO NOT create shadow versions of:
+
+Customer
+Wedding
+Booking
+Invoice
+Payment
+Employee
+Business
+Branch
+Provider
+
+Do not create:
+
+DJCustomer
+DJWedding
+DJBooking
+DJEmployee
+
+or equivalent duplicate entities.
+
+The DJ module is an ERP specialization of Core.
+
+============================================================
+3. BUSINESS ACTIVITY RULE
+
+CRITICAL:
+
+DJ V2 remains inside the existing business activity:
+
+dj
+
+Arabic:
+DJ
+
+DO NOT create new global business activities for:
+
+- Sound
+- Lighting
+- MC
+- Entertainment
+- Equipment Rental
+- Music Services
+- Event Production
+
+These are internal DJ ERP domains.
+
+Do not modify the canonical 9 business activity registration list.
+
+============================================================
+4. TENANT / PROVIDER / BUSINESS / BRANCH ISOLATION
+
+Every DJ V2 record must be properly scoped.
+
+Use:
+
+providerId
+businessId
+branchId
+
+where applicable.
+
+Never hardcode:
+
+biz_dj_1
+prov_egypt_1
+br_dj_korba
+br_dj_zamalek
+
+or any demo tenant IDs.
+
+Never use:
+
+currentBusiness?.id || 'demo-id'
+
+or similar fallbacks.
+
+If required context is missing:
+
+- block the operation
+- show a clear error
+- never silently fall back to demo data
+
+Every read and write must enforce tenant isolation.
+
+Branch switching must correctly update the active operational context.
+
+============================================================
+5. STORAGE ARCHITECTURE
+
+Use a centralized DJ V2 storage/service layer.
+
+Recommended:
+
+src/modules/dj/services/djV2Storage.ts
+
+Use namespaced local/mock storage.
+
+Recommended namespaces:
+
+ydp_dj_v2_events
+ydp_dj_v2_crew
+ydp_dj_v2_equipment
+ydp_dj_v2_equipment_movements
+ydp_dj_v2_maintenance
+ydp_dj_v2_expenses
+ydp_dj_v2_inspections
+ydp_dj_v2_settings
+ydp_dj_v2_music_briefs
+
+Do not scatter direct localStorage writes throughout UI components.
+
+All V2 persistence must go through the service/storage layer.
+
+============================================================
+6. DJ CRM & SALES PIPELINE
+
+Add a DJ-specific CRM workflow while using the canonical Core
+Customer entity.
+
+Pipeline:
+
+Lead
+→ Contacted
+→ Consultation
+→ Quotation
+→ Negotiation
+→ Confirmed
+→ Completed
+→ Lost
+
+Do not create a duplicate Customer entity.
+
+A DJ Lead may reference:
+
+customerId
+
+when converted.
+
+Track:
+
+- source
+- inquiry date
+- event date
+- event type
+- guest count
+- venue
+- estimated budget
+- preferred music style
+- requested services
+- notes
+- next follow-up
+- assigned employee
+- pipeline status
+
+Support:
+
+- lead creation
+- follow-up
+- conversion to Core Customer/Booking
+- quotation
+- conversion to confirmed Booking
+
+Do not create a second booking system.
+
+============================================================
+7. MUSIC & EVENT BRIEF
+
+Create:
+
+DJMusicBrief
+
+The purpose is to capture the client's entertainment preferences.
+
+Support:
+
+- music language
+- music style
+- Arabic
+- English
+- international
+- oriental
+- pop
+- classic
+- mixed
+
+Allow:
+
+Must Play list
+Do Not Play list
+Special Requests
+
+Event moments:
+
+- bride entrance
+- groom entrance
+- first dance
+- cake cutting
+- bouquet
+- dinner
+- opening
+- closing
+- special performance
+
+Additional fields:
+
+- mood
+- event atmosphere
+- preferred tempo
+- cultural preferences
+- MC requirements
+- microphone requirements
+- lighting preferences
+- special announcements
+- venue restrictions
+- noise restrictions
+
+============================================================
+8. HISTORICAL MUSIC BRIEF SNAPSHOT
+
+Once the Booking is confirmed, preserve the relevant music brief
+snapshot inside the booking's DJ details.
+
+Do NOT allow future edits to the customer's current music
+preferences to silently alter historical confirmed booking data.
+
+Use an additive snapshot.
+
+Do not replace the existing V1 DJ booking structure.
+
+Legacy bookings without a V2 music brief must continue working.
+
+============================================================
+9. BOOKING VS DJ EVENT
+
+Preserve the distinction between:
+
+Core Booking
+and
+DJ Event
+
+Core Booking is the commercial agreement.
+
+DJ Event is operational execution.
+
+One Core Booking may support one or more operational DJ events
+where required.
+
+Core Booking remains the source of truth for:
+
+- customer
+- wedding
+- commercial totals
+- invoice
+- payments
+- booking status
+
+DJ Event owns:
+
+- event execution
+- setup
+- soundcheck
+- crew
+- equipment
+- venue technical requirements
+- operational timeline
+- dispatch
+- breakdown
+- return
+
+Do not duplicate commercial totals inside DJ Event.
+
+============================================================
+10. DJ EVENT ENTITY
+
+Create:
+
+DJEvent
+
+Suggested fields:
+
+id
+bookingId
+businessId
+branchId
+
+eventDate
+
+setupStartTime
+soundcheckStartTime
+eventStartTime
+eventEndTime
+breakdownEndTime
+
+venueName
+venueAddress
+
+venueContactName
+venueContactPhone
+
+eventType
+
+operationalStatus
+
+crewIds[]
+
+equipmentAssignmentIds[]
+
+technicalRequirements
+
+specialInstructions
+
+actualSetupStartTime?
+actualSoundcheckTime?
+actualEventStartTime?
+actualEventEndTime?
+actualBreakdownEndTime?
+
+createdAt
+updatedAt
+
+Operational status:
+
+scheduled
+setup
+soundcheck
+live
+completed
+cancelled
+
+Do not duplicate booking revenue.
+
+============================================================
+11. UNIFIED DJ SCHEDULING
+
+Implement deterministic scheduling using:
+
+[start, end)
+
+Support:
+
+setup buffer
+soundcheck duration
+event duration
+breakdown buffer
+
+The complete operational interval must be considered when
+checking conflicts.
+
+Example:
+
+Setup:
+16:00
+
+Soundcheck:
+17:00
+
+Event:
+19:00–23:00
+
+Breakdown:
+23:00–00:00
+
+The resource may be unavailable from the earliest setup time
+until the end of breakdown.
+
+Support cross-midnight events.
+
+Example:
+
+20:00 → 02:00
+
+must be represented correctly.
+
+When editing an existing event:
+
+exclude itself from collision detection.
+
+Cancelled events do not block resources.
+
+============================================================
+12. CREW MANAGEMENT
+
+Support operational crew members:
+
+DJ
+Sound Engineer
+Lighting Operator
+MC
+Technician
+Assistant
+
+Internal crew members must reference Core Employee.
+
+Do NOT create duplicate Employees.
+
+External/freelance crew may exist as DJ operational profiles
+without creating Core Employees.
+
+Support:
+
+- availability
+- role
+- branch
+- status
+- compensation basis
+- compensation rate
+- event assignments
+- workload
+
+Statuses:
+
+available
+assigned
+off_duty
+inactive
+
+If an internal Employee is:
+
+inactive
+or
+on_leave
+
+they must not be assignable to an operational DJ event.
+
+============================================================
+13. CREW COMPENSATION
+
+Track operational crew compensation separately from customer
+revenue.
+
+Support:
+
+monthly salary
+per event
+hourly
+per shift
+
+Crew compensation must be treated as an operational expense.
+
+Do NOT subtract customer-facing crew fees directly.
+
+Customer revenue and crew cost are separate concepts.
+
+Prevent duplicate crew compensation calculations.
+
+============================================================
+14. EQUIPMENT MASTER
+
+Create a real Equipment Catalog.
+
+Examples:
+
+Speakers
+Subwoofers
+Mixers
+DJ Controllers
+Amplifiers
+Wireless Microphones
+Wired Microphones
+Lighting
+Moving Heads
+Laser Units
+DJ Booths
+Stands
+Cables
+Power Equipment
+Backup Equipment
+
+Each equipment item may contain:
+
+id
+businessId
+branchId
+
+name
+category
+brand
+model
+
+serialNumber?
+
+quantity
+
+unitCost
+
+replacementValue?
+
+status
+
+purchaseDate?
+
+location
+
+notes
+
+For serialized equipment:
+
+track individual physical units.
+
+For consumable/non-serialized equipment:
+
+support quantity-based inventory.
+
+============================================================
+15. EQUIPMENT LIFECYCLE
+
+Support:
+
+available
+reserved
+dispatched
+at_event
+returned
+maintenance
+lost
+damaged
+retired
+
+Lifecycle:
+
+Available
+→ Reserved
+→ Dispatched
+→ At Event
+→ Returned
+
+Maintenance/Damage/Lost must block availability.
+
+============================================================
+16. EQUIPMENT KITS / PACKAGES
+
+Extend existing DJ packages without breaking V1.
+
+Support equipment bundles.
+
+Example:
+
+Wedding Premium Package:
+
+2 Speakers
+2 Subwoofers
+DJ Controller
+2 Wireless Microphones
+4 Moving Heads
+DJ Booth
+
+A package may include:
+
+equipment
+services
+crew
+add-ons
+
+Existing V1 package pricing must remain compatible.
+
+Do not duplicate pricing logic unnecessarily.
+
+============================================================
+17. EQUIPMENT ADD-ONS
+
+Preserve existing V1 add-ons.
+
+Extend them where necessary.
+
+Examples:
+
+Extra microphone
+Additional speaker
+Additional subwoofer
+Lighting package
+Fog machine
+LED screen
+MC
+Extra technician
+Extended hours
+
+Selling price and procurement/operational cost must remain
+separate.
+
+============================================================
+18. EQUIPMENT AVAILABILITY
+
+Prevent the same equipment from being assigned to overlapping
+events.
+
+For quantity inventory:
+
+requested quantity must not exceed available quantity.
+
+For serialized equipment:
+
+the exact physical item must not be assigned to overlapping
+events.
+
+Cancelled assignments release the equipment.
+
+Editing an event excludes its own assignment.
+
+============================================================
+19. EQUIPMENT DISPATCH
+
+Create:
+
+DJEquipmentDispatch
+
+Support:
+
+- event
+- equipment items
+- quantities
+- serial numbers
+- condition before dispatch
+- dispatcher
+- dispatch time
+- destination
+- transport notes
+
+Status:
+
+prepared
+dispatched
+at_event
+returned
+closed
+
+============================================================
+20. EQUIPMENT HANDOVER / RETURN INSPECTION
+
+Create:
+
+DJEquipmentInspection
+
+Types:
+
+pre_event
+post_event
+
+Track:
+
+condition
+serial number
+quantity
+damage
+missing items
+cleanliness
+working condition
+notes
+inspector
+timestamp
+
+At return:
+
+compare dispatched equipment against returned equipment.
+
+Automatically identify:
+
+- missing
+- damaged
+- extra
+- returned
+
+Do not fabricate damage charges.
+
+Damage charges must be explicitly recorded.
+
+============================================================
+21. DJ EQUIPMENT MAINTENANCE
+
+Create:
+
+DJMaintenanceRecord
+
+Categories:
+
+preventive
+corrective
+electrical
+speaker
+microphone
+lighting
+cables
+controller
+mixer
+cleaning
+inspection
+other
+
+Fields:
+
+id
+businessId
+branchId
+equipmentId
+title
+description
+scheduledDate
+startTime
+endTime
+odometer-like operational metric if applicable
+cost
+vendorName
+status
+completedDate
+notes
+
+Statuses:
+
+scheduled
+in_progress
+completed
+cancelled
+
+Equipment under active maintenance must be unavailable.
+
+============================================================
+22. TECHNICAL VENUE PROFILE
+
+Create a venue technical profile associated with the operational
+event.
+
+Support:
+
+venue
+indoor/outdoor
+stage size
+power availability
+power capacity
+sound restrictions
+noise cutoff time
+setup area
+loading access
+parking
+venue contact
+technical notes
+equipment restrictions
+
+Do not create a duplicate global venue/customer architecture.
+
+If an existing Core/ERP venue structure exists, reuse it.
+
+Otherwise keep it as DJ operational metadata.
+
+Do not implement fake GPS.
+
+Do not implement live navigation.
+
+============================================================
+23. EVENT OPERATIONS
+
+Create an Event Operations workflow.
+
+Recommended lifecycle:
+
+Booking Confirmed
+→ Pre-Event Planning
+→ Crew Assigned
+→ Equipment Reserved
+→ Dispatch
+→ Setup
+→ Soundcheck
+→ Live Event
+→ Breakdown
+→ Equipment Return
+→ Settlement
+→ Completed
+
+Each transition must respect permissions.
+
+Provide clear operational status.
+
+============================================================
+24. EVENT TIMELINE
+
+Allow event timeline milestones.
+
+Examples:
+
+Venue arrival
+Equipment unloading
+Setup start
+Soundcheck
+DJ ready
+Bride entrance
+First dance
+Cake cutting
+Bouquet
+Last song
+Breakdown
+Departure
+
+Allow custom milestones.
+
+Store actual timestamps when completed.
+
+Do not hardcode wedding traditions as mandatory.
+
+============================================================
+25. DJ WAYBILL / EVENT SHEET
+
+Create a printable:
+
+"DJ Event Operations Sheet"
+
+Include:
+
+- customer / couple
+- booking number
+- event date
+- venue
+- event timing
+- DJ
+- crew
+- equipment list
+- technical requirements
+- music brief summary
+- special instructions
+- dispatch time
+- setup time
+- soundcheck
+- event start/end
+- emergency contacts
+- inspection information
+- signatures
+
+This is an operational document.
+
+Do not claim it is a legally binding document.
+
+============================================================
+26. EXPENSE MANAGEMENT
+
+Create:
+
+DJExpenseLog
+
+Categories:
+
+equipment_procurement
+equipment_maintenance
+crew_compensation
+transportation
+fuel
+parking
+venue_fee
+consumables
+repairs
+other_operational
+
+Fields:
+
+id
+businessId
+branchId
+eventId?
+bookingId?
+equipmentId?
+crewMemberId?
+category
+amount
+date
+paymentMethod
+receiptReference?
+notes
+
+Expenses are operational costs.
+
+They must NEVER become customer invoices or payments.
+
+============================================================
+27. FINANCIAL MODEL
+
+Maintain strict separation:
+
+Customer Revenue
+
+vs
+
+Operational Costs
+
+Operational costs include:
+
+crew compensation
+equipment procurement
+maintenance
+transportation
+fuel
+parking
+venue fees
+consumables
+repairs
+
+Net Operational Margin:
+
+Customer Revenue
+
+Direct Operational Costs
+
+Do not double count:
+
+- crew fees
+- equipment costs
+- add-on procurement
+- package costs
+
+Customer payments remain in Core Payment.
+
+Customer invoices remain in Core Invoice.
+
+============================================================
+28. HISTORICAL PRICING SNAPSHOT
+
+When a DJ Booking becomes confirmed,
+freeze its commercial pricing snapshot.
+
+Include as an additive extension to the existing:
+
+booking.djDetails
+
+Do NOT replace existing V1 fields.
+
+Snapshot should preserve:
+
+package
+equipment package
+add-ons
+crew fees
+extra hours
+surcharges
+discount
+tax configuration
+deposit
+total
+
+Once confirmed:
+
+changing current pricing configuration must NOT modify
+historical booking totals.
+
+Legacy bookings without the snapshot must continue working.
+
+============================================================
+29. DJ ANALYTICS
+
+Create:
+
+DJAnalyticsView
+
+Metrics:
+
+- bookings
+- confirmed events
+- completed events
+- cancellations
+- revenue
+- payments collected
+- average booking value
+- crew cost
+- equipment cost
+- maintenance cost
+- transportation cost
+- event cost
+- operational margin
+- equipment utilization
+- crew utilization
+- package performance
+- add-on performance
+- event workload
+- cancellation rate
+
+Filters:
+
+Today
+This Week
+This Month
+This Year
+Custom Range
+
+Do not use fixed 30-day assumptions.
+
+Every percentage must have a clear denominator.
+
+If insufficient data exists:
+
+show an explicit insufficient-data state.
+
+============================================================
+30. EQUIPMENT ANALYTICS
+
+Track:
+
+- utilization per equipment item
+- utilization per equipment category
+- booking frequency
+- maintenance frequency
+- downtime
+- revenue contribution
+- replacement/repair cost
+- loss/damage rate
+
+For serialized equipment, use actual item IDs.
+
+For quantity equipment, use quantity-aware calculations.
+
+============================================================
+31. CREW ANALYTICS
+
+Track:
+
+- events per crew member
+- hours assigned
+- workload
+- compensation
+- cancellations
+- overtime
+- role distribution
+
+Avoid ranking employees unfairly using incomplete data.
+
+============================================================
+32. GROUNDED DJ AI ASSISTANT
+
+Create:
+
+DJAIInsightsView
+
+The AI must be grounded.
+
+Pipeline:
+
+Local DJ records
+↓
+Deterministic aggregator
+↓
+Verified metrics payload
+↓
+AI/rule interpretation
+↓
+Recommendation
+
+Supported insights:
+
+1. Equipment underutilization
+2. Maintenance warning
+3. Crew workload imbalance
+4. Package performance
+5. Add-on cross-sell opportunity
+6. Event workload forecast
+7. Operational risk
+8. Compliance/inspection warning
+
+Example:
+
+"معدات الإضاءة X لديها معدل استخدام منخفض خلال الفترة المحددة."
+
+"تكلفة صيانة المعدات الصوتية ارتفعت مقارنة بالفترة السابقة."
+
+"هناك ضغط تشغيلي مرتفع على فريق الصوت في عطلات نهاية الأسبوع."
+
+"العملاء الذين يحجزون Package X يضيفون Lighting Add-on بمعدل أعلى."
+
+Every insight must be traceable to actual metrics.
+
+Never fabricate:
+
+- percentages
+- revenue
+- costs
+- averages
+- forecasts
+- utilization
+- maintenance dates
+
+If insufficient data:
+
+"لا توجد بيانات كافية لإنتاج توصية موثوقة."
+
+A deterministic rules engine is acceptable.
+
+Do not implement fake machine learning.
+
+============================================================
+33. AI DATA CONTRACT
+
+AI receives only a verified payload such as:
+
+{
+reportingWindow,
+bookingMetrics,
+eventMetrics,
+equipmentMetrics,
+crewMetrics,
+maintenanceMetrics,
+expenseMetrics,
+revenueMetrics,
+utilizationMetrics
+}
+
+The AI must NOT directly query arbitrary localStorage.
+
+Only the deterministic aggregation layer supplies data.
+
+============================================================
+34. RBAC
+
+Use the existing centralized RBAC.
+
+Do not create DJ-specific authentication.
+
+Do not rely only on UI visibility.
+
+Sensitive service-level operations must enforce permissions.
+
+Potential permissions:
+
+dj.view
+dj.create
+dj.edit
+dj.delete
+dj.manage_packages
+dj.manage_addons
+dj.manage_events
+dj.dispatch
+dj.manage_crew
+dj.manage_equipment
+dj.manage_maintenance
+dj.manage_inspections
+dj.manage_expenses
+dj.manage_pricing
+dj.view_reports
+dj.view_financials
+
+Reuse existing naming conventions if different.
+
+Unauthorized direct service calls must fail.
+
+============================================================
+35. IDEMPOTENCY
+
+Do not use Date.now() as the sole identity mechanism for
+financial or operational records.
+
+Repeated submissions must not create duplicate:
+
+events
+equipment assignments
+dispatch records
+inspections
+expenses
+invoices
+payments
+
+Existing records must update in place.
+
+Core Invoice/Payment records must remain canonical.
+
+============================================================
+36. MULTI-TENANCY
+
+Test:
+
+Business A cannot read Business B data.
+
+Branch A cannot read Branch B data.
+
+Provider A cannot read Provider B data.
+
+Crew from another business cannot be assigned.
+
+Equipment from another business cannot be assigned.
+
+Events cannot reference foreign business equipment.
+
+Bookings cannot be attached to foreign DJ resources.
+
+All violations must fail safely.
+
+============================================================
+37. MARKETPLACE INDEPENDENCE
+
+DJ ERP functionality must work without marketplace connection.
+
+Preserve:
+
+not_connected
+connected
+paused
+
+Marketplace must not gate:
+
+equipment
+crew
+events
+maintenance
+analytics
+expenses
+
+============================================================
+38. UI DESIGN SYSTEM
+
+Use the existing Your Day Partner visual identity.
+
+Bright
+Clean
+Premium
+Modern
+Elegant
+Professional
+
+Arabic-first RTL.
+
+Colors:
+
+Primary:
+#582F8E
+
+Secondary:
+#7C43C7
+
+Light Purple:
+#F3EAFA
+
+Background:
+#F8FAFC
+
+Card:
+#FFFFFF
+
+Text:
+#1E293B
+
+Muted:
+#64748B
+
+Border:
+#E2E8F0
+
+Cairo font.
+
+16px cards.
+
+10–12px button radius.
+
+Avoid:
+
+dark mode
+purple/gold luxury
+gold/yellow branding
+excessive gradients
+glassmorphism
+heavy shadows
+overly dense dashboards
+
+Reuse the existing ProviderWorkspaceLayout and shared components.
+
+============================================================
+39. RESPONSIVE DESIGN
+
+Support:
+
+Desktop
+Laptop
+Tablet
+
+Maintain RTL.
+
+Operational tables must remain usable.
+
+Do not redesign the global ERP shell.
+
+============================================================
+40. TYPE SAFETY
+
+Strict TypeScript.
+
+Do NOT introduce:
+
+as any
+
+Do not weaken TypeScript configuration.
+
+Use explicit interfaces/unions.
+
+============================================================
+41. FILE STRUCTURE
+
+Adapt to the actual repository.
+
+Potential additions:
+
+src/modules/dj/types/v2.ts
+
+src/modules/dj/services/djV2Storage.ts
+
+Views:
+
+DJLeadsView.tsx
+DJEventsView.tsx
+DJEquipmentView.tsx
+DJCrewView.tsx
+DJMaintenanceView.tsx
+DJAnalyticsView.tsx
+DJAIInsightsView.tsx
+
+Components as needed:
+
+DJLeadModal
+DJEventModal
+DJMusicBriefModal
+DJCrewModal
+DJEquipmentModal
+DJEquipmentDispatchModal
+DJInspectionModal
+DJMaintenanceModal
+DJExpenseModal
+DJWaybillModal
+DJVenueTechnicalProfileModal
+
+Do not create duplicate components if equivalent existing
+components can be extended safely.
+
+============================================================
+42. IMPLEMENTATION PHASES
+
+PHASE 1 — TYPES
+
+Implement V2 types:
+
+DJMusicBrief
+DJMusicBriefSnapshot
+DJEvent
+DJCrewExtension
+DJEquipment
+DJEquipmentAssignment
+DJEquipmentDispatch
+DJEquipmentInspection
+DJMaintenanceRecord
+DJExpenseLog
+DJVenueTechnicalProfile
+DJPricingSnapshot
+DJEventTimelineItem
+supporting enums/unions
+
+Preserve all V1 types.
+
+---
+
+PHASE 2 — STORAGE / DOMAIN SERVICES
+
+Implement:
+
+djV2Storage.ts
+
+Centralize:
+
+CRM
+music briefs
+events
+crew
+equipment
+assignments
+dispatch
+inspections
+maintenance
+expenses
+analytics
+settings
+
+All operations must enforce:
+
+tenant
+branch
+RBAC
+idempotency
+scheduling
+availability
+
+---
+
+PHASE 3 — CRM / MUSIC
+
+Implement:
+
+DJ Lead Pipeline
+Consultation
+Music Brief
+Quotation integration
+Customer conversion
+Historical snapshot
+
+---
+
+PHASE 4 — EVENT OPERATIONS
+
+Implement:
+
+DJ Event
+Crew assignment
+Equipment assignment
+Venue technical profile
+Timeline
+Dispatch
+Setup
+Soundcheck
+Live Event
+Breakdown
+Return
+
+---
+
+PHASE 5 — EQUIPMENT
+
+Implement:
+
+Equipment catalog
+Serialized equipment
+Quantity equipment
+Packages
+Add-ons
+Availability
+Dispatch
+Return inspection
+Maintenance
+
+---
+
+PHASE 6 — FINANCIALS
+
+Implement:
+
+Operational expenses
+Crew compensation
+Equipment costs
+Maintenance costs
+Transportation
+Event profitability
+
+---
+
+PHASE 7 — ANALYTICS
+
+Implement:
+
+DJ Analytics
+Equipment analytics
+Crew analytics
+Profitability
+Utilization
+
+---
+
+PHASE 8 — GROUNDED AI
+
+Implement:
+
+Deterministic metrics aggregator
+Verified AI payload
+DJ AI Assistant
+Insufficient-data safeguards
+
+---
+
+PHASE 9 — HARDENING
+
+Audit:
+
+tenant isolation
+branch isolation
+RBAC
+scheduling
+equipment conflicts
+crew conflicts
+maintenance conflicts
+financial integrity
+historical snapshots
+idempotency
+marketplace independence
+TypeScript
+static safety
+
+============================================================
+43. TESTING REQUIREMENTS
+
+Create or extend DJ V2 audit coverage.
+
+Minimum required scenarios:
+
+A. Existing V1 regression
+B. Lead creation
+C. Lead conversion
+D. Core Customer integration
+E. Music brief
+F. Music brief historical snapshot
+G. DJ Event creation
+H. Event editing
+I. Event cancellation
+J. Cross-midnight event
+K. Setup/soundcheck/breakdown buffers
+L. Crew assignment
+M. Employee on_leave blocking
+N. Employee inactive blocking
+O. External crew
+P. Crew overlap
+Q. Equipment catalog
+R. Serialized equipment
+S. Quantity equipment
+T. Equipment conflict
+U. Equipment dispatch
+V. Equipment return
+W. Missing equipment
+X. Damaged equipment
+Y. Maintenance blocking
+Z. Expense creation
+AA. Crew compensation
+AB. Profitability
+AC. Equipment utilization
+AD. Crew utilization
+AE. Historical pricing
+AF. Pricing immutability
+AG. RBAC
+AH. Cross-business isolation
+AI. Cross-branch isolation
+AJ. Provider isolation
+AK. Idempotent repeated submission
+AL. Marketplace independence
+AM. AI grounded insights
+AN. AI insufficient-data protection
+
+============================================================
+44. REGRESSION REQUIREMENT
+
+After implementation run:
+
+npx tsc --noEmit
+
+npm run build
+
+Then run the existing DJ V1 audit using the actual repository
+script.
+
+The existing DJ V1 baseline must remain passing.
+
+Known baseline:
+
+40/40
+
+Do not claim the test passed unless it was actually executed.
+
+============================================================
+45. INDEPENDENT DEEP AUDIT
+
+After implementation perform a separate read-only deep audit.
+
+Do not simply trust the implementation tests.
+
+Inspect the actual code for:
+
+- hardcoded business IDs
+- hardcoded provider IDs
+- hardcoded branch IDs
+- missing tenant checks
+- missing branch checks
+- UI-only RBAC
+- missing service-level RBAC
+- Date.now() as sole idempotency
+- duplicate invoices/payments
+- duplicate revenue
+- duplicate crew compensation
+- equipment double booking
+- maintenance scheduling bypass
+- historical pricing recalculation
+- fake AI metrics
+- fixed 30-day formulas
+- shadow Core entities
+- accidental global activity changes
+- direct UI localStorage writes
+- unsafe as any
+
+============================================================
+46. QUALITY GATES
+
+DJ V2 must NOT be considered complete if any defect remains.
+
+Required final state:
+
+Critical = 0
+High = 0
+Medium = 0
+Low = 0
+
+The final report must contain:
+
+Total checks
+Passed
+Failed
+Skipped
+Pass rate
+
+Critical
+High
+Medium
+Low
+
+TypeScript
+Build
+V1 regression
+V2 tests
+Independent deep audit
+
+============================================================
+47. DO NOT LOCK PREMATURELY
+
+Do NOT declare:
+
+DJ V2 — LOCKED
+
+just because:
+
+- TypeScript passes
+- build passes
+- V2 tests pass
+
+LOCKED is allowed only when:
+
+1. V1 regression passes
+2. V2 tests pass
+3. Independent deep audit passes
+4. Critical = 0
+5. High = 0
+6. Medium = 0
+7. Low = 0
+8. TypeScript passes
+9. Production build passes
+10. No critical requirement remains unverified
+
+Otherwise:
+
+DJ V2 — NOT LOCKED
+
+and provide the exact remediation list.
+
+============================================================
+48. FINAL REPORT
+
+At the end provide:
+
+1. Files created
+2. Files modified
+3. Features implemented
+4. Core integrations
+5. CRM
+6. Music Brief
+7. Event Operations
+8. Crew
+9. Equipment
+10. Dispatch
+11. Inspections
+12. Maintenance
+13. Expenses
+14. Financial model
+15. Analytics
+16. AI Assistant
+17. RBAC
+18. Multi-tenancy
+19. Marketplace independence
+20. Tests
+21. TypeScript
+22. Build
+23. Independent audit
+24. Remaining defects
+25. Final LOCKED / NOT LOCKED verdict
+
+Do not hide failures.
+
+Do not inflate test counts.
+
+Do not claim functionality that was not actually implemented.
+
+============================================================
+49. FINAL SYSTEM PRINCIPLE
+
+The objective is to evolve Wedding DJ from a simple booking
+module into a specialized Entertainment Operations ERP.
+
+The final operational flow should be:
+
+Lead
+↓
+Customer
+↓
+Commercial Booking
+↓
+Music & Event Brief
+↓
+DJ Event
+↓
+Crew Assignment
+↓
+Equipment Reservation
+↓
+Dispatch
+↓
+Setup
+↓
+Soundcheck
+↓
+Live Event
+↓
+Breakdown
+↓
+Equipment Return
+↓
+Inspection
+↓
+Expenses
+↓
+Profitability
+↓
+Analytics
+↓
+Grounded AI Insights
+
+While Core remains authoritative for:
+
+Customer
+Wedding
+Booking
+Invoice
+Payment
+Employee
+Business
+Branch
+Provider
+
+Preserve V1 compatibility.
+
+Preserve historical truth.
+
+Preserve tenant isolation.
+
+Preserve branch isolation.
+
+Preserve RBAC.
+
+Preserve marketplace independence.
+
+Do not introduce fake data.
+
+Do not introduce fake AI.
+
+Do not introduce unnecessary architecture.
+
+Implement incrementally, test deeply, perform an independent
+read-only audit, and only then determine whether DJ V2 can be
+LOCKED.

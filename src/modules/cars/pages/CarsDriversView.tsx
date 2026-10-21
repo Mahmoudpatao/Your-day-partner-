@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 export const CarsDriversView: React.FC = () => {
-  const { currentBusiness, currentBranchId, hasPermission } = useAuth();
+  const { currentBusiness, currentBranchId, hasPermission, currency } = useAuth();
   const businessId = currentBusiness?.id || 'biz_cars_1';
   const branchId = currentBranchId !== 'all' ? currentBranchId : undefined;
 
@@ -161,12 +161,28 @@ export const CarsDriversView: React.FC = () => {
 
               <div className="p-3 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">سنوات الخبرة:</span>
-                  <span className="font-bold text-[#1E293B]">{d.experienceYears} سنوات</span>
+                  <span className="text-[#64748B]">نوع التعاقد:</span>
+                  <span className="font-bold text-[#582F8E]">
+                    {d.employeeId ? 'موظف مثبت (Core Employee)' : 'كابتن فريلانسر باليومية'}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-[#64748B]">الرخصة المرورية:</span>
-                  <span className="font-semibold text-[#1E293B]">{d.licenseInfo}</span>
+                  <span className="text-[#64748B]">درجة الرخصة:</span>
+                  <span className="font-semibold text-[#1E293B]">
+                    {d.licenseCategory ? (d.licenseCategory === 'first_class' ? 'مهنية درجة أولى' : d.licenseCategory) : d.licenseInfo}
+                  </span>
+                </div>
+                {d.defaultTripCompensationRate !== undefined && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[#64748B]">مكافأة المشوار:</span>
+                    <span className="font-bold text-emerald-700">
+                      {d.defaultTripCompensationRate} {currency}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center justify-between">
+                  <span className="text-[#64748B]">سنوات الخبرة:</span>
+                  <span className="font-bold text-[#1E293B]">{d.experienceYears} سنوات</span>
                 </div>
               </div>
 

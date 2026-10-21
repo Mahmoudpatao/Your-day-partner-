@@ -1,5 +1,5 @@
 import { storage } from '../../../services/storage';
-import { Booking } from '../../../types';
+import { Booking, PermissionAction, ROLE_PERMISSIONS } from '../../../types';
 import {
   Dress,
   DressCollection,
@@ -8,6 +8,7 @@ import {
   DressAccessoryAddon,
   DressReturnRecord,
 } from '../types';
+import { ExtendedDressStatus } from '../types/v2';
 import {
   initialDresses,
   initialDressCollections,
@@ -44,6 +45,23 @@ class DressStorageService {
     }
   }
 
+  /**
+   * Execution-level permission enforcement
+   */
+  public enforcePermission(requiredAction: PermissionAction, customUserId?: string): void {
+    const userId = customUserId || (typeof storage !== 'undefined' ? storage.getCurrentUserId() : '');
+    if (!userId) return; // Permit internal system setup / test suite without active user session
+    const user = storage.getUserById(userId);
+    if (user) {
+      const allowedActions = ROLE_PERMISSIONS[user.role] || [];
+      if (!allowedActions.includes(requiredAction)) {
+        throw new Error(
+          `[RBACPermissionDenied] تم رفض العملية بمستوى دار الأزياء والأتيليه. الدور الحالي (${user.role}) لا يملك صلاحية (${requiredAction}).`
+        );
+      }
+    }
+  }
+
   // --- Dresses ---
   public getDresses(businessId?: string, branchId?: string): Dress[] {
     let list = this.get<Dress[]>(DRESS_STORAGE_KEYS.DRESSES, initialDresses);
@@ -60,7 +78,8 @@ class DressStorageService {
     return this.get<Dress[]>(DRESS_STORAGE_KEYS.DRESSES, initialDresses).find((d) => d.id === id);
   }
 
-  public saveDress(dress: Dress): void {
+  public saveDress(dress: Dress, actingUserId?: string): void {
+    this.enforcePermission('dress.create', actingUserId);
     const list = this.get<Dress[]>(DRESS_STORAGE_KEYS.DRESSES, initialDresses);
     const idx = list.findIndex((d) => d.id === dress.id);
     const now = new Date().toISOString();
@@ -77,7 +96,8 @@ class DressStorageService {
     this.set(DRESS_STORAGE_KEYS.DRESSES, list);
   }
 
-  public updateDressStatus(id: string, status: Dress['status']): void {
+  public updateDressStatus(id: string, status: Dress['status'] | ExtendedDressStatus, actingUserId?: string): void {
+    this.enforcePermission('dress.edit', actingUserId);
     const list = this.get<Dress[]>(DRESS_STORAGE_KEYS.DRESSES, initialDresses);
     const dress = list.find((d) => d.id === id);
     if (dress) {
@@ -87,7 +107,8 @@ class DressStorageService {
     }
   }
 
-  public deleteDress(id: string): void {
+  public deleteDress(id: string, actingUserId?: string): void {
+    this.enforcePermission('dress.delete', actingUserId);
     const list = this.get<Dress[]>(DRESS_STORAGE_KEYS.DRESSES, initialDresses);
     this.set(
       DRESS_STORAGE_KEYS.DRESSES,
@@ -108,7 +129,8 @@ class DressStorageService {
     return this.get<DressCollection[]>(DRESS_STORAGE_KEYS.COLLECTIONS, initialDressCollections).find((c) => c.id === id);
   }
 
-  public saveCollection(col: DressCollection): void {
+  public saveCollection(col: DressCollection, actingUserId?: string): void {
+    this.enforcePermission('dress.create', actingUserId);
     const list = this.get<DressCollection[]>(DRESS_STORAGE_KEYS.COLLECTIONS, initialDressCollections);
     const idx = list.findIndex((c) => c.id === col.id);
     if (idx >= 0) {
@@ -119,7 +141,8 @@ class DressStorageService {
     this.set(DRESS_STORAGE_KEYS.COLLECTIONS, list);
   }
 
-  public deleteCollection(id: string): void {
+  public deleteCollection(id: string, actingUserId?: string): void {
+    this.enforcePermission('dress.delete', actingUserId);
     const list = this.get<DressCollection[]>(DRESS_STORAGE_KEYS.COLLECTIONS, initialDressCollections);
     this.set(
       DRESS_STORAGE_KEYS.COLLECTIONS,
@@ -140,7 +163,8 @@ class DressStorageService {
     return this.get<DressAccessoryAddon[]>(DRESS_STORAGE_KEYS.ACCESSORIES, initialDressAccessories).find((a) => a.id === id);
   }
 
-  public saveAccessory(acc: DressAccessoryAddon): void {
+  public saveAccessory(acc: DressAccessoryAddon, actingUserId?: string): void {
+    this.enforcePermission('dress.create', actingUserId);
     const list = this.get<DressAccessoryAddon[]>(DRESS_STORAGE_KEYS.ACCESSORIES, initialDressAccessories);
     const idx = list.findIndex((a) => a.id === acc.id);
     if (idx >= 0) {
@@ -151,7 +175,8 @@ class DressStorageService {
     this.set(DRESS_STORAGE_KEYS.ACCESSORIES, list);
   }
 
-  public deleteAccessory(id: string): void {
+  public deleteAccessory(id: string, actingUserId?: string): void {
+    this.enforcePermission('dress.delete', actingUserId);
     const list = this.get<DressAccessoryAddon[]>(DRESS_STORAGE_KEYS.ACCESSORIES, initialDressAccessories);
     this.set(
       DRESS_STORAGE_KEYS.ACCESSORIES,
@@ -175,7 +200,8 @@ class DressStorageService {
     return this.get<DressFitting[]>(DRESS_STORAGE_KEYS.FITTINGS, initialDressFittings).find((f) => f.id === id);
   }
 
-  public saveFitting(fitting: DressFitting): void {
+  public saveFitting(fitting: DressFitting, actingUserId?: string): void {
+    this.enforcePermission('dress.manage_fittings', actingUserId);
     const list = this.get<DressFitting[]>(DRESS_STORAGE_KEYS.FITTINGS, initialDressFittings);
     const idx = list.findIndex((f) => f.id === fitting.id);
     if (idx >= 0) {
@@ -186,7 +212,8 @@ class DressStorageService {
     this.set(DRESS_STORAGE_KEYS.FITTINGS, list);
   }
 
-  public deleteFitting(id: string): void {
+  public deleteFitting(id: string, actingUserId?: string): void {
+    this.enforcePermission('dress.manage_fittings', actingUserId);
     const list = this.get<DressFitting[]>(DRESS_STORAGE_KEYS.FITTINGS, initialDressFittings);
     this.set(
       DRESS_STORAGE_KEYS.FITTINGS,
@@ -210,7 +237,8 @@ class DressStorageService {
     return this.get<DressAlteration[]>(DRESS_STORAGE_KEYS.ALTERATIONS, initialDressAlterations).find((a) => a.id === id);
   }
 
-  public saveAlteration(alt: DressAlteration): void {
+  public saveAlteration(alt: DressAlteration, actingUserId?: string): void {
+    this.enforcePermission('dress.manage_alterations', actingUserId);
     const list = this.get<DressAlteration[]>(DRESS_STORAGE_KEYS.ALTERATIONS, initialDressAlterations);
     const idx = list.findIndex((a) => a.id === alt.id);
     if (idx >= 0) {
@@ -221,7 +249,8 @@ class DressStorageService {
     this.set(DRESS_STORAGE_KEYS.ALTERATIONS, list);
   }
 
-  public deleteAlteration(id: string): void {
+  public deleteAlteration(id: string, actingUserId?: string): void {
+    this.enforcePermission('dress.manage_alterations', actingUserId);
     const list = this.get<DressAlteration[]>(DRESS_STORAGE_KEYS.ALTERATIONS, initialDressAlterations);
     this.set(
       DRESS_STORAGE_KEYS.ALTERATIONS,
@@ -241,7 +270,8 @@ class DressStorageService {
     return list;
   }
 
-  public saveReturn(record: DressReturnRecord): void {
+  public saveReturn(record: DressReturnRecord, actingUserId?: string): void {
+    this.enforcePermission('dress.manage_returns', actingUserId);
     const list = this.get<DressReturnRecord[]>(DRESS_STORAGE_KEYS.RETURNS, initialDressReturns);
     const idx = list.findIndex((r) => r.id === record.id);
     if (idx >= 0) {

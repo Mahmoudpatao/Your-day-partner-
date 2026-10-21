@@ -55,6 +55,11 @@ export interface DJProfile {
   teamMembersCount?: number;
   hourlyRate?: number;
   instagramHandle?: string;
+  // V2 Extensions
+  employeeId?: string;
+  isExternalFreelance?: boolean;
+  compensationBasis?: 'monthly_salary' | 'per_event' | 'hourly' | 'per_shift';
+  defaultCompensationRate?: number;
   createdAt: string;
   updatedAt?: string;
 }
@@ -85,6 +90,7 @@ export interface DJEquipmentItem {
   id: string;
   businessId: string;
   branchId?: string;
+  providerId?: string;
   name: string;
   nameEn?: string;
   category: DJEquipmentCategory;
@@ -93,7 +99,19 @@ export interface DJEquipmentItem {
   rentalPrice: number; // Extra rental fee if booked as add-on
   powerWatt?: number;
   specs?: string;
-  status: 'available' | 'in_use' | 'maintenance';
+  status: 'available' | 'in_use' | 'maintenance' | 'reserved' | 'dispatched' | 'at_event' | 'returned' | 'lost' | 'damaged' | 'retired';
+  // V2 Extensions
+  brand?: string;
+  model?: string;
+  isSerialized?: boolean;
+  serialNumber?: string;
+  unitCost?: number;
+  replacementValue?: number;
+  storageLocation?: string;
+  purchaseDate?: string;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface DJSongRequests {
@@ -133,4 +151,11 @@ export interface DJBookingDetails {
   equipmentAddonsPrice: number;
   discountAmount?: number;
   notes?: string;
+  // V2 Extensions
+  pricingSnapshot?: any;
+  musicBriefSnapshot?: any;
+  eventsCount?: number;
+  venueProfileId?: string;
 }
+
+export * from './v2';

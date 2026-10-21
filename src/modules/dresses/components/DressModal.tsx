@@ -220,12 +220,22 @@ export const DressModal: React.FC<DressModalProps> = ({
       return;
     }
 
+    if (!currentBusiness?.id || !currentProvider?.id) {
+      setErrorMsg('سياق المنشأة أو مزود الخدمة غير متوفر. لا يمكن حفظ الفستان.');
+      return;
+    }
+
+    if (!branchId) {
+      setErrorMsg('يرجى تحديد فرع الأتيليه التابع له الفستان.');
+      return;
+    }
+
     const dressId = dressToEdit ? dressToEdit.id : 'dress_' + Date.now();
 
     const dressData: Dress = {
       id: dressId,
-      providerId: currentProvider?.id || 'prov_egypt_1',
-      businessId: currentBusiness?.id || 'biz_dresses_1',
+      providerId: currentProvider.id,
+      businessId: currentBusiness.id,
       branchId,
       name,
       nameEn: nameEn || name,

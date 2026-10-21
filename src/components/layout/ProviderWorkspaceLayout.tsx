@@ -47,6 +47,16 @@ import { DressAlterationsView } from '../../modules/dresses/pages/DressAlteratio
 import { DressAvailabilityView } from '../../modules/dresses/pages/DressAvailabilityView';
 import { DressReturnsView } from '../../modules/dresses/pages/DressReturnsView';
 import { DressReportsView } from '../../modules/dresses/pages/DressReportsView';
+import { DressMeasurementsView } from '../../modules/dresses/pages/DressMeasurementsView';
+import { DressAlterationsV2View } from '../../modules/dresses/pages/DressAlterationsV2View';
+import { DressAccessoriesView } from '../../modules/dresses/pages/DressAccessoriesView';
+import { DressSmartFittingsView } from '../../modules/dresses/pages/DressSmartFittingsView';
+import { DressMaintenanceView } from '../../modules/dresses/pages/DressMaintenanceView';
+import { DressLookbookView } from '../../modules/dresses/pages/DressLookbookView';
+import { PrivateClientGalleryView } from '../../modules/dresses/pages/PrivateClientGalleryView';
+import { DressSettlementsView } from '../../modules/dresses/pages/DressSettlementsView';
+import { DressAtelierAnalyticsView } from '../../modules/dresses/pages/DressAtelierAnalyticsView';
+import { DressAIAtelierView } from '../../modules/dresses/pages/DressAIAtelierView';
 
 // Suits Specialized Views
 import { SuitDashboardView } from '../../modules/suits/pages/SuitDashboardView';
@@ -61,9 +71,16 @@ import { SuitReportsView } from '../../modules/suits/pages/SuitReportsView';
 // DJ & Entertainment Specialized Views
 import { DJDashboardView } from '../../modules/dj/pages/DJDashboardView';
 import { DJListView } from '../../modules/dj/pages/DJListView';
+import { DJCrewView } from '../../modules/dj/pages/DJCrewView';
+import { DJLeadsView } from '../../modules/dj/pages/DJLeadsView';
+import { DJEventsView } from '../../modules/dj/pages/DJEventsView';
 import { DJPackagesView } from '../../modules/dj/pages/DJPackagesView';
 import { DJEquipmentView } from '../../modules/dj/pages/DJEquipmentView';
+import { DJMaintenanceView } from '../../modules/dj/pages/DJMaintenanceView';
 import { DJSongsView } from '../../modules/dj/pages/DJSongsView';
+import { DJExpensesView } from '../../modules/dj/pages/DJExpensesView';
+import { DJAnalyticsView } from '../../modules/dj/pages/DJAnalyticsView';
+import { DJAIInsightsView } from '../../modules/dj/pages/DJAIInsightsView';
 import { DJAvailabilityView } from '../../modules/dj/pages/DJAvailabilityView';
 import { DJReportsView } from '../../modules/dj/pages/DJReportsView';
 
@@ -71,6 +88,9 @@ import { DJReportsView } from '../../modules/dj/pages/DJReportsView';
 import { CarsDashboardView } from '../../modules/cars/pages/CarsDashboardView';
 import { CarsVehiclesView } from '../../modules/cars/pages/CarsVehiclesView';
 import { CarsDriversView } from '../../modules/cars/pages/CarsDriversView';
+import { CarsTripsView } from '../../modules/cars/pages/CarsTripsView';
+import { CarsMaintenanceView } from '../../modules/cars/pages/CarsMaintenanceView';
+import { CarsExpensesView } from '../../modules/cars/pages/CarsExpensesView';
 import { CarsPackagesView } from '../../modules/cars/pages/CarsPackagesView';
 import { CarsAddonsView } from '../../modules/cars/pages/CarsAddonsView';
 import { CarsAvailabilityView } from '../../modules/cars/pages/CarsAvailabilityView';
@@ -151,6 +171,16 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   dress_availability: 'dress.manage_availability',
   dress_returns: 'dress.manage_returns',
   dress_reports: 'dress.view_reports',
+  dress_measurements: 'dress.view',
+  dress_smart_fittings: 'dress.manage_fittings',
+  dress_alterations_v2: 'dress.manage_alterations',
+  dress_accessories: 'dress.view',
+  dress_maintenance: 'dress.manage_inventory',
+  dress_lookbook: 'dress.view',
+  dress_client_gallery: 'dress.view',
+  dress_settlements: 'dress.manage_returns',
+  dress_atelier_analytics: 'dress.view_reports',
+  dress_ai_atelier: 'dress.view_reports',
   suits_list: 'suit.view',
   suit_collections: 'suit.view',
   suit_fittings: 'suit.manage_fittings',
@@ -159,13 +189,23 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   suit_returns: 'suit.manage_returns',
   suit_reports: 'suit.view_reports',
   dj_list: 'dj.view',
+  dj_crew: 'dj.manage_crew',
+  dj_leads: 'dj.view',
+  dj_events: 'dj.manage_events',
   dj_packages: 'dj.manage_packages',
   dj_equipment: 'dj.manage_equipment',
+  dj_maintenance: 'dj.manage_maintenance',
   dj_songs: 'dj.manage_song_requests',
+  dj_expenses: 'dj.manage_expenses',
+  dj_analytics: 'dj.view_reports',
+  dj_ai_insights: 'dj.view_reports',
   dj_availability: 'dj.manage_availability',
   dj_reports: 'dj.view_reports',
   cars_fleet: 'cars.view',
   cars_drivers: 'cars.manage_drivers',
+  cars_trips: 'cars.manage_bookings',
+  cars_maintenance: 'cars.manage_vehicles',
+  cars_expenses: 'cars.manage_pricing',
   cars_packages: 'cars.manage_packages',
   cars_addons: 'cars.manage_addons',
   cars_availability: 'cars.manage_availability',
@@ -414,6 +454,16 @@ export const ProviderWorkspaceLayout: React.FC = () => {
       'dress_availability',
       'dress_returns',
       'dress_reports',
+      'dress_measurements',
+      'dress_smart_fittings',
+      'dress_alterations_v2',
+      'dress_accessories',
+      'dress_maintenance',
+      'dress_lookbook',
+      'dress_client_gallery',
+      'dress_settlements',
+      'dress_atelier_analytics',
+      'dress_ai_atelier',
     ];
     const suitSpecificViews = [
       'suits_list',
@@ -426,15 +476,25 @@ export const ProviderWorkspaceLayout: React.FC = () => {
     ];
     const djSpecificViews = [
       'dj_list',
+      'dj_crew',
+      'dj_leads',
+      'dj_events',
       'dj_packages',
       'dj_equipment',
+      'dj_maintenance',
       'dj_songs',
+      'dj_expenses',
+      'dj_analytics',
+      'dj_ai_insights',
       'dj_availability',
       'dj_reports',
     ];
     const carSpecificViews = [
       'cars_fleet',
       'cars_drivers',
+      'cars_trips',
+      'cars_maintenance',
+      'cars_expenses',
       'cars_packages',
       'cars_addons',
       'cars_availability',
@@ -608,6 +668,26 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <DressReturnsView />;
       case 'dress_reports':
         return <DressReportsView />;
+      case 'dress_measurements':
+        return <DressMeasurementsView />;
+      case 'dress_smart_fittings':
+        return <DressSmartFittingsView />;
+      case 'dress_alterations_v2':
+        return <DressAlterationsV2View />;
+      case 'dress_accessories':
+        return <DressAccessoriesView />;
+      case 'dress_maintenance':
+        return <DressMaintenanceView />;
+      case 'dress_lookbook':
+        return <DressLookbookView />;
+      case 'dress_client_gallery':
+        return <PrivateClientGalleryView />;
+      case 'dress_settlements':
+        return <DressSettlementsView />;
+      case 'dress_atelier_analytics':
+        return <DressAtelierAnalyticsView />;
+      case 'dress_ai_atelier':
+        return <DressAIAtelierView />;
       case 'suits_list':
         return <SuitsListView />;
       case 'suit_collections':
@@ -624,12 +704,26 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <SuitReportsView />;
       case 'dj_list':
         return <DJListView />;
+      case 'dj_crew':
+        return <DJCrewView />;
+      case 'dj_leads':
+        return <DJLeadsView />;
+      case 'dj_events':
+        return <DJEventsView />;
       case 'dj_packages':
         return <DJPackagesView />;
       case 'dj_equipment':
         return <DJEquipmentView />;
+      case 'dj_maintenance':
+        return <DJMaintenanceView />;
       case 'dj_songs':
         return <DJSongsView />;
+      case 'dj_expenses':
+        return <DJExpensesView />;
+      case 'dj_analytics':
+        return <DJAnalyticsView />;
+      case 'dj_ai_insights':
+        return <DJAIInsightsView />;
       case 'dj_availability':
         return <DJAvailabilityView />;
       case 'dj_reports':
@@ -640,6 +734,12 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <CarsVehiclesView />;
       case 'cars_drivers':
         return <CarsDriversView />;
+      case 'cars_trips':
+        return <CarsTripsView />;
+      case 'cars_maintenance':
+        return <CarsMaintenanceView />;
+      case 'cars_expenses':
+        return <CarsExpensesView />;
       case 'cars_packages':
         return <CarsPackagesView />;
       case 'cars_addons':

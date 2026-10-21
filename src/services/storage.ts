@@ -1947,6 +1947,9 @@ class StorageService {
     if (branchId && branchId !== 'all') list = list.filter((e) => e.branchId === branchId);
     return list;
   }
+  public getEmployeeById(id: string): Employee | undefined {
+    return this.getEmployees().find((e) => e.id === id);
+  }
   public saveEmployee(emp: Employee): void {
     const list = this.get(STORAGE_KEYS.EMPLOYEES, initialEmployees);
     const idx = list.findIndex((e) => e.id === emp.id);

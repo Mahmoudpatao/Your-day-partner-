@@ -220,6 +220,21 @@ export const CarsVehiclesView: React.FC = () => {
                   </div>
                 )}
 
+                {/* V2 Tech & Compliance Row */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
+                  <span className="px-2 py-0.5 rounded-md bg-purple-50 text-[#582F8E] font-bold border border-purple-200">
+                    عداد: {v.odometerKm || 18500} كم
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-[#1E293B] font-semibold">
+                    {v.fuelType ? (v.fuelType === 'gasoline_95' ? 'بنزين 95' : v.fuelType) : 'بنزين 95'}
+                  </span>
+                  {v.trafficLicenseExpiry && (
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-semibold border border-emerald-200">
+                      رخصة حتى: {v.trafficLicenseExpiry}
+                    </span>
+                  )}
+                </div>
+
                 <div className="pt-2 border-t border-[#F1F5F9] grid grid-cols-2 gap-2 text-xs">
                   <div>
                     <span className="text-[10px] text-[#64748B] block">سعر المشوار الأساسي:</span>

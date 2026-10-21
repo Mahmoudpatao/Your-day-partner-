@@ -97,11 +97,24 @@ export const DressDashboardView: React.FC<DressDashboardViewProps> = ({ onNaviga
               </button>
             )}
             <button
-              onClick={() => onNavigate('dress_availability')}
+              onClick={() => onNavigate('dress_smart_fittings')}
+              className="bg-white/20 text-white border border-white/30 px-4 py-2 rounded-[10px] text-xs font-bold hover:bg-white/30 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              جدول البروفات الذكي
+            </button>
+            <button
+              onClick={() => onNavigate('dress_measurements')}
               className="bg-purple-900/40 text-white border border-purple-300/30 px-4 py-2 rounded-[10px] text-xs font-bold hover:bg-purple-900/60 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
-              <CalendarDays className="w-3.5 h-3.5" />
-              جدول الإتاحة والتوافر
+              <Sparkles className="w-3.5 h-3.5" />
+              ملفات القياسات الرقمية
+            </button>
+            <button
+              onClick={() => onNavigate('dress_lookbook')}
+              className="bg-purple-900/40 text-white border border-purple-300/30 px-4 py-2 rounded-[10px] text-xs font-bold hover:bg-purple-900/60 transition-colors flex items-center gap-1.5 cursor-pointer"
+            >
+              لوكبروك الأزياء
             </button>
           </div>
         </div>

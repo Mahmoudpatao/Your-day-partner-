@@ -93,13 +93,21 @@ export type PermissionAction =
   | 'dj.edit'
   | 'dj.delete'
   | 'dj.manage_packages'
+  | 'dj.manage_addons'
   | 'dj.manage_services'
   | 'dj.manage_equipment'
   | 'dj.manage_availability'
   | 'dj.manage_pricing'
   | 'dj.manage_bookings'
+  | 'dj.manage_events'
+  | 'dj.dispatch'
+  | 'dj.manage_crew'
+  | 'dj.manage_maintenance'
+  | 'dj.manage_inspections'
+  | 'dj.manage_expenses'
   | 'dj.manage_song_requests'
   | 'dj.view_reports'
+  | 'dj.view_financials'
   // Cars / Wedding Transportation Specific Permissions
   | 'cars.view'
   | 'cars.create'
@@ -232,13 +240,21 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'dj.edit',
     'dj.delete',
     'dj.manage_packages',
+    'dj.manage_addons',
     'dj.manage_services',
     'dj.manage_equipment',
     'dj.manage_availability',
     'dj.manage_pricing',
     'dj.manage_bookings',
+    'dj.manage_events',
+    'dj.dispatch',
+    'dj.manage_crew',
+    'dj.manage_maintenance',
+    'dj.manage_inspections',
+    'dj.manage_expenses',
     'dj.manage_song_requests',
     'dj.view_reports',
+    'dj.view_financials',
     'cars.view',
     'cars.create',
     'cars.edit',
@@ -361,13 +377,21 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'dj.edit',
     'dj.delete',
     'dj.manage_packages',
+    'dj.manage_addons',
     'dj.manage_services',
     'dj.manage_equipment',
     'dj.manage_availability',
     'dj.manage_pricing',
     'dj.manage_bookings',
+    'dj.manage_events',
+    'dj.dispatch',
+    'dj.manage_crew',
+    'dj.manage_maintenance',
+    'dj.manage_inspections',
+    'dj.manage_expenses',
     'dj.manage_song_requests',
     'dj.view_reports',
+    'dj.view_financials',
     'cars.view',
     'cars.create',
     'cars.edit',
@@ -489,13 +513,21 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'dj.edit',
     'dj.delete',
     'dj.manage_packages',
+    'dj.manage_addons',
     'dj.manage_services',
     'dj.manage_equipment',
     'dj.manage_availability',
     'dj.manage_pricing',
     'dj.manage_bookings',
+    'dj.manage_events',
+    'dj.dispatch',
+    'dj.manage_crew',
+    'dj.manage_maintenance',
+    'dj.manage_inspections',
+    'dj.manage_expenses',
     'dj.manage_song_requests',
     'dj.view_reports',
+    'dj.view_financials',
     'cars.view',
     'cars.create',
     'cars.edit',
@@ -602,11 +634,21 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'dj.create',
     'dj.edit',
     'dj.manage_packages',
+    'dj.manage_addons',
     'dj.manage_services',
     'dj.manage_equipment',
     'dj.manage_availability',
+    'dj.manage_pricing',
     'dj.manage_bookings',
+    'dj.manage_events',
+    'dj.dispatch',
+    'dj.manage_crew',
+    'dj.manage_maintenance',
+    'dj.manage_inspections',
+    'dj.manage_expenses',
     'dj.manage_song_requests',
+    'dj.view_reports',
+    'dj.view_financials',
     'cars.view',
     'cars.create',
     'cars.edit',
@@ -674,7 +716,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'suit.view_reports',
     'dj.view',
     'dj.manage_pricing',
+    'dj.manage_expenses',
     'dj.view_reports',
+    'dj.view_financials',
     'cars.view',
     'cars.manage_pricing',
     'cars.view_reports',
@@ -722,6 +766,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'dj.manage_equipment',
     'dj.manage_availability',
     'dj.manage_bookings',
+    'dj.manage_events',
+    'dj.dispatch',
+    'dj.manage_inspections',
     'dj.manage_song_requests',
     'cars.view',
     'cars.manage_availability',

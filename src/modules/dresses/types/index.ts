@@ -21,7 +21,11 @@ export type DressStatus =
   | 'cleaning'         // تنظيف جاف وتعقيم
   | 'maintenance'      // صيانة وترميم
   | 'sold'             // تم البيع
-  | 'archived';        // مؤرشف
+  | 'archived'         // مؤرشف
+  | 'returned'         // تم الاسترجاع
+  | 'inspection'       // قيد الفحص
+  | 'repair'           // قيد الإصلاح
+  | 'unavailable';     // غير متاح
 
 export type DressGalleryViewType =
   | 'front'
@@ -266,3 +270,5 @@ export interface DressBookingDetails {
   additionalChargesTotal?: number;
   careInstructions?: string;
 }
+
+export * from './v2';

@@ -224,6 +224,11 @@ export const DressBookingModal: React.FC<DressBookingModalProps> = ({
       return;
     }
 
+    if (!currentBusiness?.id || !currentProvider?.id) {
+      setErrorMessage('سياق المنشأة أو مزود الخدمة غير متوفر. لا يمكن إتمام الحجز.');
+      return;
+    }
+
     const bookingId = 'bk_' + Date.now();
     const bookingNumber = 'BK-DR-' + Math.floor(1000 + Math.random() * 9000);
     const invoiceId = 'inv_' + Date.now();
@@ -247,8 +252,8 @@ export const DressBookingModal: React.FC<DressBookingModalProps> = ({
     const newBooking: Booking = {
       id: bookingId,
       bookingNumber,
-      providerId: currentProvider?.id || 'prov_egypt_1',
-      businessId: currentBusiness?.id || 'biz_dresses_1',
+      providerId: currentProvider.id,
+      businessId: currentBusiness.id,
       branchId: selectedDress.branchId,
       customerId: selectedCustomerId,
       weddingId: selectedWeddingId || undefined,
@@ -306,8 +311,8 @@ export const DressBookingModal: React.FC<DressBookingModalProps> = ({
       const newInvoice: Invoice = {
         id: invoiceId,
         invoiceNumber,
-        providerId: currentProvider?.id || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_dresses_1',
+        providerId: currentProvider.id,
+        businessId: currentBusiness.id,
         branchId: selectedDress.branchId,
         customerId: selectedCustomerId,
         bookingId,
@@ -361,8 +366,8 @@ export const DressBookingModal: React.FC<DressBookingModalProps> = ({
         const newPayment: Payment = {
           id: 'pay_' + Date.now(),
           paymentNumber: 'REC-DR-' + Math.floor(1000 + Math.random() * 9000),
-          providerId: currentProvider?.id || 'prov_egypt_1',
-          businessId: currentBusiness?.id || 'biz_dresses_1',
+          providerId: currentProvider.id,
+          businessId: currentBusiness.id,
           branchId: selectedDress.branchId,
           customerId: selectedCustomerId,
           bookingId,
@@ -383,7 +388,7 @@ export const DressBookingModal: React.FC<DressBookingModalProps> = ({
       if (hasFitting && fittingDate) {
         dressStorage.saveFitting({
           id: 'fit_' + Date.now(),
-          businessId: currentBusiness?.id || 'biz_dresses_1',
+          businessId: currentBusiness.id,
           branchId: selectedDress.branchId,
           customerId: selectedCustomerId,
           weddingId: selectedWeddingId || undefined,
@@ -412,7 +417,7 @@ export const DressBookingModal: React.FC<DressBookingModalProps> = ({
       if (needsAlteration) {
         dressStorage.saveAlteration({
           id: 'alt_' + Date.now(),
-          businessId: currentBusiness?.id || 'biz_dresses_1',
+          businessId: currentBusiness.id,
           branchId: selectedDress.branchId,
           dressId: selectedDress.id,
           customerId: selectedCustomerId,

@@ -5,6 +5,7 @@ import { Button } from '../../../components/common/Button';
 import { Booking, Payment, Customer, Wedding, Invoice } from '../../../types';
 import { TripStop, CarBookingDetails } from '../types';
 import { carStorage } from '../services/carStorage';
+import { carV2Storage } from '../services/carV2Storage';
 import { storage } from '../../../services/storage';
 import { useAuth } from '../../../context/AuthContext';
 import {
@@ -228,6 +229,12 @@ export const CarBookingModal: React.FC<CarBookingModalProps> = ({
     setFormError(null);
 
     try {
+      if (!currentBusiness?.id) {
+        throw new Error('سياق المنشأة غير متوفر. يرجى اختيار النشاط التجاري قبل تسجيل الحجز.');
+      }
+      if (!currentProvider?.id) {
+        throw new Error('سياق المزود غير متوفر. يرجى تسجيل الدخول بحساب مزود معتمد.');
+      }
       if (!customerId) throw new Error('يرجى اختيار العميل.');
       if (!vehicleId) throw new Error('يرجى اختيار سيارة الزفاف.');
       if (withDriver && !driverId) throw new Error('يرجى تعيين سائق الزفاف.');
@@ -251,6 +258,47 @@ export const CarBookingModal: React.FC<CarBookingModalProps> = ({
 
       const prepBuffer = pkg?.preparationBufferMinutes || 60;
       const postBuffer = pkg?.postTripBufferMinutes || 45;
+
+      const effectiveBranch = branchId || vehicle?.branchId || currentBranchId;
+
+      // Frozen Immutable Pricing Snapshot (V2)
+      const pricingSnapshot = {
+        calculatedAt: new Date().toISOString(),
+        pricingEngineVersion: '2.0',
+        currency: currency || 'EGP',
+        taxRateApplied: isTaxEnabled ? taxRate : 0,
+        isTaxEnabled: !!isTaxEnabled,
+        basePackageSnapshot: pkg
+          ? {
+              packageId: pkg.id,
+              packageName: pkg.name,
+              basePrice: pkg.basePrice,
+              includedHours: pkg.includedHours || pkg.durationHours,
+              includedTrips: pkg.includedTrips || 1,
+            }
+          : undefined,
+        vehicleRatesSnapshot: {
+          vehicleId,
+          vehicleName: vehicle ? `${vehicle.make} ${vehicle.model}` : 'سيارة زفاف',
+          hourlyRate: vehicle?.baseHourlyRate || 1000,
+          tripRate: vehicle?.baseTripRate || 10000,
+        },
+        breakdown: {
+          baseAmount: pricing.basePrice,
+          extraHoursCount: pricing.extraHoursCount,
+          extraHoursPrice: pricing.extraHoursPrice,
+          stopsCount: stops.length,
+          extraStopsPrice: pricing.stopsPrice,
+          customerDriverFee: pricing.driverFee,
+          addonsTotalAmount: pricing.addonsPrice,
+          grossSubtotal: pricing.subtotalBeforeDiscount,
+          discountAmount: pricing.discount,
+          netTaxableSubtotal: pricing.subtotal,
+          taxAmount: pricing.taxAmount,
+          totalCommercialAmount: pricing.totalAmount,
+          depositRequiredAmount: pricing.depositAmount,
+        },
+      };
 
       const carDetails: CarBookingDetails = {
         vehicleId,
@@ -288,14 +336,15 @@ export const CarBookingModal: React.FC<CarBookingModalProps> = ({
         addonsPrice: pricing.addonsPrice,
         selectedAddonIds,
         discountAmount: pricing.discount,
+        pricingSnapshot,
       };
 
       const newBooking: Booking = {
         id: bookingId,
         bookingNumber,
-        providerId: currentProvider?.id || 'prov_egypt_1',
-        businessId,
-        branchId: branchId || vehicle?.branchId || 'br_cars_cairo',
+        providerId: currentProvider.id,
+        businessId: currentBusiness.id,
+        branchId: effectiveBranch,
         customerId,
         weddingId: weddingId || undefined,
         serviceIds: packageId ? [packageId] : ['car_custom_rental'],
@@ -316,6 +365,35 @@ export const CarBookingModal: React.FC<CarBookingModalProps> = ({
       // Save via Core Storage Service
       storage.saveBooking(newBooking);
 
+      // Automatically dispatch primary CarTrip in V2 operations
+      try {
+        carV2Storage.saveTrip({
+          id: `trip_car_${Date.now()}`,
+          bookingId,
+          bookingNumber,
+          businessId: currentBusiness.id,
+          branchId: effectiveBranch,
+          providerId: currentProvider.id,
+          vehicleId,
+          driverId: withDriver ? driverId : undefined,
+          legType: 'bridal_lead',
+          pickupLocation: pickupLocation.trim(),
+          destinationLocation: destinationLocation.trim(),
+          stops: stops.filter((s) => s.location.trim().length > 0),
+          scheduledDate: eventDate,
+          scheduledStartTime: startTime,
+          scheduledEndTime: endTime,
+          preparationBufferMinutes: prepBuffer,
+          postTripBufferMinutes: postBuffer,
+          driverCompensationAmount: driver?.defaultTripCompensationRate || 750,
+          status: 'scheduled',
+          notes: notes.trim() || undefined,
+          createdAt: new Date().toISOString(),
+        });
+      } catch (tripErr) {
+        console.warn('Auto trip dispatch notice:', tripErr);
+      }
+
       // Generate Core Tax Invoice
       const appliedTaxRate = isTaxEnabled ? taxRate : 0;
       const subtotal = appliedTaxRate > 0
@@ -327,9 +405,9 @@ export const CarBookingModal: React.FC<CarBookingModalProps> = ({
       const newInvoice: Invoice = {
         id: invoiceId,
         invoiceNumber: `INV-CAR-${Date.now().toString().slice(-6)}`,
-        providerId: currentProvider?.id || 'prov_egypt_1',
-        businessId,
-        branchId: branchId || vehicle?.branchId || 'br_cars_cairo',
+        providerId: currentProvider.id,
+        businessId: currentBusiness.id,
+        branchId: effectiveBranch,
         customerId,
         bookingId,
         issueDate: new Date().toISOString().split('T')[0],

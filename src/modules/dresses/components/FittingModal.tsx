@@ -38,7 +38,7 @@ export const FittingModal: React.FC<FittingModalProps> = ({
   preselectedDressId,
   onSaved,
 }) => {
-  const { currentProvider, currentBusiness, hasPermission } = useAuth();
+  const { currentProvider, currentBusiness, currentBranch, hasPermission } = useAuth();
   const [errorMsg, setErrorMsg] = useState('');
 
   const dresses = dressStorage.getDresses(currentBusiness?.id);
@@ -104,12 +104,24 @@ export const FittingModal: React.FC<FittingModalProps> = ({
       setErrorMsg('غير مصرح لك بجدولة أو تعديل مواعيد البروفات (صلاحية dress.manage_fittings مطلوبة).');
       return;
     }
+    if (!currentBusiness?.id) {
+      setErrorMsg('سياق المنشأة غير متوفر. لا يمكن حفظ موعد البروفة.');
+      return;
+    }
+    const resolvedBranchId =
+      branchId ||
+      (currentBranch?.id !== 'all' ? currentBranch?.id : undefined) ||
+      branches[0]?.id;
+    if (!resolvedBranchId) {
+      setErrorMsg('يرجى تحديد فرع الأتيليه التابع له موعد البروفة.');
+      return;
+    }
     if (!customerId || !dressId || !fittingDate) return;
 
     const fittingData: DressFitting = {
       id: fittingToEdit ? fittingToEdit.id : 'fit_' + Date.now(),
-      businessId: currentBusiness?.id || 'biz_dresses_1',
-      branchId: branchId || branches[0]?.id || 'br_dresses_korba',
+      businessId: currentBusiness.id,
+      branchId: resolvedBranchId,
       customerId,
       dressId,
       fittingDate,

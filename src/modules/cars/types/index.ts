@@ -50,6 +50,21 @@ export interface Vehicle {
   maintenanceStartTime?: string;
   maintenanceEndTime?: string;
   maintenanceWindows?: MaintenanceWindow[];
+  // V2 Extensions
+  odometerKm?: number;
+  fuelType?: 'gasoline_95' | 'gasoline_92' | 'gasoline_98' | 'electric' | 'hybrid';
+  fuelTankCapacityLiters?: number;
+  chassisNumberLastDigits?: string;
+  trafficLicenseExpiry?: string;
+  licenseExpiryDate?: string;
+  periodicInspectionExpiry?: string;
+  insuranceCompany?: string;
+  insurancePolicyNumber?: string;
+  insuranceExpiry?: string;
+  insuranceExpiryDate?: string;
+  purchaseDate?: string;
+  purchaseCostEgp?: number;
+  operationalStatus?: 'in_garage' | 'dispatched' | 'at_venue' | 'in_maintenance' | 'out_of_service';
   createdAt: string;
   updatedAt?: string;
 }
@@ -67,6 +82,17 @@ export interface Driver {
   status: DriverStatus;
   avatarUrl?: string;
   notes?: string;
+  // V2 Extensions
+  employeeId?: string;        // Link to canonical Core Employee
+  isExternalChauffeur?: boolean;
+  licenseCategory?: 'first_class' | 'second_class' | 'third_class' | 'private';
+  licenseNumber?: string;
+  licenseExpiryDate?: string;
+  assignedVehicleId?: string;
+  payoutBasis?: 'monthly_salary' | 'per_trip' | 'hourly';
+  defaultTripCompensationRate?: number;
+  totalTripsCompleted?: number;
+  rating?: number;
   createdAt: string;
   updatedAt?: string;
 }
@@ -103,6 +129,8 @@ export interface CarAddon {
 }
 
 export interface TripStop {
+  id?: string;
+  locationName?: string;
   order: number;
   location: string;
   arrivalTime?: string;
@@ -137,7 +165,9 @@ export interface CarBookingDetails {
   venueArrivalLocation?: string;
   returnTrip?: boolean;
   returnTripTime?: string;
+  dropoffTime?: string;
   specialInstructions?: string;
+  customNotes?: string;
   basePrice: number;
   extraHoursCount: number;
   extraHourRate: number;
@@ -146,7 +176,9 @@ export interface CarBookingDetails {
   driverFee: number;
   addonsPrice: number;
   selectedAddonIds?: string[];
+  selectedAddons?: Array<{ id: string; name: string; price: number; quantity: number }>;
   discountAmount: number;
+  pricingSnapshot?: any;
 }
 
 export interface CarPricingParams {
@@ -180,3 +212,5 @@ export interface CarPricingResult {
   totalAmount: number;
   depositAmount: number;
 }
+
+export * from './v2';

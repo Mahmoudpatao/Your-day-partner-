@@ -3,8 +3,9 @@ import { Modal } from '../../../components/common/Modal';
 import { Input, Select, Textarea } from '../../../components/common/FormInputs';
 import { Button } from '../../../components/common/Button';
 import { Booking, Payment, Customer, Wedding, Invoice } from '../../../types';
-import { DJBookingDetails } from '../types';
+import { DJBookingDetails, DJPricingSnapshot, DJMusicBriefSnapshot } from '../types';
 import { djStorage } from '../services/djStorage';
+import { djV2Storage } from '../services/djV2Storage';
 import { storage } from '../../../services/storage';
 import { useAuth } from '../../../context/AuthContext';
 import {
@@ -195,6 +196,14 @@ export const DJBookingModal: React.FC<DJBookingModalProps> = ({
       return;
     }
 
+    if (!currentBusiness?.id) {
+      setErrorMsg('سياق المنشأة غير متوفر. يرجى اختيار النشاط التجاري قبل تسجيل الحجز.');
+      return;
+    }
+    if (!currentProvider?.id) {
+      setErrorMsg('سياق المزود غير متوفر. يرجى تسجيل الدخول بحساب مزود معتمد.');
+      return;
+    }
     if (!customerId) {
       setErrorMsg('يرجى اختيار العميل أو العريس');
       return;
@@ -218,6 +227,60 @@ export const DJBookingModal: React.FC<DJBookingModalProps> = ({
       const bookingNumber = `BK-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
       const bookingId = `bk_dj_${Date.now()}`;
       const depNum = Math.min(Number(depositAmount) || 0, pricing.totalAmount);
+
+      // Frozen Immutable Pricing Snapshot (V2)
+      const pricingSnapshot: DJPricingSnapshot = {
+        calculatedAt: new Date().toISOString(),
+        pricingEngineVersion: '2.0',
+        currency: currency || 'EGP',
+        basePackagePrice: pricing.basePrice,
+        packageSnapshot: selectedPkg
+          ? {
+              id: selectedPkg.id,
+              name: selectedPkg.name,
+              durationHours: selectedPkg.durationHours,
+            }
+          : undefined,
+        mcIncluded,
+        mcFee: pricing.mcFee,
+        equipmentAddonsPrice: pricing.equipmentAddonsPrice,
+        equipmentSnapshots: selectedEquipmentIds.map((id) => {
+          const eq = equipmentList.find((e) => e.id === id);
+          return {
+            equipmentId: id,
+            name: eq?.name || 'معدة صوت/إضاءة',
+            quantity: 1,
+            rentalPrice: eq?.rentalPrice || 0,
+          };
+        }),
+        extraHoursCount: pricing.extraHoursCount,
+        extraHoursPrice: pricing.extraHoursPrice,
+        subtotalBeforeDiscount: pricing.subtotalBeforeDiscount,
+        discountAmount: pricing.discount,
+        subtotal: pricing.subtotal,
+        taxRateApplied: isTaxEnabled ? taxRate : 0,
+        taxAmount: pricing.taxAmount,
+        totalAmount: pricing.totalAmount,
+        depositRequired: depNum,
+      };
+
+      // Music Brief Snapshot
+      const musicBriefSnapshot: DJMusicBriefSnapshot = {
+        capturedAt: new Date().toISOString(),
+        musicBriefId: `brief_${bookingId}`,
+        musicLanguages: ['arabic', 'egyptian', 'mixed'],
+        musicStyles: selectedPkg?.genres || ['arabic', 'pop', 'mixed'],
+        mustPlayList: [firstDanceSong, entranceSong, cakeSong].filter((s) => Boolean(s.trim())),
+        doNotPlayList: [],
+        moments: {
+          entranceSong: entranceSong.trim() || undefined,
+          firstDanceSong: firstDanceSong.trim() || undefined,
+          cakeCuttingSong: cakeSong.trim() || undefined,
+        },
+        atmosphereMood: 'حفل زفاف راقي مبهج',
+        preferredTempo: 'high_energy',
+        mcNeeded: mcIncluded,
+      };
 
       const djBookingDetails: DJBookingDetails = {
         djId,
@@ -249,14 +312,19 @@ export const DJBookingModal: React.FC<DJBookingModalProps> = ({
         equipmentAddonsPrice: pricing.equipmentAddonsPrice,
         discountAmount: pricing.discount,
         notes: notes.trim() || undefined,
+        pricingSnapshot,
+        musicBriefSnapshot,
+        eventsCount: 1,
       };
+
+      const effectiveBranch = branchId || branches[0]?.id || currentBranchId;
 
       const newBooking: Booking = {
         id: bookingId,
         bookingNumber,
-        providerId: currentProvider?.id || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_dj_1',
-        branchId: branchId || branches[0]?.id || 'br_dj_cairo',
+        providerId: currentProvider.id,
+        businessId: currentBusiness.id,
+        branchId: effectiveBranch,
         customerId,
         weddingId: matchedWedding?.id,
         serviceIds: packageId ? [packageId] : [],
@@ -278,6 +346,55 @@ export const DJBookingModal: React.FC<DJBookingModalProps> = ({
       // Save via Core Storage Service
       storage.saveBooking(newBooking);
 
+      // Automatically dispatch primary DJEvent in V2 Operations
+      try {
+        djV2Storage.saveEvent({
+          id: `evt_dj_${Date.now()}`,
+          bookingId: newBooking.id,
+          bookingNumber,
+          businessId: currentBusiness.id,
+          branchId: effectiveBranch,
+          providerId: currentProvider.id,
+          eventDate,
+          setupStartTime: setupStartTime || '16:00',
+          soundcheckStartTime: '18:00',
+          eventStartTime: startTime,
+          eventEndTime: endTime,
+          breakdownEndTime: teardownEndTime || '02:00',
+          preparationBufferMinutes: selectedPkg?.setupMinutes || 60,
+          teardownBufferMinutes: selectedPkg?.teardownMinutes || 45,
+          venueName: venueName.trim() || 'قاعة الزفاف',
+          venueAddress: venueAddress.trim() || undefined,
+          eventType: 'wedding',
+          operationalStatus: 'scheduled',
+          crewAssignments: [
+            {
+              crewMemberId: djId,
+              crewName: djBookingDetails.djName,
+              role: 'main_dj',
+              compensationAmount: selectedDJ?.hourlyRate ? selectedDJ.hourlyRate * 0.7 : 1800,
+              callTime: setupStartTime || startTime,
+              releaseTime: teardownEndTime || endTime,
+            },
+          ],
+          equipmentAssignments: selectedEquipmentIds.map((id) => {
+            const eq = equipmentList.find((e) => e.id === id);
+            return {
+              equipmentId: id,
+              equipmentName: eq?.name || 'معدة صوت/إضاءة',
+              category: eq?.category || 'sound',
+              isSerialized: false,
+              quantity: 1,
+              rentalPricePerUnit: eq?.rentalPrice || 0,
+              status: 'reserved' as const,
+            };
+          }),
+          createdAt: new Date().toISOString(),
+        });
+      } catch (evtErr) {
+        console.warn('Auto DJ Event creation note:', evtErr);
+      }
+
       // Generate Core Tax Invoice
       const appliedTaxRate = isTaxEnabled ? taxRate : 0;
       const subtotal = appliedTaxRate > 0
@@ -289,9 +406,9 @@ export const DJBookingModal: React.FC<DJBookingModalProps> = ({
       const newInvoice: Invoice = {
         id: invoiceId,
         invoiceNumber: `INV-EG-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-        providerId: currentProvider?.id || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_dj_1',
-        branchId: branchId || branches[0]?.id || 'br_dj_cairo',
+        providerId: currentProvider.id,
+        businessId: currentBusiness.id,
+        branchId: effectiveBranch,
         customerId,
         bookingId: newBooking.id,
         issueDate: new Date().toISOString().split('T')[0],
@@ -325,9 +442,9 @@ export const DJBookingModal: React.FC<DJBookingModalProps> = ({
         const newPayment: Payment = {
           id: paymentId,
           paymentNumber: `REC-EG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-          providerId: currentProvider?.id || 'prov_egypt_1',
-          businessId: currentBusiness?.id || 'biz_dj_1',
-          branchId: branchId || branches[0]?.id || 'br_dj_cairo',
+          providerId: currentProvider.id,
+          businessId: currentBusiness.id,
+          branchId: effectiveBranch,
           invoiceId: newInvoice.id,
           bookingId: newBooking.id,
           customerId,

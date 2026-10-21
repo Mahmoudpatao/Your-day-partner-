@@ -405,6 +405,8 @@ class DJStorageService {
       basePrice,
       mcFee,
       equipmentAddonsPrice,
+      extraHoursCount: 0,
+      extraHoursPrice: 0,
       subtotalBeforeDiscount,
       discount,
       subtotal,

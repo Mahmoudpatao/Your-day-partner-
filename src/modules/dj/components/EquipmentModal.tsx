@@ -31,7 +31,7 @@ export const EquipmentModal: React.FC<EquipmentModalProps> = ({
   const [rentalPrice, setRentalPrice] = useState('1500');
   const [powerWatt, setPowerWatt] = useState('1400');
   const [specs, setSpecs] = useState('');
-  const [status, setStatus] = useState<'available' | 'in_use' | 'maintenance'>('available');
+  const [status, setStatus] = useState<DJEquipmentItem['status']>('available');
   const [branchId, setBranchId] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -230,7 +230,7 @@ export const EquipmentModal: React.FC<EquipmentModalProps> = ({
           <Select
             label="الحالة التشغيلية *"
             value={status}
-            onChange={(e) => setStatus(e.target.value as any)}
+            onChange={(e) => setStatus(e.target.value as DJEquipmentItem['status'])}
             options={[
               { value: 'available', label: 'جاهز للاستخدام الفوري' },
               { value: 'in_use', label: 'قيد الاستخدام في حفل' },

@@ -440,6 +440,33 @@ class CarStorageService {
       }
     }
 
+    // Check V2 Maintenance Work Orders
+    try {
+      const v2MaintKey = 'ydp_cars_v2_maintenance';
+      const rawMaint = typeof localStorage !== 'undefined' ? localStorage.getItem(v2MaintKey) : null;
+      if (rawMaint) {
+        const maintList: any[] = JSON.parse(rawMaint);
+        const conflictingMaint = maintList.find((m) => {
+          if (m.vehicleId !== vehicleId) return false;
+          if (m.status === 'cancelled' || m.status === 'completed') return false;
+          if (m.scheduledDate !== eventDate) return false;
+          const mInterval = getEventAbsoluteInterval(m.scheduledDate, m.startTime, m.endTime, 0, 0);
+          return (
+            reqInterval.effectiveStartMs < mInterval.effectiveEndMs &&
+            mInterval.effectiveStartMs < reqInterval.effectiveEndMs
+          );
+        });
+        if (conflictingMaint) {
+          return {
+            isAvailable: false,
+            conflictReason: `السيارة (${vehicle.make} ${vehicle.model} - ${vehicle.plateNumber}) محجوزة في أمر صيانة مجدول [${conflictingMaint.title}] بتاريخ (${conflictingMaint.scheduledDate}) من (${conflictingMaint.startTime}) إلى (${conflictingMaint.endTime}).`,
+          };
+        }
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+
     // Query all active Core Bookings for this business to check vehicle conflicts across all branches
     const allBookings = storage.getBookings(vehicle.businessId);
 
