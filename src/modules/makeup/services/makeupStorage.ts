@@ -94,7 +94,7 @@ class MakeupStorageService {
 
   // --- Artists Management ---
   public getArtists(businessId?: string, branchId?: string): MakeupArtist[] {
-    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
     let list = this.get<MakeupArtist[]>(MAKEUP_STORAGE_KEYS.ARTISTS, initialArtists);
     if (targetBizId && targetBizId !== 'all') {
       list = list.filter((a) => a.businessId === targetBizId);
@@ -116,6 +116,15 @@ class MakeupStorageService {
   }
 
   public saveArtist(artist: MakeupArtist, actingUserId?: string): void {
+    if (!artist.businessId) {
+      throw new Error('[ValidationError] معرف النشاط (businessId) مطلوب لحفظ خبيرة التجميل.');
+    }
+    const resolvedProviderId = artist.providerId || storage.getBusinessById(artist.businessId)?.providerId;
+    if (!resolvedProviderId) {
+      throw new Error('[ValidationError] معرف المزود (providerId) مطلوب لحفظ خبيرة التجميل.');
+    }
+    artist.providerId = resolvedProviderId;
+
     const cleanName = (artist.name || '').trim();
     if (!cleanName) {
       throw new Error('[ValidationError] اسم خبيرة التجميل مطلوب ولا يمكن أن يكون فارغاً.');
@@ -156,7 +165,7 @@ class MakeupStorageService {
 
   // --- Services & Packages Management ---
   public getServices(businessId?: string, branchId?: string): MakeupService[] {
-    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
     let list = this.get<MakeupService[]>(MAKEUP_STORAGE_KEYS.SERVICES, initialServices);
     if (targetBizId && targetBizId !== 'all') {
       list = list.filter((s) => s.businessId === targetBizId);
@@ -178,6 +187,15 @@ class MakeupStorageService {
   }
 
   public saveService(service: MakeupService, actingUserId?: string): void {
+    if (!service.businessId) {
+      throw new Error('[ValidationError] معرف النشاط (businessId) مطلوب لحفظ الخدمة.');
+    }
+    const resolvedProviderId = service.providerId || storage.getBusinessById(service.businessId)?.providerId;
+    if (!resolvedProviderId) {
+      throw new Error('[ValidationError] معرف المزود (providerId) مطلوب لحفظ الخدمة.');
+    }
+    service.providerId = resolvedProviderId;
+
     const cleanName = (service.name || '').trim();
     if (!cleanName) {
       throw new Error('[ValidationError] اسم الخدمة مطلوب ولا يمكن أن يكون فارغاً.');
@@ -213,7 +231,7 @@ class MakeupStorageService {
 
   // --- Addons Management ---
   public getAddons(businessId?: string): MakeupAddon[] {
-    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
     const list = this.get<MakeupAddon[]>(MAKEUP_STORAGE_KEYS.ADDONS, initialAddons);
     return targetBizId && targetBizId !== 'all' ? list.filter((a) => a.businessId === targetBizId) : list;
   }
@@ -229,6 +247,15 @@ class MakeupStorageService {
   }
 
   public saveAddon(addon: MakeupAddon, actingUserId?: string): void {
+    if (!addon.businessId) {
+      throw new Error('[ValidationError] معرف النشاط (businessId) مطلوب لحفظ الإضافة.');
+    }
+    const resolvedProviderId = addon.providerId || storage.getBusinessById(addon.businessId)?.providerId;
+    if (!resolvedProviderId) {
+      throw new Error('[ValidationError] معرف المزود (providerId) مطلوب لحفظ الإضافة.');
+    }
+    addon.providerId = resolvedProviderId;
+
     this.enforcePermission('makeup.manage_services', actingUserId);
     const cleanName = (addon.name || '').trim();
     if (!cleanName) {
@@ -259,9 +286,9 @@ class MakeupStorageService {
 
   // --- Portfolio & Lookbook Management ---
   public getPortfolio(businessId?: string, category?: string): MakeupPortfolioItem[] {
-    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
     let list = this.get<MakeupPortfolioItem[]>(MAKEUP_STORAGE_KEYS.PORTFOLIO, initialPortfolio);
-    if (targetBizId) {
+    if (targetBizId && targetBizId !== 'all') {
       list = list.filter((p) => p.businessId === targetBizId);
     }
     if (category && category !== 'all') {
@@ -281,6 +308,15 @@ class MakeupStorageService {
   }
 
   public savePortfolioItem(item: MakeupPortfolioItem, actingUserId?: string): void {
+    if (!item.businessId) {
+      throw new Error('[ValidationError] معرف النشاط (businessId) مطلوب لحفظ العمل.');
+    }
+    const resolvedProviderId = item.providerId || storage.getBusinessById(item.businessId)?.providerId;
+    if (!resolvedProviderId) {
+      throw new Error('[ValidationError] معرف المزود (providerId) مطلوب لحفظ العمل.');
+    }
+    item.providerId = resolvedProviderId;
+
     this.enforcePermission('makeup.manage_portfolio', actingUserId);
     const list = this.get<MakeupPortfolioItem[]>(MAKEUP_STORAGE_KEYS.PORTFOLIO, initialPortfolio);
     const idx = list.findIndex((p) => p.id === item.id);
@@ -297,7 +333,7 @@ class MakeupStorageService {
 
   // --- Supplies & Kit Management ---
   public getSupplies(businessId?: string, branchId?: string): MakeupSupplyItem[] {
-    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
     let list = this.get<MakeupSupplyItem[]>(MAKEUP_STORAGE_KEYS.SUPPLIES, initialSupplies);
     if (targetBizId && targetBizId !== 'all') {
       list = list.filter((s) => s.businessId === targetBizId);
@@ -319,6 +355,15 @@ class MakeupStorageService {
   }
 
   public saveSupplyItem(item: MakeupSupplyItem, actingUserId?: string): void {
+    if (!item.businessId) {
+      throw new Error('[ValidationError] معرف النشاط (businessId) مطلوب لحفظ المستحضر.');
+    }
+    const resolvedProviderId = item.providerId || storage.getBusinessById(item.businessId)?.providerId;
+    if (!resolvedProviderId) {
+      throw new Error('[ValidationError] معرف المزود (providerId) مطلوب لحفظ المستحضر.');
+    }
+    item.providerId = resolvedProviderId;
+
     this.enforcePermission('makeup.manage_supplies', actingUserId);
     // Update status based on threshold
     if (item.quantity <= 0) {
@@ -344,7 +389,7 @@ class MakeupStorageService {
 
   // --- Travel Zones Management ---
   public getTravelZones(businessId?: string): MakeupTravelZone[] {
-    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_makeup_1');
+    const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : undefined);
     const list = this.get<MakeupTravelZone[]>(MAKEUP_STORAGE_KEYS.TRAVEL_ZONES, initialTravelZones);
     return targetBizId && targetBizId !== 'all' ? list.filter((z) => z.businessId === targetBizId) : list;
   }
@@ -360,6 +405,15 @@ class MakeupStorageService {
   }
 
   public saveTravelZone(zone: MakeupTravelZone, actingUserId?: string): void {
+    if (!zone.businessId) {
+      throw new Error('[ValidationError] معرف النشاط (businessId) مطلوب لحفظ منطقة الانتقال.');
+    }
+    const resolvedProviderId = zone.providerId || storage.getBusinessById(zone.businessId)?.providerId;
+    if (!resolvedProviderId) {
+      throw new Error('[ValidationError] معرف المزود (providerId) مطلوب لحفظ منطقة الانتقال.');
+    }
+    zone.providerId = resolvedProviderId;
+
     this.enforcePermission('makeup.manage_pricing', actingUserId);
     const list = this.get<MakeupTravelZone[]>(MAKEUP_STORAGE_KEYS.TRAVEL_ZONES, initialTravelZones);
     const idx = list.findIndex((z) => z.id === zone.id);
@@ -584,6 +638,13 @@ class MakeupStorageService {
     actingUserId?: string
   ): { booking: Booking; invoice?: any; payment?: Payment } {
     this.enforcePermission('makeup.manage_bookings', actingUserId);
+
+    if (!data.businessId) {
+      throw new Error('[ValidationError] معرف النشاط (businessId) مطلوب لإنشاء حجز التجميل.');
+    }
+    if (!data.branchId) {
+      throw new Error('[ValidationError] معرف الفرع (branchId) مطلوب لإنشاء حجز التجميل.');
+    }
 
     const artist = this.getArtistById(data.artistId, data.businessId);
     if (!artist) {
@@ -841,7 +902,7 @@ class MakeupStorageService {
         bookingId: booking.id,
         amount: pricing.depositAmount,
         currency: provider?.currency || 'EGP',
-        paymentMethod: (data.paymentMethod as any) || 'electronic_wallet',
+        paymentMethod: (data.paymentMethod as Payment['paymentMethod']) || 'electronic_wallet',
         paymentProviderName: 'إنستاباي InstaPay',
         transactionRef: `INSTA-MU-${Math.floor(100000 + Math.random() * 900000)}`,
         paymentDate: new Date().toISOString().split('T')[0],

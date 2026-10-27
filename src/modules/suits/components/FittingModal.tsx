@@ -115,11 +115,15 @@ export const FittingModal: React.FC<FittingModalProps> = ({
       setErrorMsg('غير مصرح لك بجدولة أو تعديل مواعيد بروفات العريس (صلاحية suit.manage_fittings مطلوبة).');
       return;
     }
+    if (!currentBusiness?.id) {
+      setErrorMsg('سياق المنشأة غير محدد، يرجى اختيار المنشأة أولاً.');
+      return;
+    }
     if (!customerId || !suitId || !fittingDate) return;
 
     const fittingData: SuitFitting = {
       id: fittingToEdit ? fittingToEdit.id : 'fit_' + Date.now(),
-      businessId: currentBusiness?.id || 'biz_suits_1',
+      businessId: currentBusiness.id,
       branchId: branchId || branches[0]?.id || 'br_suits_mohandessin',
       customerId,
       suitId,

@@ -87,11 +87,15 @@ export const AlterationModal: React.FC<AlterationModalProps> = ({
       setErrorMsg('غير مصرح لك بإنشاء أو تعديل مهام الخياطة للبدلات (صلاحية suit.manage_alterations مطلوبة).');
       return;
     }
+    if (!currentBusiness?.id) {
+      setErrorMsg('سياق المنشأة غير محدد، يرجى اختيار المنشأة أولاً.');
+      return;
+    }
     if (!suitId || !customerId || !dueDate) return;
 
     const alterationData: SuitAlteration = {
       id: alterationToEdit ? alterationToEdit.id : 'alt_' + Date.now(),
-      businessId: currentBusiness?.id || 'biz_suits_1',
+      businessId: currentBusiness.id,
       branchId: branchId || branches[0]?.id || 'br_suits_mohandessin',
       suitId,
       customerId,

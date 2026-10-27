@@ -162,6 +162,67 @@ export const FlowersDashboardView: React.FC<FlowersDashboardViewProps> = ({ onNa
         </div>
       </div>
 
+      {/* V2 Operations Quick Navigation Strip */}
+      <div className="bg-white rounded-[16px] border border-[#E2E8F0] p-4 shadow-xs">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#582F8E]" />
+            <h3 className="text-xs font-bold text-[#1E293B]">منظومة تصميم وتوريد وتشغيل الزهور V2</h3>
+          </div>
+          <span className="text-[10px] text-[#64748B]">وصول سريع للوحدات التخصصية</span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
+          <button
+            onClick={() => onNavigate('flower_designs')}
+            className="p-2.5 rounded-[12px] bg-[#F8FAFC] hover:bg-[#F3EAFA] border border-[#E2E8F0] hover:border-[#582F8E]/30 text-right transition-all cursor-pointer"
+          >
+            <span className="text-[10px] text-[#64748B] block">الكتالوج والاعتمادات</span>
+            <span className="text-xs font-extrabold text-[#1E293B]">استوديو التصاميم</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('flower_briefs')}
+            className="p-2.5 rounded-[12px] bg-[#F8FAFC] hover:bg-[#F3EAFA] border border-[#E2E8F0] hover:border-[#582F8E]/30 text-right transition-all cursor-pointer"
+          >
+            <span className="text-[10px] text-[#64748B] block">بريف الزفاف المركزي</span>
+            <span className="text-xs font-extrabold text-[#1E293B]">مخططات القاعات</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('flower_production')}
+            className="p-2.5 rounded-[12px] bg-[#F8FAFC] hover:bg-[#F3EAFA] border border-[#E2E8F0] hover:border-[#582F8E]/30 text-right transition-all cursor-pointer"
+          >
+            <span className="text-[10px] text-[#64748B] block">وصفات BOM والورشة</span>
+            <span className="text-xs font-extrabold text-[#1E293B]">فحص الجودة QC</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('flower_dispatch')}
+            className="p-2.5 rounded-[12px] bg-[#F8FAFC] hover:bg-[#F3EAFA] border border-[#E2E8F0] hover:border-[#582F8E]/30 text-right transition-all cursor-pointer"
+          >
+            <span className="text-[10px] text-[#64748B] block">الفانات المبردة</span>
+            <span className="text-xs font-extrabold text-[#1E293B]">الشحن والتركيب</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('flower_timeline')}
+            className="p-2.5 rounded-[12px] bg-[#F8FAFC] hover:bg-[#F3EAFA] border border-[#E2E8F0] hover:border-[#582F8E]/30 text-right transition-all cursor-pointer"
+          >
+            <span className="text-[10px] text-[#64748B] block">Reverse Timeline</span>
+            <span className="text-xs font-extrabold text-[#1E293B]">الجدول العكسي</span>
+          </button>
+
+          <button
+            onClick={() => onNavigate('flower_ai_advisor')}
+            className="p-2.5 rounded-[12px] bg-[#F3EAFA] hover:bg-[#e9d8f7] border border-[#582F8E]/20 text-right transition-all cursor-pointer"
+          >
+            <span className="text-[10px] text-[#582F8E] font-bold block">رادار العمليات AI</span>
+            <span className="text-xs font-extrabold text-[#582F8E]">المستشار الذكي</span>
+          </button>
+        </div>
+      </div>
+
       {/* Grid: Upcoming Flower Bookings & Low Stock Alert Widget */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Bookings Table */}

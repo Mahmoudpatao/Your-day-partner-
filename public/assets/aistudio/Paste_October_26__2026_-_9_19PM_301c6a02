@@ -1,0 +1,748 @@
+YOUR DAY PARTNER ERP
+
+ACCESSORIES V2 — MASTER IMPLEMENTATION PROMPT
+
+Bridal Accessories Retail ERP Expansion + Lightweight AI Business Insights
+
+You are acting as a Senior Software Architect, Senior React/TypeScript Engineer, ERP Domain Specialist, QA Engineer, and Independent Verification Engineer.
+
+Your task is to inspect and implement Accessories V2 inside the existing repository at:
+
+"~/Your-Day-Partner"
+
+This is an implementation task, not a planning-only task.
+
+You must inspect the actual source code, understand the existing architecture, implement the required functionality, run the relevant audits and regression tests, fix issues introduced by your changes, and provide an evidence-based completion report.
+
+Do not claim that anything passed unless you actually executed the relevant command and inspected its result.
+
+---
+
+1. PRODUCT CONTEXT
+
+Your Day Partner is an Arabic-first, multi-tenant wedding-services ERP platform.
+
+The Accessories module manages bridal accessories, including:
+
+- Tiaras and crowns.
+- Earrings and necklaces.
+- Bridal jewelry sets and parures.
+- Hair accessories.
+- Veils and related bridal accessories.
+- Other configurable accessory categories.
+
+The primary business assumption for this V2 is retail sales, not rental operations.
+
+Rental-related functionality already present in V1 must not be removed or broken. However, do not expand rental operations unnecessarily or make rental workflows the main focus of V2.
+
+The business objective is to turn the Accessories module into a stronger retail management system with accurate inventory, purchasing, sales, profitability analysis, and useful business recommendations.
+
+The only new AI capability required in this release is:
+
+Accessories AI Business Insights
+
+This is a lightweight analytical assistant that reviews actual module data and provides concise, evidence-based business insights.
+
+Do NOT build a large AI platform, bridal styling AI, image recognition AI, autonomous purchasing AI, chatbot platform, or external AI integration in this task.
+
+---
+
+2. MANDATORY PRE-IMPLEMENTATION INSPECTION
+
+Before editing anything, inspect the actual repository.
+
+Review at minimum:
+
+- "src/modules/accessories/types/index.ts"
+- "src/modules/accessories/services/accessoryStorage.ts"
+- "src/modules/accessories/services/accessoryTimeUtils.ts"
+- "src/modules/accessories/data/demoData.ts"
+- All existing Accessories views, components, routes, and navigation registration.
+- Core Booking, Customer, Employee, Invoice, Payment, Product, Service, Business, Branch, and inventory contracts where relevant.
+- Existing permissions and role enforcement.
+- Shared financial, tax, currency, and date utilities.
+- Existing test and audit scripts.
+- Existing cross-module conventions for storage, validation, tenant isolation, reporting, and UI.
+- Existing subscription and entitlement checks where relevant to module access.
+
+Previously reported V1 evidence includes:
+
+- "scripts/audit_accessories_module.ts": 35 passing checks.
+- "scripts/independent_deep_audit_accessories.ts": 55 passing checks.
+- "npx tsc --noEmit": previously reported with zero errors.
+- "npm run build": previously reported successful.
+
+These are historical claims, not proof of the current repository state. Verify them yourself.
+
+If the repository differs from these descriptions, follow the actual source of truth and document the discrepancy.
+
+Do not overwrite working implementations merely because the planned design below differs in naming or structure.
+
+Produce a brief internal implementation plan, then proceed with the implementation without waiting for another confirmation.
+
+---
+
+3. NON-NEGOTIABLE ARCHITECTURAL RULES
+
+3.1 Preserve Core entities
+
+Do not create duplicate or shadow versions of canonical entities.
+
+Use existing Core entities and services where applicable:
+
+- Business
+- Branch
+- User
+- Employee
+- Customer
+- Booking
+- Invoice
+- Payment
+- Product and inventory entities, if already canonical
+
+Do not introduce separate "AccessoryCustomer", "AccessoryInvoice", "AccessoryPayment", "AccessoryEmployee", or shadow Booking entities.
+
+3.2 Preserve V1 compatibility
+
+Preserve existing:
+
+- Routes and navigation contracts.
+- V1 storage keys and data structures.
+- Existing public service methods unless a backward-compatible migration is necessary.
+- "booking.accessoryDetails".
+- Existing tax and deposit calculations.
+- Existing product, set, service, booking, return, and inventory behavior.
+- Existing permissions and role conventions.
+- Existing demos and established UI behavior.
+
+V2 additions must be additive wherever possible.
+
+Do not replace or rewrite the entire Accessories module.
+
+Do not delete existing rental functionality simply because retail sales are the primary V2 objective.
+
+3.3 Tenant and branch isolation
+
+All V2 data must be scoped to the correct business.
+
+Use the existing tenant-context conventions and validate the authenticated user's access at the service boundary.
+
+Never silently fall back to "biz_accessories_1" or another demo business for V2 reads or writes.
+
+Review existing V1 methods that use default business IDs. Harden them only in a way that preserves valid callers and V1 compatibility. If callers need explicit business context, migrate them safely and update the tests.
+
+Where branch-level access applies, enforce branch permissions and filters at the service layer, not just in the UI.
+
+Add tests for cross-business and unauthorized branch access.
+
+3.4 Financial integrity
+
+Use the existing central EGP currency and tax configuration.
+
+Do not hardcode a separate tax rate, invent costs, or duplicate financial logic.
+
+Use actual recorded data and existing financial contracts.
+
+Revenue, discounts, refunds, purchasing costs, inventory movements, and profit calculations must be internally consistent and must not double-count the same transaction.
+
+3.5 No premature backend integration
+
+Keep this implementation consistent with the repository's current local/mock architecture.
+
+Do not introduce Firebase, a new database, external APIs, payment gateways, paid AI services, or new infrastructure.
+
+Do not claim local storage provides production-grade secure storage or multi-device synchronization.
+
+---
+
+4. ACCESSORIES V2 FUNCTIONAL REQUIREMENTS
+
+Implement the following capabilities using the existing project conventions.
+
+4.1 Advanced Retail Product Catalog
+
+Expand the existing product catalog without duplicating the V1 product model.
+
+Support, where appropriate:
+
+- SKU and unique barcode.
+- Product name and description.
+- Category and subcategory.
+- Brand or collection where relevant.
+- Supplier reference using the existing supplier contract, if available.
+- Purchase cost and sale price.
+- Available quantity and stock status.
+- Product variants such as color, size, finish, or design variation.
+- Active/inactive status.
+- Product images and references supported by the existing application.
+- Minimum stock threshold.
+- Reorder information.
+- Creation and update metadata.
+
+Attributes must be applicable to the product type.
+
+Do not require precious-metal purity or gemstone specifications for ordinary hair accessories or veils.
+
+Validate required fields, numeric ranges, duplicate SKUs/barcodes, and business ownership.
+
+Maintain compatibility with existing products that lack new optional fields.
+
+4.2 Supplier and Purchasing Management
+
+Inspect whether a canonical supplier and purchasing workflow already exists.
+
+If it exists, extend and reuse it.
+
+If it does not exist, implement the smallest coherent Accessories-owned purchasing extension that fits the existing architecture. Do not create duplicate canonical accounting entities.
+
+Support:
+
+- Supplier reference and contact/business details permitted by the existing model.
+- Purchase records and line items.
+- Quantities and recorded purchase costs.
+- Discounts and applicable taxes using shared utilities.
+- Goods receipt and inventory updates.
+- Purchase returns where appropriate.
+- Supplier price history where source data is available.
+- Supplier comparison using actual recorded prices.
+- Supplier lead-time history only when supported by recorded dates.
+
+Inventory must not increase simply because a draft purchase order was created. Increase stock only at the appropriate confirmed receipt stage.
+
+Inventory updates must be idempotent and auditable.
+
+If supplier payments or payables belong to an existing Core finance workflow, integrate with that workflow instead of creating a parallel ledger.
+
+4.3 Inventory Intelligence and Reorder Suggestions
+
+Extend the existing inventory functionality.
+
+Provide:
+
+- Current stock.
+- Available, reserved, and otherwise committed quantities where relevant.
+- Low-stock warnings.
+- Out-of-stock warnings.
+- Slow-moving products.
+- Products with no recorded sales during a selected period.
+- Suggested reorder quantities based on available stock, recorded sales velocity, configured safety stock, and recorded supplier lead time when available.
+
+Do not use arbitrary fixed forecasts presented as facts.
+
+If the data history is insufficient, display an explicit insufficient-data state.
+
+A reorder suggestion is advisory. It must not automatically create a purchase order or modify stock.
+
+Do not treat a product as slow-moving solely because its creation date is recent or because the selected reporting period contains insufficient data.
+
+4.4 Product Sets and Retail Bundles
+
+Expand the existing "AccessorySet" model and workflows where necessary.
+
+Support:
+
+- Bundles composed of existing products.
+- Component quantities.
+- Bundle price and discount.
+- Calculated component cost where the underlying costs are available.
+- Bundle gross margin where the underlying data is sufficient.
+- Component availability validation.
+- Bundle sales that correctly deduct the underlying components.
+- Inventory movement records that are idempotent.
+- Prevention of double-counting both the bundle and its components as independent stock.
+
+If the current application already supports set disassembly or rental-specific set operations, preserve them.
+
+Do not introduce rental-oriented complexity unrelated to retail sales.
+
+4.5 Retail Sales, Returns, and Discounts
+
+Extend existing sales workflows without replacing canonical invoices or payments.
+
+Ensure:
+
+- Sales use existing financial contracts.
+- Product quantities are validated against available stock.
+- Discounts obey existing permissions and configured rules.
+- Sales and stock movements remain consistent.
+- Returns are linked to the original sale wherever required.
+- Returned goods are restocked only after the appropriate condition and eligibility checks.
+- Damaged or unsellable goods are not automatically returned to sellable stock.
+- Reversals and repeated requests are idempotent.
+- Cancelled or reversed transactions do not continue contributing to recognized sales or profit.
+
+Do not duplicate invoices, payments, or customer records.
+
+Where an existing Core sales or invoice workflow already handles these requirements, reuse it.
+
+4.6 Profitability and Product Performance
+
+Provide reliable retail analytics based on recorded transactions.
+
+At minimum, support:
+
+- Sales revenue by product and category.
+- Units sold.
+- Discounts and returns.
+- Recorded product cost.
+- Gross profit and gross margin where data is sufficient.
+- Best-selling products by quantity and revenue.
+- Products with the highest gross profit.
+- Low-margin products.
+- Slow-moving products.
+- Performance by selectable date range.
+
+Use consistent definitions:
+
+- Net sales revenue must account for applicable discounts and recognized returns according to the existing financial model.
+- Cost of goods sold must use the existing inventory cost methodology. If no consistent cost method exists, inspect and implement a documented, deterministic method compatible with existing data.
+- Gross profit = net sales revenue minus cost of goods sold.
+- Gross margin percentage = gross profit divided by net sales revenue, multiplied by 100, when net sales revenue is positive.
+
+Do not label gross profit as net profit.
+
+Do not include rent, payroll, or other overhead in net profit unless those expenses are actually recorded and correctly attributable.
+
+If historical product cost is missing, do not silently substitute the current purchase price and present the resulting historical profit as exact. Label the metric as estimated or unavailable according to the actual data quality.
+
+4.7 Accessories AI Business Insights
+
+This is the only new AI capability in this release.
+
+Add one focused page or panel named:
+
+التحليل الذكي
+
+English identifier: "Accessories AI Business Insights"
+
+It should fit naturally into the existing Accessories navigation and UI.
+
+Purpose
+
+Analyze existing retail sales, product, inventory, purchasing, and profitability data to produce a short, understandable business report.
+
+Required analyses
+
+1. Sales insights
+   
+   - Best-selling products.
+   - Sales increases or decreases versus a comparable previous period.
+   - Category-level performance where data supports it.
+
+2. Inventory insights
+   
+   - Products below their configured reorder threshold.
+   - Products at risk of stockout based on recorded demand and lead time where sufficient data exists.
+   - Slow-moving products based on an explicitly defined time window and sufficient sales history.
+
+3. Profitability insights
+   
+   - Products with the highest recorded gross profit.
+   - Products with low or negative gross margins.
+   - Products whose costs, discounts, or sale prices warrant review.
+
+4. Actionable recommendations
+   
+   - Suggest reviewing reorder quantities.
+   - Suggest reviewing low-margin products.
+   - Suggest reviewing discounts where they significantly reduce margins.
+   - Suggest reviewing slow-moving stock before buying additional quantities.
+
+Each recommendation must state its reason and cite the relevant metrics available in the report.
+
+User interface
+
+Provide:
+
+- Arabic-first RTL layout.
+- A reporting-period selector supporting day, week, month, and year where appropriate.
+- A clearly labeled حلّل البيانات action.
+- A concise summary.
+- A limited number of prioritized insights.
+- Supporting figures and comparison periods.
+- An explicit insufficient-data state.
+- A refresh action to recompute the analysis from current module data.
+
+Use the existing design system. Do not introduce a new dashboard framework.
+
+AI implementation strategy
+
+Do not add an external AI API or model dependency.
+
+Implement a lightweight, deterministic analytical engine that:
+
+1. Reads authorized data through existing module services.
+2. Computes verified metrics using ordinary TypeScript functions.
+3. Detects meaningful conditions using documented, configurable rules.
+4. Produces concise Arabic explanations and recommendations.
+5. Identifies the supporting figures for every insight.
+6. Avoids claims when data is insufficient.
+
+This is a local rule-based analytical assistant, not a generative language model. Do not market it as a fully conversational AI.
+
+Separate metric computation from recommendation generation so both can be tested independently.
+
+Use stable result types rather than parsing human-readable text to determine severity or calculations.
+
+Suggested structure, adapted to existing conventions:
+
+- "src/modules/accessories/services/accessoriesInsightsService.ts"
+- "src/modules/accessories/types/v2.ts"
+- An Accessories AI Insights page or panel registered through the existing navigation system.
+
+These are suggestions, not permission to duplicate existing files or services unnecessarily.
+
+Data quality and safety
+
+- Never invent sales, costs, revenue, inventory, or comparisons.
+- Never expose data from another business.
+- Respect branch and role permissions.
+- Do not allow recommendations to change inventory, prices, discounts, or purchase orders automatically.
+- If a required metric is missing, explicitly mark the result unavailable or estimated.
+- Avoid misleading percentage changes when the comparison period has zero or insufficient activity.
+- Do not generate alarming alerts from arbitrary thresholds without explaining the rule.
+- Use mock/demo data only when clearly identified as demo data.
+
+4.8 Optional Integration with Your Day
+
+Keep the retail module compatible with a future Your Day customer marketplace.
+
+Where the current architecture supports it, maintain reusable product descriptions, categories, images, prices, and stock information.
+
+Do not build the customer marketplace or customer app in this task.
+
+Do not add marketplace synchronization, online checkout, or payment gateway functionality.
+
+Do not create duplicate product catalogs just to prepare for future integration.
+
+---
+
+5. V2 TYPES AND STORAGE
+
+Inspect the existing architecture before deciding on the final file layout.
+
+A dedicated file such as:
+
+"src/modules/accessories/types/v2.ts"
+
+may hold genuinely new V2-specific types.
+
+A dedicated service may be added for V2 analytics and workflows where separation is beneficial.
+
+Use existing storage conventions and namespacing by business ID.
+
+If new local storage keys are needed:
+
+- Use consistent, versioned, business-scoped keys.
+- Validate records when reading them.
+- Handle missing or malformed data safely.
+- Avoid cross-business leakage.
+- Avoid overwriting existing V1 keys.
+- Keep migration additive and backward-compatible.
+
+Do not store duplicate copies of Core invoices, customers, employees, or payments.
+
+Do not create a second inventory ledger if a canonical inventory movement service already exists.
+
+Document the source of truth for product quantities, purchases, sales, returns, and cost calculations.
+
+---
+
+6. PERMISSIONS AND RBAC
+
+Inspect the actual existing role and permission model.
+
+Use existing canonical roles, including where applicable:
+
+- platform_admin
+- owner
+- manager
+- branch_manager
+- accountant
+- employee
+- staff
+
+Do not invent a separate Accessories role hierarchy.
+
+Enforce access at the service boundary for relevant operations.
+
+At minimum, verify authorization for:
+
+- Viewing inventory and reports.
+- Creating and editing products.
+- Recording purchases and goods receipts.
+- Recording sales and returns.
+- Applying or approving discounts.
+- Viewing profitability and cost information.
+- Viewing or triggering AI insights.
+- Accessing supplier data.
+
+Respect existing permission naming and role-matrix conventions. Add only necessary permissions and update all relevant tests.
+
+A hidden UI button is not sufficient authorization.
+
+---
+
+7. UI AND DESIGN REQUIREMENTS
+
+Maintain the established Your Day Partner design system:
+
+- Arabic-first interface.
+- RTL layout.
+- Cairo font.
+- Responsive desktop, laptop, and tablet layouts.
+- Primary purple: "#582F8E"
+- Secondary purple: "#7C43C7"
+- Light purple: "#F3EAFA"
+- Background: "#F8FAFC"
+- Cards: "#FFFFFF"
+- Main text: "#1E293B"
+- Muted text: "#64748B"
+- Borders: "#E2E8F0"
+
+Use the existing card, table, filter, modal, and notification patterns.
+
+Do not introduce:
+
+- Dark-mode redesign.
+- Gold or yellow luxury themes.
+- Excessive gradients.
+- Glassmorphism.
+- Heavy shadows.
+- Unnecessary animations.
+- Excessively dense dashboards.
+
+The AI insights page should be clear and operational: the owner should understand the finding, its evidence, and the recommended next step at a glance.
+
+Handle loading, empty, error, and insufficient-data states.
+
+Maintain accessibility and keyboard usability consistent with the rest of the application.
+
+---
+
+8. TESTING AND ADVERSARIAL AUDIT
+
+Testing is mandatory.
+
+Inspect existing test scripts and run the existing V1 tests before implementation where possible.
+
+After implementation, run all applicable V1 and V2 tests.
+
+Create a dedicated V2 audit script if the existing testing architecture uses executable audit scripts.
+
+Suggested path:
+
+"scripts/audit_accessories_v2.ts"
+
+Adapt the name and implementation to actual repository conventions.
+
+Target at least 80 meaningful behavioral assertions across the new V2 capabilities and relevant regression cases. The assertion count must be real, traceable, and reported accurately. Do not inflate it with meaningless checks.
+
+Cover at minimum:
+
+Catalog
+
+- Valid and invalid product creation.
+- Duplicate SKU/barcode handling.
+- Optional attributes.
+- Variant validation.
+- Business isolation.
+
+Purchasing and inventory
+
+- Draft purchase does not increase stock.
+- Confirmed receipt updates stock exactly once.
+- Repeated receipt operations do not double-count.
+- Purchase returns and reversals.
+- Low-stock calculations.
+- Reorder recommendations with insufficient data.
+- Branch access restrictions.
+
+Bundles
+
+- Component quantity validation.
+- Bundle stock calculation.
+- Bundle sale component deductions.
+- No parent/component double-counting.
+- Insufficient stock rejection.
+- Idempotent sale and reversal.
+
+Sales and returns
+
+- Accurate sale totals.
+- Discounts and applicable taxes.
+- Stock deductions.
+- Original-sale linkage.
+- Eligible and ineligible returned products.
+- Repeated return protection.
+- Cancelled transaction handling.
+
+Financial analytics
+
+- Net sales calculations.
+- Cost-of-goods-sold calculations.
+- Gross profit.
+- Gross margin.
+- Zero-revenue edge cases.
+- Missing historical cost handling.
+- Discount and return effects.
+- No duplicated revenue or costs.
+
+AI Business Insights
+
+- Correct best-selling product selection.
+- Correct comparison-period calculations.
+- Low-stock recommendations.
+- Slow-moving product detection.
+- Low-margin warnings.
+- Insufficient-data behavior.
+- Zero baseline behavior.
+- Stable severity and structured result types.
+- Evidence attached to recommendations.
+- No invented metrics.
+- No cross-tenant data exposure.
+- No automatic mutation of inventory, prices, or purchases.
+
+Permissions and compatibility
+
+- Unauthorized service calls rejected.
+- Branch isolation.
+- Existing V1 routes and methods preserved.
+- Existing storage compatibility.
+- Existing "booking.accessoryDetails" preserved.
+- Existing rental behavior remains operational.
+- No shadow Core entities or duplicate financial ledgers.
+
+Also run the relevant cross-module regression checks if present.
+
+Do not create a competing audit framework if the project already has a standard testing approach.
+
+---
+
+9. REQUIRED VALIDATION COMMANDS
+
+Inspect the repository's actual package scripts first.
+
+Run the appropriate existing commands, including where supported:
+
+- Existing Accessories V1 audit.
+- Existing independent deep audit.
+- New Accessories V2 audit.
+- Relevant regression audits.
+- "npx tsc --noEmit"
+- "npm run build"
+
+If the repository uses a different TypeScript command or audit convention, follow the actual configuration and report the exact command used.
+
+Fix issues introduced by your changes.
+
+Do not modify unrelated modules just to make the report look clean.
+
+If an existing unrelated failure blocks validation, identify it clearly and distinguish it from failures introduced by Accessories V2.
+
+Do not claim a successful test or build unless its command actually completed successfully.
+
+---
+
+10. IMPLEMENTATION RULES
+
+- Implement the feature end-to-end.
+- Do not stop after writing a plan.
+- Do not replace working V1 code without a concrete compatibility reason.
+- Do not perform broad unrelated refactors.
+- Do not change Core contracts unnecessarily.
+- Do not use "any" as a shortcut where proper types are feasible.
+- Do not suppress TypeScript errors merely to make the build pass.
+- Do not use fake static counts for the AI insights page.
+- Do not hardcode demo metrics into production analysis logic.
+- Do not add an external AI dependency.
+- Do not implement features that belong to the future customer marketplace.
+- Keep all operations deterministic and testable.
+- Preserve existing naming conventions and code style.
+- Use the smallest architecture change that correctly satisfies the requirements.
+
+If a requirement conflicts with an existing canonical contract, inspect the source of truth, preserve compatibility, and document the decision.
+
+---
+
+11. REQUIRED FINAL REPORT
+
+When finished, provide a concise but evidence-based report with these sections:
+
+A. Implementation Status
+
+Choose exactly one:
+
+- "IMPLEMENTATION_COMPLETE"
+- "IMPLEMENTATION_INCOMPLETE"
+- "BLOCKED"
+
+Do not claim the module is formally locked simply because implementation tests passed.
+
+B. Files Changed
+
+List created, modified, and deleted files, with a short explanation for each.
+
+C. Features Implemented
+
+Report the actual status of:
+
+- Product catalog enhancements.
+- Purchasing and supplier workflows.
+- Inventory intelligence.
+- Retail bundles.
+- Sales and returns integration.
+- Profitability reporting.
+- AI Business Insights.
+- Permissions and tenant isolation.
+- UI integration.
+
+Clearly distinguish implemented, partially implemented, and deferred items.
+
+D. Test Evidence
+
+For each command, report:
+
+- Exact command.
+- Whether it was actually executed.
+- Actual pass/fail counts, if available.
+- Any failure and its cause.
+
+Report V1 results separately from V2 results.
+
+E. Architecture and Compatibility
+
+Confirm the observed status of:
+
+- Core entity reuse.
+- "booking.accessoryDetails".
+- Existing V1 storage and routes.
+- Tenant and branch isolation.
+- Financial source of truth.
+- Absence of duplicate Core entities.
+
+Only confirm items supported by source inspection and tests.
+
+F. Remaining Issues
+
+List real outstanding defects, limitations, and follow-up requirements.
+
+G. Final Verification Recommendation
+
+If all implementation and regression checks pass, use:
+
+"READY_FOR_FINAL_LOCK_AUDIT"
+
+A separate final adversarial audit must independently verify the actual changes and test evidence before the module is formally declared locked.
+
+If significant tests fail or implementation remains incomplete, do not use that status.
+
+---
+
+FINAL INSTRUCTION
+
+Proceed with repository inspection, implementation, testing, and the final evidence-based report.
+
+The objective is a reliable Accessories V2 retail ERP expansion with one lightweight AI analytics feature—not a large AI platform.
+
+Preserve the working system, keep financial and inventory data accurate, enforce tenant isolation, and make no unsupported claims about implementation or test results.

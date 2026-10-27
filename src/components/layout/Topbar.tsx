@@ -22,6 +22,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { BUSINESS_MODULES } from '../../data/modulesMeta';
 import { Button } from '../common/Button';
 import { storage } from '../../services/storage';
+import { isPlatformRole } from '../../types';
 
 interface TopbarProps {
   onNavigate: (view: string) => void;
@@ -29,6 +30,7 @@ interface TopbarProps {
   onOpenQuickCustomer: () => void;
   onOpenQuickInvoice: () => void;
   onOpenQuickPayment: () => void;
+  onOpenCommandCenter?: () => void;
 }
 
 export const Topbar: React.FC<TopbarProps> = ({
@@ -37,6 +39,7 @@ export const Topbar: React.FC<TopbarProps> = ({
   onOpenQuickCustomer,
   onOpenQuickInvoice,
   onOpenQuickPayment,
+  onOpenCommandCenter,
 }) => {
   const {
     currentUser,
@@ -271,6 +274,17 @@ export const Topbar: React.FC<TopbarProps> = ({
               : 'انتهت التجربة'}
           </span>
         </button>
+
+        {/* Command Center toggle for platform users */}
+        {currentUser && isPlatformRole(currentUser.role) && onOpenCommandCenter && (
+          <button
+            onClick={onOpenCommandCenter}
+            className="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] text-xs font-bold bg-[#582F8E] text-white hover:bg-[#482476] transition-colors shadow-xs cursor-pointer"
+            title="الانتقال إلى مركز قيادة المنصة (Command Center)"
+          >
+            <span>👑 مركز القيادة</span>
+          </button>
+        )}
       </div>
 
       {/* Right side: Quick Action (permission gated), Notifs, Lang, User Profile */}

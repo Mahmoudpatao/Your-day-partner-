@@ -64,19 +64,25 @@ export interface AccessoryProduct {
   businessId: string;
   branchId?: string;
   sku: string;
+  barcode?: string;
   name: string;
   nameAr: string;
   category: AccessoryCategory;
   subcategory?: string;
   description: string;
   brand?: string;
+  supplierId?: string;
   material: string;
   color: string;
   size?: string;
   gender: AccessoryGender;
   image?: string;
+  images?: string[];
   status: 'active' | 'inactive';
   mode: AccessoryMode;
+  costPrice?: number;
+  purchaseCost?: number;
+  reorderQuantity?: number;
   salePrice: number;
   rentalPrice: number;
   replacementCost: number;
@@ -91,6 +97,9 @@ export interface AccessoryProduct {
   createdAt: string;
   updatedAt?: string;
 }
+
+export * from './v2';
+
 
 export interface AccessorySetItem {
   productId: string;

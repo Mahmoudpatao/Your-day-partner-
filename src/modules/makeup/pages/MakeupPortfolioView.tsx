@@ -8,7 +8,7 @@ import { Button } from '../../../components/common/Button';
 
 export const MakeupPortfolioView: React.FC = () => {
   const { currentBusiness, currentUser, hasPermission } = useAuth();
-  const businessId = currentBusiness?.id || 'biz_makeup_1';
+  const businessId = currentBusiness?.id || '';
 
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [modalOpen, setModalOpen] = useState(false);

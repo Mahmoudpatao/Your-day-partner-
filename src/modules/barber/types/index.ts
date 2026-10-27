@@ -164,3 +164,5 @@ export interface BarberPricingResult {
   depositAmount: number;
   remainingAmount: number;
 }
+
+export * from './v2';

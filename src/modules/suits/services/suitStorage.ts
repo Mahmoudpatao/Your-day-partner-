@@ -1,5 +1,5 @@
 import { storage } from '../../../services/storage';
-import { Booking } from '../../../types';
+import { Booking, PermissionAction, ROLE_PERMISSIONS } from '../../../types';
 import {
   Suit,
   SuitCollection,
@@ -16,6 +16,13 @@ import {
   initialSuitAlterations,
   initialSuitReturns,
 } from '../data/demoData';
+
+export class UnauthorizedSuitOperationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnauthorizedSuitOperationError';
+  }
+}
 
 const SUIT_STORAGE_KEYS = {
   SUITS: 'ydp_suits',
@@ -44,6 +51,20 @@ class SuitStorageService {
     }
   }
 
+  public enforcePermission(requiredAction: PermissionAction, customUserId?: string): void {
+    const userId = customUserId || (typeof storage !== 'undefined' ? storage.getCurrentUserId() : '');
+    if (!userId) return;
+    const user = storage.getUserById(userId);
+    if (user) {
+      const allowedActions = ROLE_PERMISSIONS[user.role] || [];
+      if (!allowedActions.includes(requiredAction)) {
+        throw new UnauthorizedSuitOperationError(
+          `[RBACPermissionDenied] تم رفض العملية بمستوى الخدمة. الدور الحالي (${user.role}) لا يملك صلاحية التنفيذ (${requiredAction}).`
+        );
+      }
+    }
+  }
+
   // --- Suits ---
   public getSuits(businessId?: string, branchId?: string): Suit[] {
     let list = this.get<Suit[]>(SUIT_STORAGE_KEYS.SUITS, initialSuits);
@@ -60,7 +81,8 @@ class SuitStorageService {
     return this.get<Suit[]>(SUIT_STORAGE_KEYS.SUITS, initialSuits).find((s) => s.id === id);
   }
 
-  public saveSuit(suit: Suit): void {
+  public saveSuit(suit: Suit, actingUserId?: string): void {
+    this.enforcePermission(suit.id && this.getSuitById(suit.id) ? 'suit.edit' : 'suit.create', actingUserId);
     const list = this.get<Suit[]>(SUIT_STORAGE_KEYS.SUITS, initialSuits);
     const idx = list.findIndex((s) => s.id === suit.id);
     const now = new Date().toISOString();
@@ -77,7 +99,8 @@ class SuitStorageService {
     this.set(SUIT_STORAGE_KEYS.SUITS, list);
   }
 
-  public updateSuitStatus(id: string, status: Suit['status']): void {
+  public updateSuitStatus(id: string, status: Suit['status'], actingUserId?: string): void {
+    this.enforcePermission('suit.edit', actingUserId);
     const list = this.get<Suit[]>(SUIT_STORAGE_KEYS.SUITS, initialSuits);
     const suit = list.find((s) => s.id === id);
     if (suit) {
@@ -87,7 +110,8 @@ class SuitStorageService {
     }
   }
 
-  public deleteSuit(id: string): void {
+  public deleteSuit(id: string, actingUserId?: string): void {
+    this.enforcePermission('suit.delete', actingUserId);
     const list = this.get<Suit[]>(SUIT_STORAGE_KEYS.SUITS, initialSuits);
     this.set(
       SUIT_STORAGE_KEYS.SUITS,
@@ -108,7 +132,8 @@ class SuitStorageService {
     return this.get<SuitCollection[]>(SUIT_STORAGE_KEYS.COLLECTIONS, initialSuitCollections).find((c) => c.id === id);
   }
 
-  public saveCollection(col: SuitCollection): void {
+  public saveCollection(col: SuitCollection, actingUserId?: string): void {
+    this.enforcePermission('suit.manage_collections', actingUserId);
     const list = this.get<SuitCollection[]>(SUIT_STORAGE_KEYS.COLLECTIONS, initialSuitCollections);
     const idx = list.findIndex((c) => c.id === col.id);
     if (idx >= 0) {
@@ -119,7 +144,8 @@ class SuitStorageService {
     this.set(SUIT_STORAGE_KEYS.COLLECTIONS, list);
   }
 
-  public deleteCollection(id: string): void {
+  public deleteCollection(id: string, actingUserId?: string): void {
+    this.enforcePermission('suit.manage_collections', actingUserId);
     const list = this.get<SuitCollection[]>(SUIT_STORAGE_KEYS.COLLECTIONS, initialSuitCollections);
     this.set(
       SUIT_STORAGE_KEYS.COLLECTIONS,
@@ -187,7 +213,8 @@ class SuitStorageService {
     return this.get<SuitFitting[]>(SUIT_STORAGE_KEYS.FITTINGS, initialSuitFittings).find((f) => f.id === id);
   }
 
-  public saveFitting(fitting: SuitFitting): void {
+  public saveFitting(fitting: SuitFitting, actingUserId?: string): void {
+    this.enforcePermission('suit.manage_fittings', actingUserId);
     const list = this.get<SuitFitting[]>(SUIT_STORAGE_KEYS.FITTINGS, initialSuitFittings);
     const idx = list.findIndex((f) => f.id === fitting.id);
     if (idx >= 0) {
@@ -198,7 +225,8 @@ class SuitStorageService {
     this.set(SUIT_STORAGE_KEYS.FITTINGS, list);
   }
 
-  public deleteFitting(id: string): void {
+  public deleteFitting(id: string, actingUserId?: string): void {
+    this.enforcePermission('suit.manage_fittings', actingUserId);
     const list = this.get<SuitFitting[]>(SUIT_STORAGE_KEYS.FITTINGS, initialSuitFittings);
     this.set(
       SUIT_STORAGE_KEYS.FITTINGS,
@@ -222,7 +250,8 @@ class SuitStorageService {
     return this.get<SuitAlteration[]>(SUIT_STORAGE_KEYS.ALTERATIONS, initialSuitAlterations).find((a) => a.id === id);
   }
 
-  public saveAlteration(alt: SuitAlteration): void {
+  public saveAlteration(alt: SuitAlteration, actingUserId?: string): void {
+    this.enforcePermission('suit.manage_alterations', actingUserId);
     const list = this.get<SuitAlteration[]>(SUIT_STORAGE_KEYS.ALTERATIONS, initialSuitAlterations);
     const idx = list.findIndex((a) => a.id === alt.id);
     if (idx >= 0) {
@@ -233,7 +262,8 @@ class SuitStorageService {
     this.set(SUIT_STORAGE_KEYS.ALTERATIONS, list);
   }
 
-  public deleteAlteration(id: string): void {
+  public deleteAlteration(id: string, actingUserId?: string): void {
+    this.enforcePermission('suit.manage_alterations', actingUserId);
     const list = this.get<SuitAlteration[]>(SUIT_STORAGE_KEYS.ALTERATIONS, initialSuitAlterations);
     this.set(
       SUIT_STORAGE_KEYS.ALTERATIONS,
@@ -253,7 +283,8 @@ class SuitStorageService {
     return list;
   }
 
-  public saveReturn(record: SuitReturnRecord): void {
+  public saveReturn(record: SuitReturnRecord, actingUserId?: string): void {
+    this.enforcePermission('suit.manage_returns', actingUserId);
     const list = this.get<SuitReturnRecord[]>(SUIT_STORAGE_KEYS.RETURNS, initialSuitReturns);
     const idx = list.findIndex((r) => r.id === record.id);
     if (idx >= 0) {

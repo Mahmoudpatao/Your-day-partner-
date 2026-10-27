@@ -227,3 +227,5 @@ export interface FlowerPricingResult {
   depositAmount: number;
   remainingAmount: number;
 }
+
+export * from './v2';

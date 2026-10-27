@@ -58,10 +58,18 @@ export const MakeupAddonModal: React.FC<MakeupAddonModalProps> = ({
         return;
       }
 
+      const resolvedBusinessId = currentBusiness?.id || addon?.businessId || '';
+      const resolvedProviderId = addon?.providerId || currentBusiness?.providerId || '';
+
+      if (!resolvedBusinessId || !resolvedProviderId) {
+        setError('تعذر تحديد سياق النشاط أو المزود.');
+        return;
+      }
+
       const addonData: MakeupAddon = {
         id: addon ? addon.id : `adn_${Date.now()}`,
-        providerId: addon?.providerId || currentBusiness?.providerId || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_makeup_1',
+        providerId: resolvedProviderId,
+        businessId: resolvedBusinessId,
         name: name.trim(),
         description: description.trim() || undefined,
         price: Math.max(0, parseFloat(price) || 0),

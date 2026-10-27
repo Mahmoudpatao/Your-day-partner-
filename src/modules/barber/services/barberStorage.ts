@@ -290,6 +290,18 @@ class BarberStorageService {
     this.set(BARBER_STORAGE_KEYS.SUPPLIES, list.filter((s) => s.id !== id));
   }
 
+  public getSupplyById(id: string, businessId?: string): BarberSupplyItem | undefined {
+    return this.getSupplyItemById(id, businessId);
+  }
+
+  public saveSupply(item: BarberSupplyItem, actingUserId?: string): void {
+    this.saveSupplyItem(item, actingUserId);
+  }
+
+  public deleteSupply(id: string, actingUserId?: string): void {
+    this.deleteSupplyItem(id, actingUserId);
+  }
+
   // --- Travel Zones Management ---
   public getTravelZones(businessId?: string): BarberTravelZone[] {
     const targetBizId = businessId || (typeof storage !== 'undefined' ? storage.getCurrentBusinessId() : 'biz_barber_1');

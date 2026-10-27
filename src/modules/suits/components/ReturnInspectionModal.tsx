@@ -73,6 +73,11 @@ export const ReturnInspectionModal: React.FC<ReturnInspectionModalProps> = ({
       return;
     }
 
+    if (!currentBusiness?.id) {
+      setErrorMsg('سياق المنشأة غير محدد، يرجى اختيار المنشأة أولاً.');
+      return;
+    }
+
     let returnStatus: SuitReturnStatus = 'returned';
     if (condition === 'damaged' || condition === 'torn' || repairStatus === 'in_repair') {
       returnStatus = 'damaged';
@@ -84,7 +89,7 @@ export const ReturnInspectionModal: React.FC<ReturnInspectionModalProps> = ({
 
     const returnRecord: SuitReturnRecord = {
       id: 'ret_suit_' + Date.now(),
-      businessId: currentBusiness?.id || 'biz_suits_1',
+      businessId: currentBusiness.id,
       branchId: booking.branchId,
       bookingId: booking.id,
       suitId: suitDetails.suitId,

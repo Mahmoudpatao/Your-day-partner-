@@ -371,6 +371,19 @@ export const initialBarberSupplies: BarberSupplyItem[] = [
     unit: 'ماسك فردي',
     status: 'in_stock',
   },
+  {
+    id: 'sup_feather_blades',
+    providerId: 'prov_egypt_1',
+    businessId: 'biz_barber_1',
+    branchId: 'br_barber_tagamoa',
+    name: 'شفرات حلاقة يابانية أحادية الاستخدام Feather Hi-Stainless',
+    brand: 'Feather Japan',
+    category: 'clippers_blades',
+    quantity: 60,
+    minThreshold: 15,
+    unit: 'شفرة',
+    status: 'in_stock',
+  },
 ];
 
 export const initialBarberTravelZones: BarberTravelZone[] = [

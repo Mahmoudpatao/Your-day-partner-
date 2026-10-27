@@ -179,3 +179,6 @@ export interface MakeupPricingResult {
   depositAmount: number;
   remainingAmount: number;
 }
+
+// Re-export Makeup V2 Specialized Types
+export * from './v2';

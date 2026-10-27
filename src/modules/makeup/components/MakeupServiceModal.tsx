@@ -92,10 +92,18 @@ export const MakeupServiceModal: React.FC<MakeupServiceModalProps> = ({
         .map((s) => s.trim())
         .filter(Boolean);
 
+      const resolvedBusinessId = currentBusiness?.id || service?.businessId || '';
+      const resolvedProviderId = service?.providerId || currentBusiness?.providerId || '';
+
+      if (!resolvedBusinessId || !resolvedProviderId) {
+        setError('تعذر تحديد سياق النشاط أو المزود.');
+        return;
+      }
+
       const serviceData: MakeupService = {
         id: service ? service.id : `srv_mu_${Date.now()}`,
-        providerId: service?.providerId || currentBusiness?.providerId || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_makeup_1',
+        providerId: resolvedProviderId,
+        businessId: resolvedBusinessId,
         branchId: branchId || undefined,
         name: name.trim(),
         description: description.trim(),

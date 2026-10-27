@@ -1,0 +1,1787 @@
+YOUR DAY PARTNER ERP
+
+YOUR DAY COMMAND CENTER
+
+MASTER SUPER ADMIN / PLATFORM CONTROL PLANE IMPLEMENTATION SPECIFICATION
+
+You are now implementing the Your Day Command Center for the existing Your Day Partner ERP repository.
+
+Repository:
+
+"~/Your-Day-Partner"
+
+This is the next official development phase after the successful:
+
+"CROSS_MODULE_ERP_INTEGRATION_LOCKED"
+
+and:
+
+"READY_FOR_SUPER_ADMIN_CONTROL_CENTER"
+
+The existing ERP has already passed its independent cross-module integration audit.
+
+Your mission is to create a central Platform Super Admin / Command Center that gives the platform owner comprehensive control over the entire Your Day ecosystem.
+
+---
+
+1. ABSOLUTE MISSION
+
+Build:
+
+"Your Day Command Center"
+
+This is the Platform Control Plane.
+
+It is NOT another provider module.
+
+It is NOT a replacement for Provider ERP.
+
+It is NOT a new vertical business module.
+
+It sits above the existing ERP and provides platform-level administration.
+
+Conceptually:
+
+                         YOUR DAY PLATFORM
+                                │
+                    ┌───────────▼───────────┐
+                    │  YOUR DAY COMMAND     │
+                    │       CENTER          │
+                    │   PLATFORM CONTROL    │
+                    └───────────┬───────────┘
+                                │
+                         YOUR DAY CORE
+                                │
+              ┌─────────────────┼─────────────────┐
+              │                 │                 │
+          Identity          Businesses        Subscription
+              │                 │                 │
+              └─────────────────┼─────────────────┘
+                                │
+                    YOUR DAY PARTNER ERP
+                                │
+        ┌──────────┬────────────┼───────────┬──────────┐
+        │          │            │           │          │
+      Halls     Dresses       Suits       Cars       DJ
+        │          │            │           │          │
+      Makeup    Flowers      Barbers    Accessories
+
+---
+
+2. CRITICAL PRESERVATION RULE
+
+The existing ERP is already locked.
+
+Do NOT:
+
+- redesign locked modules
+- create V3 modules
+- replace existing Core entities
+- create shadow entities
+- create duplicate Booking entities
+- create duplicate Customer entities
+- create duplicate Business entities
+- create duplicate Employee entities
+- create duplicate Invoice entities
+- create duplicate Payment entities
+- replace the existing RBAC system unnecessarily
+- replace the existing subscription architecture
+- introduce Firebase/backend
+- introduce external APIs
+- introduce cloud infrastructure
+- introduce authentication providers
+- migrate the project to another framework
+
+unless the existing repository already requires such functionality.
+
+The current project intentionally uses local/mock data.
+
+Keep that architecture.
+
+The Command Center must consume and control the existing contracts rather than creating competing contracts.
+
+---
+
+3. FIRST ACTION — REPOSITORY INSPECTION
+
+Before writing implementation code:
+
+Inspect the actual repository.
+
+Inspect at minimum:
+
+- "package.json"
+- "src/"
+- routing
+- Core types
+- Core services
+- authentication
+- RBAC
+- permissions
+- subscription layer
+- Business
+- Provider
+- Branch
+- Employee
+- User
+- Customer
+- Wedding
+- Booking
+- Invoice
+- Payment
+- Notification
+- Inventory
+- PurchaseOrder
+- Catalog
+- existing dashboards
+- shared UI
+- layouts
+- navigation
+- local storage
+- demo data
+- audit scripts
+- tests
+- TypeScript configuration
+- Vite configuration
+
+Do not rely on previous reports.
+
+The source code is the authority.
+
+---
+
+4. CONTROL PLANE VS DATA PLANE
+
+Maintain a strict conceptual separation.
+
+CONTROL PLANE
+
+Command Center controls:
+
+- users
+- platform roles
+- businesses
+- providers
+- subscriptions
+- module availability
+- feature flags
+- global settings
+- platform security
+- platform audit
+- system health
+- platform analytics
+
+DATA PLANE
+
+Existing ERP continues to own:
+
+- bookings
+- invoices
+- payments
+- inventory
+- operational workflows
+- module-specific operations
+
+The Command Center may administer these records where appropriate, but must not create a second source of truth.
+
+---
+
+5. PLATFORM ADMIN ROLES
+
+Create or extend the platform-level role model only if the existing architecture supports it safely.
+
+Recommended roles:
+
+"platform_super_admin"
+
+Full platform control.
+
+"platform_admin"
+
+Administrative control excluding the most sensitive security/destructive operations.
+
+"platform_operations"
+
+Provider/business/module operational management.
+
+"platform_finance"
+
+Financial oversight and permitted financial operations.
+
+"platform_support"
+
+Customer/provider support operations.
+
+"platform_security_auditor"
+
+Security and audit visibility without mutation privileges.
+
+"platform_read_only_auditor"
+
+Read-only platform visibility.
+
+Do not automatically give every admin role every permission.
+
+Use least privilege.
+
+---
+
+6. PLATFORM PERMISSION MODEL
+
+Create a centralized platform permission namespace.
+
+Use consistent names.
+
+Recommended domains:
+
+platform.dashboard.view
+
+platform.users.view
+platform.users.create
+platform.users.edit
+platform.users.suspend
+platform.users.restore
+platform.users.force_logout
+
+platform.providers.view
+platform.providers.create
+platform.providers.edit
+platform.providers.suspend
+platform.providers.restore
+
+platform.businesses.view
+platform.businesses.create
+platform.businesses.edit
+platform.businesses.suspend
+platform.businesses.restore
+
+platform.branches.view
+platform.branches.create
+platform.branches.edit
+platform.branches.suspend
+
+platform.employees.view
+platform.employees.manage
+
+platform.roles.view
+platform.roles.manage
+
+platform.permissions.view
+platform.permissions.manage
+
+platform.subscriptions.view
+platform.subscriptions.manage
+platform.subscriptions.override
+
+platform.modules.view
+platform.modules.manage
+
+platform.feature_flags.view
+platform.feature_flags.manage
+
+platform.bookings.view
+platform.bookings.manage
+
+platform.customers.view
+platform.customers.manage
+
+platform.invoices.view
+platform.invoices.manage
+
+platform.payments.view
+platform.payments.manage
+
+platform.inventory.view
+platform.inventory.manage
+
+platform.reports.view
+platform.reports.export
+
+platform.notifications.view
+platform.notifications.send
+
+platform.audit.view
+platform.audit.export
+
+platform.security.view
+platform.security.manage
+
+platform.settings.view
+platform.settings.manage
+
+platform.system_health.view
+platform.system_health.manage
+
+platform.support.view
+platform.support.manage
+
+platform.impersonation.request
+platform.impersonation.execute
+
+platform.data.export
+platform.data.import
+
+platform.maintenance.manage
+
+platform.emergency.manage
+
+Use the actual existing permission architecture where possible.
+
+Do not create duplicate permission systems.
+
+---
+
+7. GLOBAL DASHBOARD
+
+Create the main Command Center dashboard.
+
+Route concept:
+
+"/command-center"
+
+or the existing routing convention.
+
+Dashboard should provide platform-level KPIs.
+
+Recommended sections:
+
+Platform Overview
+
+- total providers
+- active businesses
+- active branches
+- total users
+- active customers
+- active weddings
+- active bookings
+- active subscriptions
+
+Financial Overview
+
+- gross booking value
+- invoiced value
+- collected payments
+- outstanding balances
+- refunds
+- subscription revenue where applicable
+
+Do not invent financial numbers.
+
+Derive them from canonical records.
+
+Subscription Overview
+
+- active
+- trial
+- expiring
+- expired
+- suspended
+- plan distribution
+
+Module Overview
+
+For every module:
+
+- businesses using it
+- enabled
+- disabled
+- marketplace-connected where applicable
+
+System Health
+
+- build state
+- storage health
+- audit health
+- recent errors
+- integrity warnings
+
+Recent Activity
+
+Show recent platform audit events.
+
+---
+
+8. GLOBAL SEARCH
+
+Create a powerful platform-wide search.
+
+Search canonical entities:
+
+- Users
+- Providers
+- Businesses
+- Branches
+- Employees
+- Customers
+- Weddings
+- Bookings
+- Invoices
+- Payments
+- Subscriptions
+
+Search results must clearly show:
+
+- entity type
+- name/identifier
+- business
+- branch
+- status
+
+Never leak records across tenant boundaries.
+
+---
+
+9. USERS & IDENTITY CENTER
+
+Create:
+
+Users
+
+Features:
+
+- search
+- filter
+- view
+- edit
+- suspend
+- restore
+- force logout
+- role visibility
+- business scope
+- branch scope
+- last activity
+- status
+
+Sensitive operations require confirmation.
+
+---
+
+10. BUSINESS / PROVIDER CENTER
+
+Create a unified management area for:
+
+- Providers
+- Businesses
+- Branches
+
+Provider view:
+
+- provider identity
+- businesses
+- status
+- subscription
+- modules
+- branches
+- employees
+
+Business view:
+
+- business identity
+- activity
+- branches
+- employees
+- subscription
+- module access
+- bookings
+- financial summary
+- marketplace status
+
+Actions:
+
+- suspend
+- restore
+- activate
+- deactivate
+- edit administrative metadata
+
+Every administrative mutation must be audited.
+
+---
+
+11. BRANCH CONTROL
+
+Platform administrators should be able to inspect:
+
+- branches
+- business ownership
+- employees
+- bookings
+- activity
+- status
+
+Branch operations must respect business ownership.
+
+Never allow moving a branch between businesses without explicit validated logic.
+
+---
+
+12. EMPLOYEE CENTER
+
+Provide platform-level visibility into:
+
+- employees
+- businesses
+- branches
+- roles
+- status
+
+Do not replace the canonical Employee entity.
+
+Specialized profiles such as drivers, barbers, makeup artists, etc. must continue referencing the appropriate canonical workforce structure.
+
+---
+
+13. SUBSCRIPTION CONTROL CENTER
+
+Create platform-level subscription administration.
+
+Display:
+
+- plan
+- business
+- start date
+- trial status
+- expiration
+- status
+- quotas
+- module access
+
+Administrative actions may include:
+
+- extend trial
+- change plan
+- suspend
+- reactivate
+- apply administrative override
+
+Financially sensitive changes require confirmation and audit.
+
+Do not bypass the existing subscription engine.
+
+---
+
+14. MODULE CONTROL CENTER
+
+Create a central module registry UI.
+
+Modules:
+
+halls
+dresses
+suits
+cars
+dj
+makeup
+flowers
+barbers
+accessories
+
+For each module show:
+
+- module ID
+- name
+- version/status
+- enabled
+- businesses using it
+- permission namespace
+- subscription compatibility
+- marketplace state where applicable
+
+Allow platform administrators to control module availability only through safe existing contracts.
+
+Do not modify module internals.
+
+---
+
+15. FEATURE FLAGS
+
+Create a safe feature flag layer if one does not already exist.
+
+Feature flags should support scopes such as:
+
+global
+provider
+business
+branch
+module
+user
+
+Each flag should have:
+
+- key
+- name
+- description
+- enabled state
+- scope
+- target
+- createdAt
+- updatedAt
+- createdBy
+- updatedBy
+
+Example:
+
+accessories.aiInsights
+cars.dispatchV2
+platform.newDashboard
+
+Do not activate experimental features globally by default.
+
+Every feature flag mutation must be audited.
+
+---
+
+16. ROLE & PERMISSION STUDIO
+
+Create a permission management interface.
+
+Admin can inspect:
+
+- role
+- permission
+- scope
+- assigned users
+- assigned businesses
+
+Provide:
+
+- permission search
+- role comparison
+- permission matrix
+
+High-risk permission changes require confirmation.
+
+Do not allow accidental removal of the last platform super admin.
+
+Implement a safety rule:
+
+«The platform must never be left without at least one valid platform super administrator.»
+
+---
+
+17. AUDIT LOG CENTER
+
+This is one of the most important systems.
+
+Every sensitive platform action must create an audit record.
+
+Audit record should contain, where supported:
+
+id
+timestamp
+actorId
+actorRole
+action
+targetType
+targetId
+businessId
+branchId
+before
+after
+reason
+correlationId
+outcome
+severity
+
+Examples:
+
+BUSINESS_SUSPENDED
+USER_ROLE_CHANGED
+SUBSCRIPTION_EXTENDED
+MODULE_DISABLED
+FEATURE_FLAG_CHANGED
+PAYMENT_ADMIN_OVERRIDE
+IMPERSONATION_STARTED
+IMPERSONATION_ENDED
+DATA_EXPORT
+ADMIN_LOGIN
+FORCE_LOGOUT
+
+Audit logs should be append-oriented.
+
+Do not provide ordinary UI actions for silently editing historical audit entries.
+
+---
+
+18. SECURITY CENTER
+
+Create a security dashboard containing:
+
+- active sessions
+- recent administrator activity
+- failed login events if available
+- privileged actions
+- suspicious activity indicators
+- high-risk actions
+- recent role changes
+- recent permission changes
+- recent impersonation events
+- emergency access events
+
+Provide administrative controls for:
+
+- force logout
+- revoke session
+- suspend account
+- review privileged activity
+
+Do not invent authentication capabilities unavailable in the current local architecture.
+
+---
+
+19. SESSION / DEVICE MANAGEMENT
+
+If session infrastructure exists, expose:
+
+- active sessions
+- session owner
+- device/browser information where available
+- last activity
+- created time
+
+Allow:
+
+"Force Logout"
+
+for authorized administrators.
+
+If full device/session tracking does not exist, implement only a safe local/mock representation consistent with the current architecture.
+
+Do not introduce an external auth provider.
+
+---
+
+20. IMPERSONATION / SUPPORT MODE
+
+Implement controlled support impersonation only if the current authentication architecture can support it safely.
+
+Rules:
+
+1. Never silently impersonate.
+2. Require explicit action.
+3. Require reason.
+4. Show persistent "Support / Impersonation Mode" indicator.
+5. Log start.
+6. Log every privileged mutation made during impersonation.
+7. Log end.
+8. Never allow impersonated user to elevate into platform-level privileges.
+9. Never hide the real administrator identity.
+
+If the current architecture cannot safely implement this, create the UI contract and mark the execution capability as deferred rather than creating an insecure fake.
+
+---
+
+21. FINANCIAL CONTROL CENTER
+
+Provide platform-level visibility over:
+
+- invoices
+- payments
+- refunds
+- outstanding balances
+- financial totals
+
+Use the existing canonical:
+
+"Booking → Invoice → Payment"
+
+contract.
+
+Do not create:
+
+"PlatformInvoice"
+
+or:
+
+"PlatformPayment"
+
+shadow entities.
+
+Any financial administrative override must:
+
+- require permission
+- require confirmation
+- require reason
+- create audit record
+- preserve financial integrity
+
+---
+
+22. BOOKING CONTROL CENTER
+
+Provide platform-wide booking visibility.
+
+Filters:
+
+- business
+- branch
+- module
+- status
+- date
+- customer
+- wedding
+
+Actions must respect the existing booking lifecycle.
+
+Do not invent a new booking lifecycle.
+
+---
+
+23. CUSTOMER CONTROL CENTER
+
+Platform administrators can inspect:
+
+- customers
+- wedding relationships
+- bookings
+- businesses involved
+- invoices
+- payments
+- status
+
+Do not create a second customer database.
+
+---
+
+24. INVENTORY / PURCHASING CONTROL
+
+Provide platform visibility into:
+
+- inventory
+- inventory movements
+- purchase orders
+- suppliers where already supported
+- stock issues
+- stock warnings
+
+Do not replace module-specific inventory logic.
+
+Use existing canonical inventory and purchase contracts.
+
+---
+
+25. NOTIFICATION CENTER
+
+Create a platform notification center.
+
+Support:
+
+- notification history
+- recipient
+- business
+- branch
+- type
+- status
+- date
+
+If sending broadcast notifications is supported by current architecture, allow:
+
+- all providers
+- selected businesses
+- selected branches
+- selected user groups
+
+Every broadcast must be auditable.
+
+---
+
+26. ANNOUNCEMENTS
+
+Create a platform announcement capability.
+
+Possible scopes:
+
+platform
+providers
+businesses
+selected_businesses
+selected_roles
+
+Support:
+
+- title
+- message
+- severity/type
+- active period
+- target scope
+- created by
+
+Do not introduce external messaging services.
+
+---
+
+27. REPORTING CENTER
+
+Create platform reports derived from canonical records.
+
+Recommended reports:
+
+Providers
+
+- provider count
+- active businesses
+- growth
+
+Subscriptions
+
+- plan distribution
+- active/trial/expired
+- upcoming expiration
+
+Bookings
+
+- total
+- by module
+- by business
+- by branch
+- by period
+
+Finance
+
+- invoiced
+- collected
+- outstanding
+- refunds
+
+Operations
+
+- inventory
+- purchase orders
+- resource utilization where supported
+
+Never create a second source of truth for financial reporting.
+
+---
+
+28. DATA MANAGEMENT CENTER
+
+Provide safe administrative data tools.
+
+Potential capabilities:
+
+- export
+- import where already supported
+- integrity scan
+- duplicate detection
+- orphan detection
+
+Exports must be permission-protected and audited.
+
+Do not provide unrestricted destructive database operations.
+
+---
+
+29. SYSTEM HEALTH CENTER
+
+Create a system diagnostics page.
+
+Check:
+
+- TypeScript/build health
+- storage health
+- Core contract health
+- subscription health
+- RBAC health
+- module registry health
+- data integrity
+- audit subsystem health
+
+Show:
+
+- healthy
+- warning
+- critical
+
+Do not pretend external services are healthy if they do not exist.
+
+---
+
+30. DATA INTEGRITY SCANNER
+
+Create deterministic checks for:
+
+- orphan bookings
+- orphan invoices
+- orphan payments
+- invalid business references
+- invalid branch references
+- invalid employee references
+- invalid subscription references
+- duplicate IDs
+- impossible financial totals
+- negative balances
+- invalid dates
+- invalid module identifiers
+
+The scanner must be read-only.
+
+It must not automatically repair data unless a separately authorized repair action exists.
+
+---
+
+31. MAINTENANCE MODE
+
+Create a platform maintenance control.
+
+Possible states:
+
+NORMAL
+LIMITED
+READ_ONLY
+MAINTENANCE
+
+If the application is currently frontend/local only, implement the state safely in the existing local configuration architecture.
+
+Do not pretend this blocks real external users before a backend exists.
+
+Clearly distinguish:
+
+"UI maintenance state"
+
+from:
+
+"production infrastructure maintenance"
+
+---
+
+32. EMERGENCY / BREAK-GLASS ACCESS
+
+Create the architecture for emergency operations.
+
+High-risk emergency actions must require:
+
+- explicit confirmation
+- reason
+- administrator identity
+- timestamp
+- audit event
+- clear warning
+
+If temporary elevation is implemented, it must have:
+
+- start
+- expiration
+- scope
+- reason
+
+Never create an invisible permanent backdoor.
+
+---
+
+33. GLOBAL ADMIN NAVIGATION
+
+Create a dedicated Command Center navigation.
+
+Suggested structure:
+
+👑 Command Center
+
+Overview
+
+Identity
+  Users
+  Employees
+  Roles & Permissions
+  Sessions
+
+Organizations
+  Providers
+  Businesses
+  Branches
+
+Operations
+  Bookings
+  Customers
+  Inventory
+  Purchasing
+
+Platform
+  Subscriptions
+  Modules
+  Feature Flags
+  Announcements
+
+Finance
+  Invoices
+  Payments
+  Financial Reports
+
+Analytics
+  Platform Reports
+
+Security
+  Security Center
+  Audit Logs
+
+System
+  System Health
+  Data Integrity
+  Settings
+  Maintenance
+  Emergency Controls
+
+Use the existing application shell and design system where possible.
+
+---
+
+34. UI / UX REQUIREMENTS
+
+Preserve the locked Your Day Partner visual language:
+
+Primary
+
+"#582F8E"
+
+Secondary
+
+"#7C43C7"
+
+Light Purple
+
+"#F3EAFA"
+
+Background
+
+"#F8FAFC"
+
+Cards
+
+"#FFFFFF"
+
+Text
+
+"#1E293B"
+
+Muted
+
+"#64748B"
+
+Border
+
+"#E2E8F0"
+
+Use:
+
+- RTL
+- Arabic-first UI
+- desktop/laptop/tablet support
+- clean SaaS layout
+- 16px cards
+- 10–12px buttons
+- right sidebar
+
+Do NOT introduce:
+
+- dark luxury theme
+- gold/yellow branding
+- purple/gold aesthetic
+- excessive gradients
+- excessive glassmorphism
+- heavy shadows
+
+The Command Center should feel more authoritative and operational, but still belong to the Your Day Partner design system.
+
+---
+
+35. RESPONSIVE BEHAVIOR
+
+The Command Center must remain usable on:
+
+- desktop
+- laptop
+- tablet
+
+Prioritize desktop because this is an administrative control plane.
+
+Do not create a mobile-first layout that sacrifices desktop information density.
+
+---
+
+36. LOCAL DATA ARCHITECTURE
+
+Backend is NOT being introduced now.
+
+Use the existing local/mock architecture.
+
+If new Command Center state is necessary, create clearly scoped services such as:
+
+platformAdminService
+platformAuditService
+platformFeatureFlagService
+platformSettingsService
+platformSecurityService
+platformHealthService
+
+Only create services that are genuinely required.
+
+Do not duplicate Core data.
+
+---
+
+37. ROUTE PROTECTION
+
+Every Command Center route must require platform-level authorization.
+
+Provider roles such as:
+
+- owner
+- manager
+- branch_manager
+- accountant
+- employee
+- staff
+
+must NOT automatically gain Command Center access.
+
+A provider owner is not equivalent to a platform administrator.
+
+This distinction is mandatory.
+
+---
+
+38. HIGH-RISK ACTION PROTECTION
+
+Require explicit confirmation for:
+
+- deleting data
+- suspending businesses
+- disabling modules
+- changing platform roles
+- changing sensitive permissions
+- financial overrides
+- data export
+- impersonation
+- emergency actions
+- maintenance mode
+
+Where the existing architecture supports it, require re-authentication/step-up authentication.
+
+---
+
+39. SEGREGATION OF DUTIES
+
+Do not allow a normal operational admin to automatically perform every sensitive action.
+
+Separate:
+
+- operations
+- finance
+- security
+- support
+- auditing
+
+where practical.
+
+A read-only auditor must never mutate production state.
+
+---
+
+40. PLATFORM SETTINGS
+
+Create a centralized settings area for settings that genuinely belong at platform level.
+
+Potential categories:
+
+General
+
+- platform name
+- default language
+- default currency
+- timezone
+
+Business
+
+- supported activities
+- module availability
+
+Finance
+
+- currency
+- VAT configuration
+- payment methods
+
+Security
+
+- privileged operation policies
+- session settings where supported
+
+Notifications
+
+- default notification settings
+
+Do not duplicate settings already owned by Core.
+
+---
+
+41. EGYPTIAN BUSINESS CONFIGURATION
+
+Respect the existing project configuration:
+
+- currency: EGP
+- VAT: 14%
+- Egyptian business context
+- existing payment methods
+
+Do not hard-code financial values in multiple locations.
+
+Use the existing centralized configuration.
+
+---
+
+42. NO AI ADMIN AUTONOMY YET
+
+Do NOT implement an autonomous AI administrator in this phase.
+
+If an AI Admin Assistant placeholder is desired, it must be:
+
+- read-only
+- advisory
+- incapable of executing privileged actions
+
+AI-controlled mutations are deferred to a future phase.
+
+---
+
+43. TESTING REQUIREMENTS
+
+Create:
+
+"scripts/audit_super_admin_control_center.ts"
+
+The audit must verify at minimum:
+
+Identity
+
+- platform super admin access
+- provider owner denied
+- employee denied
+- read-only auditor denied mutations
+
+RBAC
+
+- every platform role
+- permission enforcement
+- last-super-admin protection
+
+Tenant isolation
+
+- Business A cannot expose Business B data incorrectly
+- Branch A cannot expose Branch B data incorrectly
+
+Subscriptions
+
+- subscription visibility
+- safe administrative changes
+
+Feature flags
+
+- global
+- business
+- branch
+- module scope
+
+Audit
+
+- sensitive actions create audit events
+- actor recorded
+- target recorded
+- reason recorded where required
+- before/after recorded where applicable
+
+Security
+
+- force logout
+- role changes
+- impersonation protections
+- emergency access
+
+Financial integrity
+
+- no duplicate invoices
+- no duplicate payments
+- no financial shadow entities
+
+Data integrity
+
+- orphan detection
+- duplicate detection
+- invalid references
+
+System health
+
+- deterministic diagnostics
+
+---
+
+44. ADVERSARIAL ATTACKS
+
+The audit must include attempts to:
+
+1. Access Command Center as provider owner.
+2. Access Command Center as branch manager.
+3. Access Command Center as accountant.
+4. Access Command Center as staff.
+5. Change platform role without permission.
+6. Remove the last super admin.
+7. Modify another business.
+8. Modify another branch.
+9. Disable a module without permission.
+10. Change feature flag without permission.
+11. Export data without permission.
+12. Perform financial override without permission.
+13. Impersonate without authorization.
+14. Impersonate and elevate privileges.
+15. Modify audit history.
+16. Create duplicate audit records through replay.
+17. Create duplicate financial records.
+18. Inject invalid businessId.
+19. Inject invalid branchId.
+20. Use malformed entity IDs.
+21. Use NaN/Infinity values where numerical operations exist.
+22. Perform partial mutations and verify rollback/atomicity.
+
+Every attack must result in:
+
+"REJECTED SAFELY"
+
+where authorization is insufficient.
+
+---
+
+45. TYPESCRIPT
+
+Run:
+
+"tsc -b"
+
+or the repository's canonical typecheck command.
+
+Target:
+
+"0 errors"
+
+---
+
+46. PRODUCTION BUILD
+
+Run:
+
+"npm run build"
+
+or the repository's canonical build command.
+
+Target:
+
+"SUCCESS"
+
+Do not leave the repository in a build-broken state.
+
+---
+
+47. EXISTING AUDITS MUST REMAIN GREEN
+
+After implementation, rerun the existing important audits.
+
+At minimum preserve:
+
+- Core audit
+- Subscription audit
+- Accessories V2 audit
+- Barbers V2 audit
+- Flowers V2 audit
+- Makeup V2 audit
+- DJ V2 audit
+- Cars V2 audit
+- Dresses V2 audit
+- Suits audit
+- Cross-module integration audit
+
+The new Command Center must not regress them.
+
+---
+
+48. NO UNNECESSARY ARCHITECTURAL CHANGES
+
+If the existing architecture already provides a correct mechanism:
+
+USE IT.
+
+Do not create:
+
+- duplicate repositories
+- duplicate services
+- duplicate contexts
+- duplicate entity types
+- duplicate RBAC
+- duplicate subscription state
+- duplicate financial state
+
+The best implementation is the smallest safe extension of the current architecture.
+
+---
+
+49. IMPLEMENTATION ORDER
+
+Follow this exact order:
+
+Phase 1
+
+Repository inspection.
+
+Phase 2
+
+Map existing Core/RBAC/subscription contracts.
+
+Phase 3
+
+Design the Command Center domain boundaries.
+
+Phase 4
+
+Implement platform roles and permissions.
+
+Phase 5
+
+Implement Command Center shell/navigation.
+
+Phase 6
+
+Implement Overview dashboard.
+
+Phase 7
+
+Implement Identity/Users.
+
+Phase 8
+
+Implement Providers/Businesses/Branches.
+
+Phase 9
+
+Implement Roles/Permissions.
+
+Phase 10
+
+Implement Subscriptions.
+
+Phase 11
+
+Implement Module Registry.
+
+Phase 12
+
+Implement Feature Flags.
+
+Phase 13
+
+Implement Audit Center.
+
+Phase 14
+
+Implement Security Center.
+
+Phase 15
+
+Implement Finance/Bookings/Customers/Inventory administration views.
+
+Phase 16
+
+Implement Reports.
+
+Phase 17
+
+Implement System Health/Data Integrity.
+
+Phase 18
+
+Implement Settings/Maintenance/Emergency controls.
+
+Phase 19
+
+Run complete regression suite.
+
+Phase 20
+
+Run adversarial Super Admin audit.
+
+---
+
+50. DEFINITION OF DONE
+
+The Command Center is NOT considered complete merely because the UI renders.
+
+It is complete only when:
+
+- routes work
+- authorization works
+- permissions work
+- tenant isolation works
+- audit logging works
+- high-risk actions are protected
+- Core entities remain canonical
+- financial records remain canonical
+- subscriptions remain canonical
+- existing modules remain unchanged unless a real integration requirement exists
+- local/mock architecture remains functional
+- TypeScript passes
+- production build passes
+- existing audits pass
+- new Super Admin audit passes
+
+---
+
+51. FINAL REPORT
+
+After implementation, produce:
+
+YOUR DAY COMMAND CENTER IMPLEMENTATION REPORT
+
+Include:
+
+IMPLEMENTATION_STATUS
+
+One of:
+
+"COMPLETE"
+
+"COMPLETE_WITH_OBSERVATIONS"
+
+"BLOCKED"
+
+REPOSITORY INSPECTION
+
+List the important existing contracts inspected.
+
+ARCHITECTURE
+
+Explain how Command Center integrates without creating shadow Core entities.
+
+PLATFORM ROLES
+
+List implemented roles.
+
+PLATFORM PERMISSIONS
+
+List implemented permission groups.
+
+ROUTES
+
+List every Command Center route.
+
+SCREENS
+
+List every implemented screen.
+
+SERVICES
+
+List every new/modified service.
+
+DATA MODELS
+
+List every new/modified model.
+
+Clearly identify whether each model is:
+
+- new platform control-plane entity
+- existing Core entity
+- existing module entity
+
+SECURITY
+
+Report:
+
+- RBAC
+- tenant isolation
+- high-risk protection
+- impersonation
+- emergency controls
+
+AUDIT SYSTEM
+
+Explain audit events and fields.
+
+FEATURE FLAGS
+
+Explain scopes and behavior.
+
+TEST RESULTS
+
+Provide:
+
+- Super Admin assertions
+- adversarial assertions
+- existing module audits
+- cross-module audit
+
+TYPESCRIPT
+
+Report result.
+
+PRODUCTION BUILD
+
+Report result.
+
+FILES MODIFIED
+
+Exact list.
+
+FILES CREATED
+
+Exact list.
+
+REGRESSIONS
+
+Report:
+
+"NONE"
+
+or list every confirmed regression.
+
+DEFECTS
+
+Classify:
+
+- P0
+- P1
+- P2
+- P3
+- Observation
+
+FINAL DECISION
+
+If all requirements pass:
+
+"SUPER_ADMIN_CONTROL_CENTER_READY_FOR_INDEPENDENT_AUDIT"
+
+If critical issues remain:
+
+"SUPER_ADMIN_CONTROL_CENTER_BLOCKED"
+
+---
+
+52. FINAL ABSOLUTE RULE
+
+Do not declare the Command Center "locked" after implementation.
+
+The implementation must first reach:
+
+"SUPER_ADMIN_CONTROL_CENTER_READY_FOR_INDEPENDENT_AUDIT"
+
+Only after a separate adversarial audit will it become locked.
+
+The next phase after successful implementation and independent audit will be:
+
+"CUSTOMER_APP"
+
+not another ERP module.
+
+---
+
+END OF MASTER SPECIFICATION
+
+Execute this specification against the actual repository.
+Inspect first.
+Implement second.
+Test third.
+Build fourth.
+Report everything precisely.

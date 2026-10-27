@@ -70,10 +70,18 @@ export const PortfolioModal: React.FC<PortfolioModalProps> = ({
         .map((t) => t.trim())
         .filter(Boolean);
 
+      const resolvedBusinessId = currentBusiness?.id || item?.businessId || '';
+      const resolvedProviderId = item?.providerId || currentBusiness?.providerId || '';
+
+      if (!resolvedBusinessId || !resolvedProviderId) {
+        setError('تعذر تحديد سياق النشاط أو المزود.');
+        return;
+      }
+
       const portfolioData: MakeupPortfolioItem = {
         id: item ? item.id : `port_${Date.now()}`,
-        providerId: item?.providerId || currentBusiness?.providerId || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_makeup_1',
+        providerId: resolvedProviderId,
+        businessId: resolvedBusinessId,
         artistId: artistId || undefined,
         title: title.trim(),
         category,

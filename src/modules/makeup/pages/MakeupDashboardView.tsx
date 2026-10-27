@@ -28,7 +28,7 @@ interface MakeupDashboardViewProps {
 
 export const MakeupDashboardView: React.FC<MakeupDashboardViewProps> = ({ onNavigate }) => {
   const { currentBusiness, currentBranchId, currency } = useAuth();
-  const businessId = currentBusiness?.id || 'biz_makeup_1';
+  const businessId = currentBusiness?.id || '';
   const branchId = currentBranchId !== 'all' ? currentBranchId : undefined;
 
   const [bookingModalOpen, setBookingModalOpen] = useState(false);

@@ -83,14 +83,24 @@ export const AccessoriesDashboardView: React.FC<AccessoriesDashboardViewProps> =
               حجز إكسسوارات جديد
             </Button>
             {onNavigate && (
-              <Button
-                variant="outline"
-                className="bg-white/10 hover:bg-white/20 text-white border-white/30"
-                onClick={() => onNavigate('accessory_inventory')}
-              >
-                <Package className="w-4 h-4 ml-1.5" />
-                سجل المخزون والقطع
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  className="bg-white/10 hover:bg-white/20 text-white border-white/30"
+                  onClick={() => onNavigate('accessory_ai_insights')}
+                >
+                  <Sparkles className="w-4 h-4 ml-1.5" />
+                  التحليل الذكي V2
+                </Button>
+                <Button
+                  variant="outline"
+                  className="bg-white/10 hover:bg-white/20 text-white border-white/30"
+                  onClick={() => onNavigate('accessory_purchasing')}
+                >
+                  <Package className="w-4 h-4 ml-1.5" />
+                  المشتريات والموردين
+                </Button>
+              </>
             )}
           </div>
         </div>

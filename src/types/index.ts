@@ -23,14 +23,39 @@ export type BusinessType =
   | 'flowers'
   | 'accessories';
 
-export type UserRole =
+export type PlatformRole =
+  | 'platform_super_admin'
   | 'platform_admin'
+  | 'platform_operations'
+  | 'platform_finance'
+  | 'platform_support'
+  | 'platform_security_auditor'
+  | 'platform_read_only_auditor';
+
+export type UserRole =
+  | PlatformRole
   | 'owner'
   | 'manager'
   | 'branch_manager'
   | 'accountant'
   | 'employee'
   | 'staff';
+
+export const PLATFORM_ROLES: PlatformRole[] = [
+  'platform_super_admin',
+  'platform_admin',
+  'platform_operations',
+  'platform_finance',
+  'platform_support',
+  'platform_security_auditor',
+  'platform_read_only_auditor',
+];
+
+export const isPlatformRole = (role?: string | null): boolean => {
+  if (!role) return false;
+  return PLATFORM_ROLES.includes(role as PlatformRole);
+};
+
 
 export type PermissionAction =
   | 'view_dashboard'
@@ -87,6 +112,13 @@ export type PermissionAction =
   | 'suit.manage_returns'
   | 'suit.manage_collections'
   | 'suit.view_reports'
+  | 'suit.manage_garments'
+  | 'suit.manage_measurements'
+  | 'suit.manage_cleaning'
+  | 'suit.manage_handover'
+  | 'suit.manage_inventory'
+  | 'suit.manage_analytics'
+  | 'suit.manage_ai'
   // DJ Specific Permissions
   | 'dj.view'
   | 'dj.create'
@@ -135,6 +167,14 @@ export type PermissionAction =
   | 'makeup.manage_portfolio'
   | 'makeup.manage_supplies'
   | 'makeup.view_reports'
+  | 'makeup.manage_bridal_party'
+  | 'makeup.manage_trials'
+  | 'makeup.manage_profiles'
+  | 'makeup.manage_inventory'
+  | 'makeup.manage_kits'
+  | 'makeup.manage_dispatch'
+  | 'makeup.manage_analytics'
+  | 'makeup.manage_ai'
   // Barber & Groom Care Specific Permissions
   | 'barber.view'
   | 'barber.create'
@@ -148,6 +188,14 @@ export type PermissionAction =
   | 'barber.manage_bookings'
   | 'barber.manage_supplies'
   | 'barber.view_reports'
+  | 'barber.manage_squad'
+  | 'barber.manage_chairs'
+  | 'barber.manage_recipes'
+  | 'barber.manage_workflows'
+  | 'barber.manage_waybills'
+  | 'barber.manage_analytics'
+  | 'barber.manage_ai'
+  | 'barber.manage_radar'
   // Flowers & Floral Design Specific Permissions
   | 'flower.view'
   | 'flower.create'
@@ -163,6 +211,14 @@ export type PermissionAction =
   | 'flower.manage_pricing'
   | 'flower.record_payments'
   | 'flower.view_reports'
+  | 'flower.manage_briefs'
+  | 'flower.manage_designs'
+  | 'flower.manage_bom'
+  | 'flower.manage_procurement'
+  | 'flower.manage_production'
+  | 'flower.manage_dispatch'
+  | 'flower.manage_analytics'
+  | 'flower.manage_ai'
   // Accessories & Jewelry Specific Permissions
   | 'accessory.view'
   | 'accessory.create'
@@ -176,9 +232,78 @@ export type PermissionAction =
   | 'accessory.manage_returns'
   | 'accessory.manage_custom_orders'
   | 'accessory.view_reports'
+  | 'accessory.manage_purchasing'
+  | 'accessory.manage_suppliers'
+  | 'accessory.manage_analytics'
+  | 'accessory.manage_ai'
   // SaaS Subscription Permissions
   | 'manage_subscriptions'
-  | 'view_subscriptions';
+  | 'view_subscriptions'
+  // Platform Command Center Permissions
+  | 'platform.dashboard.view'
+  | 'platform.users.view'
+  | 'platform.users.create'
+  | 'platform.users.edit'
+  | 'platform.users.suspend'
+  | 'platform.users.restore'
+  | 'platform.users.force_logout'
+  | 'platform.providers.view'
+  | 'platform.providers.create'
+  | 'platform.providers.edit'
+  | 'platform.providers.suspend'
+  | 'platform.providers.restore'
+  | 'platform.businesses.view'
+  | 'platform.businesses.create'
+  | 'platform.businesses.edit'
+  | 'platform.businesses.suspend'
+  | 'platform.businesses.restore'
+  | 'platform.branches.view'
+  | 'platform.branches.create'
+  | 'platform.branches.edit'
+  | 'platform.branches.suspend'
+  | 'platform.employees.view'
+  | 'platform.employees.manage'
+  | 'platform.roles.view'
+  | 'platform.roles.manage'
+  | 'platform.permissions.view'
+  | 'platform.permissions.manage'
+  | 'platform.subscriptions.view'
+  | 'platform.subscriptions.manage'
+  | 'platform.subscriptions.override'
+  | 'platform.modules.view'
+  | 'platform.modules.manage'
+  | 'platform.feature_flags.view'
+  | 'platform.feature_flags.manage'
+  | 'platform.bookings.view'
+  | 'platform.bookings.manage'
+  | 'platform.customers.view'
+  | 'platform.customers.manage'
+  | 'platform.invoices.view'
+  | 'platform.invoices.manage'
+  | 'platform.payments.view'
+  | 'platform.payments.manage'
+  | 'platform.inventory.view'
+  | 'platform.inventory.manage'
+  | 'platform.reports.view'
+  | 'platform.reports.export'
+  | 'platform.notifications.view'
+  | 'platform.notifications.send'
+  | 'platform.audit.view'
+  | 'platform.audit.export'
+  | 'platform.security.view'
+  | 'platform.security.manage'
+  | 'platform.settings.view'
+  | 'platform.settings.manage'
+  | 'platform.system_health.view'
+  | 'platform.system_health.manage'
+  | 'platform.support.view'
+  | 'platform.support.manage'
+  | 'platform.impersonation.request'
+  | 'platform.impersonation.execute'
+  | 'platform.data.export'
+  | 'platform.data.import'
+  | 'platform.maintenance.manage'
+  | 'platform.emergency.manage';
 
 export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
   platform_admin: [
@@ -235,6 +360,13 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'suit.manage_returns',
     'suit.manage_collections',
     'suit.view_reports',
+    'suit.manage_garments',
+    'suit.manage_measurements',
+    'suit.manage_cleaning',
+    'suit.manage_handover',
+    'suit.manage_inventory',
+    'suit.manage_analytics',
+    'suit.manage_ai',
     'dj.view',
     'dj.create',
     'dj.edit',
@@ -280,6 +412,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
     'makeup.view_reports',
+    'makeup.manage_bridal_party',
+    'makeup.manage_trials',
+    'makeup.manage_profiles',
+    'makeup.manage_inventory',
+    'makeup.manage_kits',
+    'makeup.manage_dispatch',
+    'makeup.manage_analytics',
+    'makeup.manage_ai',
     'barber.view',
     'barber.create',
     'barber.edit',
@@ -292,6 +432,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'barber.manage_bookings',
     'barber.manage_supplies',
     'barber.view_reports',
+    'barber.manage_squad',
+    'barber.manage_chairs',
+    'barber.manage_recipes',
+    'barber.manage_workflows',
+    'barber.manage_waybills',
+    'barber.manage_analytics',
+    'barber.manage_ai',
+    'barber.manage_radar',
     'flower.view',
     'flower.create',
     'flower.edit',
@@ -306,6 +454,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'flower.manage_pricing',
     'flower.record_payments',
     'flower.view_reports',
+    'flower.manage_briefs',
+    'flower.manage_designs',
+    'flower.manage_bom',
+    'flower.manage_procurement',
+    'flower.manage_production',
+    'flower.manage_dispatch',
+    'flower.manage_analytics',
+    'flower.manage_ai',
     'accessory.view',
     'accessory.create',
     'accessory.edit',
@@ -318,6 +474,407 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'accessory.manage_returns',
     'accessory.manage_custom_orders',
     'accessory.view_reports',
+    'accessory.manage_purchasing',
+    'accessory.manage_suppliers',
+    'accessory.manage_analytics',
+    'accessory.manage_ai',
+    'platform.dashboard.view',
+    'platform.users.view',
+    'platform.users.create',
+    'platform.users.edit',
+    'platform.users.suspend',
+    'platform.users.restore',
+    'platform.users.force_logout',
+    'platform.providers.view',
+    'platform.providers.create',
+    'platform.providers.edit',
+    'platform.providers.suspend',
+    'platform.providers.restore',
+    'platform.businesses.view',
+    'platform.businesses.create',
+    'platform.businesses.edit',
+    'platform.businesses.suspend',
+    'platform.businesses.restore',
+    'platform.branches.view',
+    'platform.branches.create',
+    'platform.branches.edit',
+    'platform.branches.suspend',
+    'platform.employees.view',
+    'platform.employees.manage',
+    'platform.roles.view',
+    'platform.roles.manage',
+    'platform.permissions.view',
+    'platform.permissions.manage',
+    'platform.subscriptions.view',
+    'platform.subscriptions.manage',
+    'platform.subscriptions.override',
+    'platform.modules.view',
+    'platform.modules.manage',
+    'platform.feature_flags.view',
+    'platform.feature_flags.manage',
+    'platform.bookings.view',
+    'platform.bookings.manage',
+    'platform.customers.view',
+    'platform.customers.manage',
+    'platform.invoices.view',
+    'platform.invoices.manage',
+    'platform.payments.view',
+    'platform.payments.manage',
+    'platform.inventory.view',
+    'platform.inventory.manage',
+    'platform.reports.view',
+    'platform.reports.export',
+    'platform.notifications.view',
+    'platform.notifications.send',
+    'platform.audit.view',
+    'platform.audit.export',
+    'platform.security.view',
+    'platform.security.manage',
+    'platform.settings.view',
+    'platform.settings.manage',
+    'platform.system_health.view',
+    'platform.system_health.manage',
+    'platform.support.view',
+    'platform.support.manage',
+    'platform.impersonation.request',
+    'platform.impersonation.execute',
+    'platform.data.export',
+    'platform.data.import',
+    'platform.maintenance.manage',
+  ],
+  platform_super_admin: [
+    'view_dashboard',
+    'manage_businesses',
+    'manage_branches',
+    'manage_employees',
+    'view_employees',
+    'manage_customers',
+    'view_customers',
+    'manage_bookings',
+    'view_bookings',
+    'manage_invoices',
+    'view_invoices',
+    'record_payments',
+    'view_payments',
+    'view_reports',
+    'manage_settings',
+    'manage_subscriptions',
+    'view_subscriptions',
+    'manage_catalog',
+    'send_messages',
+    'hall.view',
+    'hall.create',
+    'hall.edit',
+    'hall.delete',
+    'hall.manage_availability',
+    'hall.manage_packages',
+    'hall.manage_services',
+    'hall.manage_pricing',
+    'hall.manage_bookings',
+    'hall.view_reports',
+    'dress.view',
+    'dress.create',
+    'dress.edit',
+    'dress.delete',
+    'dress.manage_inventory',
+    'dress.manage_availability',
+    'dress.manage_pricing',
+    'dress.manage_fittings',
+    'dress.manage_alterations',
+    'dress.manage_bookings',
+    'dress.manage_returns',
+    'dress.view_reports',
+    'suit.view',
+    'suit.create',
+    'suit.edit',
+    'suit.delete',
+    'suit.manage_availability',
+    'suit.manage_fittings',
+    'suit.manage_alterations',
+    'suit.manage_pricing',
+    'suit.manage_bookings',
+    'suit.manage_returns',
+    'suit.manage_collections',
+    'suit.view_reports',
+    'suit.manage_garments',
+    'suit.manage_measurements',
+    'suit.manage_cleaning',
+    'suit.manage_handover',
+    'suit.manage_inventory',
+    'suit.manage_analytics',
+    'suit.manage_ai',
+    'dj.view',
+    'dj.create',
+    'dj.edit',
+    'dj.delete',
+    'dj.manage_packages',
+    'dj.manage_addons',
+    'dj.manage_services',
+    'dj.manage_equipment',
+    'dj.manage_availability',
+    'dj.manage_pricing',
+    'dj.manage_bookings',
+    'dj.manage_events',
+    'dj.dispatch',
+    'dj.manage_crew',
+    'dj.manage_maintenance',
+    'dj.manage_inspections',
+    'dj.manage_expenses',
+    'dj.manage_song_requests',
+    'dj.view_reports',
+    'dj.view_financials',
+    'cars.view',
+    'cars.create',
+    'cars.edit',
+    'cars.delete',
+    'cars.manage_vehicles',
+    'cars.manage_drivers',
+    'cars.manage_packages',
+    'cars.manage_addons',
+    'cars.manage_availability',
+    'cars.manage_pricing',
+    'cars.manage_bookings',
+    'cars.view_reports',
+    'makeup.view',
+    'makeup.create',
+    'makeup.edit',
+    'makeup.delete',
+    'makeup.manage_artists',
+    'makeup.manage_services',
+    'makeup.manage_packages',
+    'makeup.manage_availability',
+    'makeup.manage_pricing',
+    'makeup.manage_bookings',
+    'makeup.manage_portfolio',
+    'makeup.manage_supplies',
+    'makeup.view_reports',
+    'makeup.manage_bridal_party',
+    'makeup.manage_trials',
+    'makeup.manage_profiles',
+    'makeup.manage_inventory',
+    'makeup.manage_kits',
+    'makeup.manage_dispatch',
+    'makeup.manage_analytics',
+    'makeup.manage_ai',
+    'barber.view',
+    'barber.create',
+    'barber.edit',
+    'barber.delete',
+    'barber.manage_barbers',
+    'barber.manage_services',
+    'barber.manage_packages',
+    'barber.manage_availability',
+    'barber.manage_pricing',
+    'barber.manage_bookings',
+    'barber.manage_supplies',
+    'barber.view_reports',
+    'barber.manage_squad',
+    'barber.manage_chairs',
+    'barber.manage_recipes',
+    'barber.manage_workflows',
+    'barber.manage_waybills',
+    'barber.manage_analytics',
+    'barber.manage_ai',
+    'barber.manage_radar',
+    'flower.view',
+    'flower.create',
+    'flower.edit',
+    'flower.delete',
+    'flower.manage_products',
+    'flower.manage_arrangements',
+    'flower.manage_services',
+    'flower.manage_packages',
+    'flower.manage_orders',
+    'flower.manage_availability',
+    'flower.manage_inventory',
+    'flower.manage_pricing',
+    'flower.record_payments',
+    'flower.view_reports',
+    'flower.manage_briefs',
+    'flower.manage_designs',
+    'flower.manage_bom',
+    'flower.manage_procurement',
+    'flower.manage_production',
+    'flower.manage_dispatch',
+    'flower.manage_analytics',
+    'flower.manage_ai',
+    'accessory.view',
+    'accessory.create',
+    'accessory.edit',
+    'accessory.delete',
+    'accessory.manage_inventory',
+    'accessory.manage_variants',
+    'accessory.manage_pricing',
+    'accessory.manage_services',
+    'accessory.manage_bookings',
+    'accessory.manage_returns',
+    'accessory.manage_custom_orders',
+    'accessory.view_reports',
+    'accessory.manage_purchasing',
+    'accessory.manage_suppliers',
+    'accessory.manage_analytics',
+    'accessory.manage_ai',
+    // Full platform permissions including emergency.manage
+    'platform.dashboard.view',
+    'platform.users.view',
+    'platform.users.create',
+    'platform.users.edit',
+    'platform.users.suspend',
+    'platform.users.restore',
+    'platform.users.force_logout',
+    'platform.providers.view',
+    'platform.providers.create',
+    'platform.providers.edit',
+    'platform.providers.suspend',
+    'platform.providers.restore',
+    'platform.businesses.view',
+    'platform.businesses.create',
+    'platform.businesses.edit',
+    'platform.businesses.suspend',
+    'platform.businesses.restore',
+    'platform.branches.view',
+    'platform.branches.create',
+    'platform.branches.edit',
+    'platform.branches.suspend',
+    'platform.employees.view',
+    'platform.employees.manage',
+    'platform.roles.view',
+    'platform.roles.manage',
+    'platform.permissions.view',
+    'platform.permissions.manage',
+    'platform.subscriptions.view',
+    'platform.subscriptions.manage',
+    'platform.subscriptions.override',
+    'platform.modules.view',
+    'platform.modules.manage',
+    'platform.feature_flags.view',
+    'platform.feature_flags.manage',
+    'platform.bookings.view',
+    'platform.bookings.manage',
+    'platform.customers.view',
+    'platform.customers.manage',
+    'platform.invoices.view',
+    'platform.invoices.manage',
+    'platform.payments.view',
+    'platform.payments.manage',
+    'platform.inventory.view',
+    'platform.inventory.manage',
+    'platform.reports.view',
+    'platform.reports.export',
+    'platform.notifications.view',
+    'platform.notifications.send',
+    'platform.audit.view',
+    'platform.audit.export',
+    'platform.security.view',
+    'platform.security.manage',
+    'platform.settings.view',
+    'platform.settings.manage',
+    'platform.system_health.view',
+    'platform.system_health.manage',
+    'platform.support.view',
+    'platform.support.manage',
+    'platform.impersonation.request',
+    'platform.impersonation.execute',
+    'platform.data.export',
+    'platform.data.import',
+    'platform.maintenance.manage',
+    'platform.emergency.manage',
+  ],
+  platform_operations: [
+    'platform.dashboard.view',
+    'platform.providers.view',
+    'platform.providers.create',
+    'platform.providers.edit',
+    'platform.providers.suspend',
+    'platform.providers.restore',
+    'platform.businesses.view',
+    'platform.businesses.create',
+    'platform.businesses.edit',
+    'platform.businesses.suspend',
+    'platform.businesses.restore',
+    'platform.branches.view',
+    'platform.branches.create',
+    'platform.branches.edit',
+    'platform.branches.suspend',
+    'platform.employees.view',
+    'platform.employees.manage',
+    'platform.modules.view',
+    'platform.modules.manage',
+    'platform.feature_flags.view',
+    'platform.feature_flags.manage',
+    'platform.bookings.view',
+    'platform.bookings.manage',
+    'platform.customers.view',
+    'platform.customers.manage',
+    'platform.inventory.view',
+    'platform.inventory.manage',
+    'platform.notifications.view',
+    'platform.notifications.send',
+    'platform.system_health.view',
+  ],
+  platform_finance: [
+    'platform.dashboard.view',
+    'platform.invoices.view',
+    'platform.invoices.manage',
+    'platform.payments.view',
+    'platform.payments.manage',
+    'platform.subscriptions.view',
+    'platform.subscriptions.manage',
+    'platform.subscriptions.override',
+    'platform.reports.view',
+    'platform.reports.export',
+    'platform.bookings.view',
+    'platform.customers.view',
+  ],
+  platform_support: [
+    'platform.dashboard.view',
+    'platform.support.view',
+    'platform.support.manage',
+    'platform.impersonation.request',
+    'platform.impersonation.execute',
+    'platform.users.view',
+    'platform.providers.view',
+    'platform.businesses.view',
+    'platform.branches.view',
+    'platform.bookings.view',
+    'platform.customers.view',
+    'platform.notifications.view',
+    'platform.notifications.send',
+  ],
+  platform_security_auditor: [
+    'platform.dashboard.view',
+    'platform.security.view',
+    'platform.audit.view',
+    'platform.audit.export',
+    'platform.roles.view',
+    'platform.permissions.view',
+    'platform.users.view',
+    'platform.system_health.view',
+  ],
+  platform_read_only_auditor: [
+    'platform.dashboard.view',
+    'platform.users.view',
+    'platform.providers.view',
+    'platform.businesses.view',
+    'platform.branches.view',
+    'platform.employees.view',
+    'platform.roles.view',
+    'platform.permissions.view',
+    'platform.subscriptions.view',
+    'platform.modules.view',
+    'platform.feature_flags.view',
+    'platform.bookings.view',
+    'platform.customers.view',
+    'platform.invoices.view',
+    'platform.payments.view',
+    'platform.inventory.view',
+    'platform.reports.view',
+    'platform.notifications.view',
+    'platform.audit.view',
+    'platform.security.view',
+    'platform.settings.view',
+    'platform.system_health.view',
+    'platform.support.view',
   ],
   owner: [
     'view_dashboard',
@@ -372,6 +929,13 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'suit.manage_returns',
     'suit.manage_collections',
     'suit.view_reports',
+    'suit.manage_garments',
+    'suit.manage_measurements',
+    'suit.manage_cleaning',
+    'suit.manage_handover',
+    'suit.manage_inventory',
+    'suit.manage_analytics',
+    'suit.manage_ai',
     'dj.view',
     'dj.create',
     'dj.edit',
@@ -417,6 +981,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
     'makeup.view_reports',
+    'makeup.manage_bridal_party',
+    'makeup.manage_trials',
+    'makeup.manage_profiles',
+    'makeup.manage_inventory',
+    'makeup.manage_kits',
+    'makeup.manage_dispatch',
+    'makeup.manage_analytics',
+    'makeup.manage_ai',
     'barber.view',
     'barber.create',
     'barber.edit',
@@ -429,6 +1001,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'barber.manage_bookings',
     'barber.manage_supplies',
     'barber.view_reports',
+    'barber.manage_squad',
+    'barber.manage_chairs',
+    'barber.manage_recipes',
+    'barber.manage_workflows',
+    'barber.manage_waybills',
+    'barber.manage_analytics',
+    'barber.manage_ai',
+    'barber.manage_radar',
     'flower.view',
     'flower.create',
     'flower.edit',
@@ -443,6 +1023,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'flower.manage_pricing',
     'flower.record_payments',
     'flower.view_reports',
+    'flower.manage_briefs',
+    'flower.manage_designs',
+    'flower.manage_bom',
+    'flower.manage_procurement',
+    'flower.manage_production',
+    'flower.manage_dispatch',
+    'flower.manage_analytics',
+    'flower.manage_ai',
     'accessory.view',
     'accessory.create',
     'accessory.edit',
@@ -455,6 +1043,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'accessory.manage_returns',
     'accessory.manage_custom_orders',
     'accessory.view_reports',
+    'accessory.manage_purchasing',
+    'accessory.manage_suppliers',
+    'accessory.manage_analytics',
+    'accessory.manage_ai',
   ],
   manager: [
     'view_dashboard',
@@ -508,6 +1100,13 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'suit.manage_returns',
     'suit.manage_collections',
     'suit.view_reports',
+    'suit.manage_garments',
+    'suit.manage_measurements',
+    'suit.manage_cleaning',
+    'suit.manage_handover',
+    'suit.manage_inventory',
+    'suit.manage_analytics',
+    'suit.manage_ai',
     'dj.view',
     'dj.create',
     'dj.edit',
@@ -553,6 +1152,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
     'makeup.view_reports',
+    'makeup.manage_bridal_party',
+    'makeup.manage_trials',
+    'makeup.manage_profiles',
+    'makeup.manage_inventory',
+    'makeup.manage_kits',
+    'makeup.manage_dispatch',
+    'makeup.manage_analytics',
+    'makeup.manage_ai',
     'barber.view',
     'barber.create',
     'barber.edit',
@@ -565,6 +1172,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'barber.manage_bookings',
     'barber.manage_supplies',
     'barber.view_reports',
+    'barber.manage_squad',
+    'barber.manage_chairs',
+    'barber.manage_recipes',
+    'barber.manage_workflows',
+    'barber.manage_waybills',
+    'barber.manage_analytics',
+    'barber.manage_ai',
+    'barber.manage_radar',
     'flower.view',
     'flower.create',
     'flower.edit',
@@ -579,6 +1194,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'flower.manage_pricing',
     'flower.record_payments',
     'flower.view_reports',
+    'flower.manage_briefs',
+    'flower.manage_designs',
+    'flower.manage_bom',
+    'flower.manage_procurement',
+    'flower.manage_production',
+    'flower.manage_dispatch',
+    'flower.manage_analytics',
+    'flower.manage_ai',
     'accessory.view',
     'accessory.create',
     'accessory.edit',
@@ -591,6 +1214,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'accessory.manage_returns',
     'accessory.manage_custom_orders',
     'accessory.view_reports',
+    'accessory.manage_purchasing',
+    'accessory.manage_suppliers',
+    'accessory.manage_analytics',
+    'accessory.manage_ai',
   ],
   branch_manager: [
     'view_dashboard',
@@ -630,6 +1257,14 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'suit.manage_bookings',
     'suit.manage_returns',
     'suit.manage_collections',
+    'suit.manage_garments',
+    'suit.manage_measurements',
+    'suit.manage_cleaning',
+    'suit.manage_handover',
+    'suit.manage_inventory',
+    'suit.manage_analytics',
+    'suit.manage_ai',
+    'suit.view_reports',
     'dj.view',
     'dj.create',
     'dj.edit',
@@ -665,6 +1300,12 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_bookings',
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
+    'makeup.manage_bridal_party',
+    'makeup.manage_trials',
+    'makeup.manage_profiles',
+    'makeup.manage_inventory',
+    'makeup.manage_kits',
+    'makeup.manage_dispatch',
     'barber.view',
     'barber.create',
     'barber.edit',
@@ -673,6 +1314,12 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'barber.manage_availability',
     'barber.manage_bookings',
     'barber.manage_supplies',
+    'barber.manage_squad',
+    'barber.manage_chairs',
+    'barber.manage_recipes',
+    'barber.manage_workflows',
+    'barber.manage_waybills',
+    'barber.manage_radar',
     'flower.view',
     'flower.create',
     'flower.edit',
@@ -693,6 +1340,10 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'accessory.manage_bookings',
     'accessory.manage_returns',
     'accessory.manage_custom_orders',
+    'accessory.manage_purchasing',
+    'accessory.manage_suppliers',
+    'accessory.manage_analytics',
+    'accessory.manage_ai',
   ],
   accountant: [
     'view_dashboard',
@@ -714,6 +1365,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'suit.view',
     'suit.manage_pricing',
     'suit.view_reports',
+    'suit.manage_analytics',
     'dj.view',
     'dj.manage_pricing',
     'dj.manage_expenses',
@@ -725,16 +1377,22 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.view',
     'makeup.manage_pricing',
     'makeup.view_reports',
+    'makeup.manage_analytics',
     'barber.view',
     'barber.manage_pricing',
     'barber.view_reports',
+    'barber.manage_analytics',
     'flower.view',
     'flower.manage_pricing',
     'flower.record_payments',
     'flower.view_reports',
+    'flower.manage_analytics',
+    'flower.manage_procurement',
     'accessory.view',
     'accessory.manage_pricing',
     'accessory.view_reports',
+    'accessory.manage_purchasing',
+    'accessory.manage_analytics',
   ],
   employee: [
     'view_dashboard',
@@ -761,6 +1419,9 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'suit.manage_alterations',
     'suit.manage_bookings',
     'suit.manage_returns',
+    'suit.manage_measurements',
+    'suit.manage_handover',
+    'suit.manage_cleaning',
     'dj.view',
     'dj.manage_services',
     'dj.manage_equipment',
@@ -779,16 +1440,30 @@ export const ROLE_PERMISSIONS: Record<UserRole, PermissionAction[]> = {
     'makeup.manage_bookings',
     'makeup.manage_portfolio',
     'makeup.manage_supplies',
+    'makeup.manage_trials',
+    'makeup.manage_profiles',
+    'makeup.manage_kits',
+    'makeup.manage_dispatch',
     'barber.view',
     'barber.manage_services',
     'barber.manage_availability',
     'barber.manage_bookings',
     'barber.manage_supplies',
+    'barber.manage_squad',
+    'barber.manage_chairs',
+    'barber.manage_workflows',
+    'barber.manage_waybills',
+    'barber.manage_ai',
     'flower.view',
     'flower.manage_arrangements',
     'flower.manage_orders',
     'flower.manage_availability',
     'flower.manage_inventory',
+    'flower.manage_briefs',
+    'flower.manage_designs',
+    'flower.manage_bom',
+    'flower.manage_production',
+    'flower.manage_dispatch',
     'accessory.view',
     'accessory.manage_inventory',
     'accessory.manage_bookings',
@@ -1028,6 +1703,7 @@ export interface Booking {
   makeupDetails?: MakeupBookingDetails;
   barberDetails?: BarberBookingDetails;
   flowerDetails?: FlowerBookingDetails;
+  flowersDetails?: FlowerBookingDetails;
   accessoryDetails?: AccessoryBookingDetails;
   createdAt: string;
 }

@@ -8,7 +8,7 @@ import { Button } from '../../../components/common/Button';
 
 export const MakeupServicesView: React.FC = () => {
   const { currentBusiness, currentBranchId, currentUser, hasPermission, currency } = useAuth();
-  const businessId = currentBusiness?.id || 'biz_makeup_1';
+  const businessId = currentBusiness?.id || '';
   const branchId = currentBranchId !== 'all' ? currentBranchId : undefined;
 
   const [searchQuery, setSearchQuery] = useState('');

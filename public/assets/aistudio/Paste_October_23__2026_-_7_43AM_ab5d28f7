@@ -1,0 +1,924 @@
+MAKEUP V2 — FINAL IMPLEMENTATION PROMPT
+
+Your Day Partner ERP — Advanced Makeup Artist, Bridal Beauty & Studio Operations
+
+You are working directly inside the existing "Your-Day-Partner" repository.
+
+Your task is to IMPLEMENT Makeup V2 as a production-minded expansion of the existing Makeup V1 module, following the same engineering discipline used by the locked Groom Suits V2, DJ V2, and Wedding Cars V2 modules.
+
+This is an implementation task, not a greenfield project, not a visual prototype, and not a documentation-only task.
+
+You must inspect the actual repository, understand the existing Core contracts and Makeup V1 implementation, implement the required functionality, run real verification commands, and produce an honest implementation report.
+
+Do not declare Makeup V2 LOCKED. The final status of this task must be "READY_FOR_INDEPENDENT_LOCK_AUDIT" only if implementation and verification criteria are satisfied.
+
+---
+
+1. PRIMARY OBJECTIVES
+
+Deliver a comprehensive Makeup V2 expansion covering:
+
+1. Artist and Staff Management
+2. Smart Scheduling and Availability
+3. Bridal Party Management
+4. Packages and Add-ons
+5. Trial and Approved Look Management
+6. Client Beauty Profiles
+7. Kit, Inventory and Consumables
+8. Mobile and On-Site Operations
+9. Financial and Operational Analytics
+10. Grounded AI Beauty Assistant
+
+Additional integrated capabilities:
+
+- Smart Daily Operations Radar
+- QR Artist Kit Identity
+- Smart Artist Assignment
+- Wedding Beauty Timeline
+- Demand Forecasting
+- Inventory and Expiry Alerts
+- Service-Level Unit Economics
+
+Avoid adding duplicate functionality already correctly implemented in Makeup V1. Extend existing capabilities instead of replacing them.
+
+2. MANDATORY PRE-IMPLEMENTATION INSPECTION
+
+Before editing any files:
+
+1. Inspect the project structure and existing Makeup V1 module.
+2. Read the actual Core entity types and service/storage contracts.
+3. Inspect the existing makeup booking workflow, artist/staff models, service catalog, packages, scheduling, invoices, payments, branch context, permissions, and UI navigation.
+4. Inspect the test scripts and test conventions used by Groom Suits V2 and other locked modules.
+5. Identify the existing persistence adapter and current mock/demo data strategy.
+6. Identify the existing RBAC implementation and permission naming conventions.
+7. Create a concise implementation plan based on the real repository.
+
+Do not assume that example file names, fields, entities, or service methods in this prompt already exist.
+
+Use existing project conventions and preserve compatibility.
+
+3. NON-NEGOTIABLE CORE CONTRACTS
+
+The existing Your Day Partner Core is canonical.
+
+Reuse existing Core entities and their current service/storage implementations for:
+
+- "Business"
+- "Branch"
+- "User"
+- "Employee"
+- "Customer"
+- "Wedding"
+- "Booking"
+- "Invoice"
+- "Payment"
+- "Notification"
+- "Message"
+- "Report"
+
+Use the exact existing names and contracts discovered in the repository. The list above is conceptual and must not cause duplicate entities to be introduced.
+
+Preserve the existing makeup-specific booking contract and every field consumed by Makeup V1, just as the locked Groom Suits module preserves "booking.suitDetails".
+
+Do not rename, remove, reinterpret, or break existing fields.
+
+If Makeup V1 uses an established field such as "booking.makeupDetails", preserve it exactly. Do not introduce an alternative field as a replacement.
+
+Where additional commercial or operational detail is required, extend the existing makeup-specific booking details through backward-compatible optional fields or existing extension patterns.
+
+Do not create shadow copies of Core customers, employees, bookings, invoices, or payments.
+
+Every financial operation must use the existing Core financial integration. Do not independently duplicate invoices, payments, refunds, or customer balances.
+
+Preserve all existing locked modules and their behavior.
+
+4. MULTI-TENANT, BRANCH AND SECURITY REQUIREMENTS
+
+Every tenant-owned Makeup V2 record must be properly scoped to its owning business and, where applicable, branch.
+
+Follow the project's existing multi-tenant conventions.
+
+Requirements:
+
+- No cross-business record access.
+- No cross-branch access when the current user's permissions restrict branch scope.
+- No empty or missing "businessId" accepted for protected mutations.
+- No implicit tenant switching.
+- No hardcoded business, provider, or branch fallback.
+- No silent fallback to a demo business.
+- No trusting UI filtering as the sole authorization mechanism.
+- Validate authorization at the service/storage mutation boundary.
+- Reuse existing Core RBAC and permission utilities wherever possible.
+- Use a typed error consistent with the project conventions for unauthorized Makeup operations.
+- Read operations must enforce the applicable tenant and branch scope.
+- AI recommendations and analytics must respect the same scope.
+
+Do not invent a parallel permission system if a canonical RBAC system already exists.
+
+Introduce narrowly scoped permissions only when necessary and integrate them into the existing permission registry.
+
+Potential permission concepts, subject to repository conventions:
+
+- "makeup.manage_artists"
+- "makeup.manage_schedule"
+- "makeup.manage_bridal_party"
+- "makeup.manage_packages"
+- "makeup.manage_trials"
+- "makeup.manage_inventory"
+- "makeup.manage_kits"
+- "makeup.manage_operations"
+- "makeup.view_analytics"
+- "makeup.view_ai_insights"
+
+All mutation paths must be tested for authorized and unauthorized execution.
+
+5. DOMAIN A — ARTIST AND STAFF MANAGEMENT
+
+Implement a structured operational profile for Makeup Artists while preserving Core Employee as the canonical employee record.
+
+Support:
+
+- Artist specialization.
+- Makeup, bridal makeup, hairstyling, hijab styling, touch-ups, and other services supported by the existing service catalog.
+- Skills and supported service types.
+- Experience level where supported by existing data.
+- Service eligibility.
+- Branch assignment.
+- Availability and working hours.
+- Operational status.
+- Optional artist kit assignment.
+- Artist workload and utilization metrics.
+
+If the artist is an internal employee, reference the canonical Core Employee by ID.
+
+Do not create a duplicate employee record.
+
+Validate employee existence, business ownership, branch eligibility, and current status before assigning work.
+
+At minimum, inactive or on-leave employees must not receive new assignments unless the existing business rules explicitly permit a controlled exception.
+
+If the platform supports external freelance artists, represent them through the established external-provider/personnel pattern. Do not create fake Core employees for freelancers.
+
+A UI dropdown filter is not sufficient. Validate employee eligibility again in the service layer.
+
+6. DOMAIN B — SMART SCHEDULING AND AVAILABILITY
+
+Implement reliable, date-aware scheduling for appointments, trials, wedding-day services, and external/on-site bookings.
+
+Support:
+
+- Configurable service duration.
+- Artist working hours and availability.
+- Preparation and cleanup buffers.
+- Travel buffers for external services.
+- Branch and location constraints.
+- Artist-specific availability.
+- Multi-artist assignments.
+- Multiple services per wedding.
+- Booking edit and cancellation.
+- Self-exclusion when editing an existing booking.
+- Cross-midnight schedules where supported.
+- Configurable minimum rest or turnaround policies if the existing business rules require them.
+- Conflict explanations that identify the actual conflicting assignment.
+
+Prevent overlapping reservations for the same artist or exclusive resource.
+
+Use a consistent interval convention, preferably half-open intervals "[start, end)", and apply it consistently across conflict detection and tests.
+
+Do not use a fixed universal buffer when the business requires different durations for different services or locations. Store configurable values and document defaults.
+
+For external bookings, calculate:
+
+"service duration + setup buffer + service time + cleanup buffer + travel requirements"
+
+according to the actual workflow and configuration.
+
+The availability engine must distinguish between:
+
+- Artist unavailable.
+- Artist already booked.
+- Outside working hours.
+- Travel or turnaround conflict.
+- Branch/location incompatibility.
+- Service not supported by the artist.
+- Invalid or missing scheduling data.
+
+Do not rely on UI-only conflict prevention.
+
+7. DOMAIN C — BRIDAL PARTY MANAGEMENT
+
+Support coordinated wedding beauty services for:
+
+- Bride.
+- Bridesmaids.
+- Mother of the bride.
+- Mother of the groom.
+- Other family members or guests.
+
+Use a parent wedding/booking relationship consistent with existing Core contracts. Do not create duplicate weddings or bookings.
+
+Where multiple people and services belong to one commercial booking, preserve the existing financial contract and represent operational assignments as child records or booking extensions using established patterns.
+
+Support:
+
+- Party members.
+- Requested services per person.
+- Assigned artist.
+- Service duration.
+- Appointment sequence.
+- Completion status.
+- Individual preferences and notes.
+- Package inclusion and add-ons.
+- Operational timeline.
+- Overall wedding readiness.
+
+Validate that every assignment belongs to the correct business and booking.
+
+The system must support a wedding with multiple artists serving multiple people without creating overlapping artist schedules.
+
+8. DOMAIN D — PACKAGES AND ADD-ONS
+
+Extend the existing package/service system.
+
+Support configurable combinations such as:
+
+- Bridal makeup.
+- Hairstyling.
+- Hijab styling.
+- Makeup trial.
+- Touch-up service.
+- Bridesmaid makeup.
+- Mother/family makeup.
+- Engagement makeup.
+- Photoshoot makeup.
+- On-site service.
+- Other services already supported by the current module.
+
+Support:
+
+- Base price.
+- Included services.
+- Optional add-ons.
+- Service duration.
+- Required skills.
+- Branch availability.
+- Travel fees.
+- Configurable discounts.
+- Package-specific rules.
+- Price snapshots on confirmed bookings.
+
+Do not hardcode prices into components.
+
+When a booking is confirmed, preserve the relevant commercial snapshot so later catalog price changes do not silently alter an existing agreement.
+
+Financial totals must follow the existing Core booking/invoice calculation conventions.
+
+Do not double-count add-ons, discounts, travel fees, deposits, or payments.
+
+9. DOMAIN E — TRIAL AND APPROVED LOOK MANAGEMENT
+
+Implement a structured workflow:
+
+"Trial Scheduled → Trial Completed → Look Reviewed → Client Approval → Approved Look Snapshot → Wedding-Day Execution"
+
+Support:
+
+- Trial date and assigned artist.
+- Makeup preferences.
+- Hairstyle and hijab preferences.
+- Color and style preferences.
+- Client notes.
+- Reference image metadata using existing upload/media conventions.
+- Trial outcome.
+- Requested adjustments.
+- Approval status.
+- Approval timestamp and responsible user.
+- Final approved-look snapshot.
+- Wedding-day execution notes.
+
+The approved-look snapshot must preserve the agreed result even if the trial record is later edited.
+
+Do not claim to store or analyze image files if the current repository only supports metadata or local mock references. Follow the actual available media infrastructure.
+
+Do not introduce invasive or medically sensitive skin profiling. Collect only beauty preferences necessary for the service, with appropriate access restrictions.
+
+Client approval must be explicit. An AI recommendation must never automatically approve a look.
+
+If the client changes the approved look, preserve the relevant change history using the project's audit/history conventions.
+
+10. DOMAIN F — CLIENT BEAUTY PROFILE
+
+Extend the existing canonical Customer workflow without creating a second customer database.
+
+Where appropriate, support an optional makeup-specific profile containing:
+
+- Preferred makeup styles.
+- Hairstyle and hijab preferences.
+- Previous makeup services.
+- Previous trials.
+- Approved look references.
+- Service-specific preferences.
+- Relevant non-sensitive notes.
+- Preferred artist, if explicitly selected by the customer.
+- Customer-approved reference materials.
+
+Use references to canonical Customer records.
+
+Separate general profile preferences from booking-specific snapshots.
+
+Do not automatically expose private client notes to every employee. Respect role and business permissions.
+
+Provide clear empty states when no profile history exists.
+
+11. DOMAIN G — ARTIST KITS, INVENTORY AND CONSUMABLES
+
+Implement practical inventory management for makeup products and consumables.
+
+Support:
+
+- Product/catalog records.
+- Business and branch ownership.
+- Quantity on hand.
+- Available, reserved, damaged, expired, and consumed quantities where applicable.
+- Unit of measure.
+- Purchase cost.
+- Batch or lot tracking where appropriate.
+- Expiry date.
+- Reorder threshold.
+- Supplier reference using existing vendor conventions.
+- Stock movements.
+- Stock adjustments with reasons.
+- Product consumption.
+- Inventory valuation using an explicitly documented costing method.
+- Low-stock alerts.
+- Expiry alerts.
+- Damaged and expired product write-offs.
+
+Artist kits must reference their assigned products and quantities.
+
+Support:
+
+- Kit identity.
+- Assigned artist.
+- Branch.
+- Kit inspection.
+- Kit contents.
+- Missing items.
+- Damaged items.
+- Last inspection.
+- Kit readiness for upcoming services.
+
+Do not create a separate product entity if the Core already has a suitable canonical Product or inventory contract. If the existing Core has no suitable inventory model, create only the smallest Makeup-specific extension needed and document why.
+
+Do not claim barcode/QR scanning is physically integrated unless a real scanner or camera workflow exists. At minimum, provide a stable QR/barcode payload and a tested lookup operation that can be connected to a scanning UI.
+
+12. DOMAIN H — SERVICE CONSUMPTION AND UNIT ECONOMICS
+
+Track expected and actual consumable usage per service.
+
+Where reliable business configuration exists, support configurable consumption templates for services.
+
+For example, a service can define expected product quantities, while actual consumption can be recorded after completion.
+
+Requirements:
+
+- Expected consumption.
+- Actual consumption.
+- Inventory movement linkage.
+- Cost attribution.
+- Waste or variance.
+- Missing inventory handling.
+- Prevention of duplicate consumption when a service is completed or edited.
+- Reversal/correction rules consistent with existing stock movement conventions.
+
+Calculate unit economics from actual available records.
+
+A suitable conceptual formula is:
+
+"Service Contribution = Recognized Service Revenue - Artist Cost - Actual Consumables Cost - Travel Cost - Other Attributable Operational Costs"
+
+Use the repository's existing financial and accounting conventions for recognized revenue.
+
+Do not count refundable security deposits as revenue.
+
+Do not treat an invoice total as fully collected revenue unless the established reporting definition explicitly requires invoiced revenue rather than collected revenue.
+
+Label financial metrics accurately, for example:
+
+- Invoiced Revenue.
+- Collected Revenue.
+- Outstanding Receivables.
+- Direct Service Costs.
+- Estimated Contribution.
+- Actual Contribution.
+
+If cost data is incomplete, identify the result as partial or estimated instead of manufacturing precision.
+
+13. DOMAIN I — MOBILE AND ON-SITE OPERATIONS
+
+Support studio and external service delivery:
+
+- In-studio.
+- Client home.
+- Hotel.
+- Wedding venue.
+- Other supported locations.
+
+Use the existing location/address conventions where available.
+
+Support:
+
+- Appointment location.
+- Assigned artist/team.
+- Travel duration and fees.
+- Setup and cleanup time.
+- Kit readiness.
+- Required products and equipment.
+- Departure/check-in status if useful to the existing workflow.
+- Service checklist.
+- Service start/completion.
+- Delay reason.
+- Operational notes.
+
+Provide a coordinated Wedding Beauty Timeline with clear start/end times and dependencies.
+
+Example:
+
+- Makeup.
+- Hair.
+- Hijab.
+- Final touch-up.
+- Ready-to-leave milestone.
+
+These must be generated from actual booking/service durations and assignments, not fixed demo timelines.
+
+If timing assumptions or service durations are missing, show an explicit incomplete-planning state.
+
+14. DOMAIN J — FINANCIAL AND OPERATIONAL ANALYTICS
+
+Build date-aware analytics based on actual scoped records.
+
+Include where data exists:
+
+- Invoiced and collected revenue.
+- Outstanding amounts.
+- Revenue by service/package.
+- Contribution by service/package.
+- Artist utilization.
+- Revenue per artist.
+- On-time completion rate.
+- Cancellation rate.
+- No-show rate.
+- Average booking value.
+- Trial-to-booking conversion.
+- Package conversion.
+- Consumable cost trends.
+- Inventory waste and expiry.
+- Kit readiness.
+- Branch performance.
+- External-service travel costs.
+- Peak dates and booking demand.
+
+Every metric must have:
+
+- A clear formula.
+- An explicit date range.
+- Business and branch scoping.
+- Correct treatment of canceled bookings and refunds.
+- An honest insufficient-data state.
+
+Do not use fixed 30-day denominators when the selected date range differs.
+
+Do not combine metrics with different meanings under one ambiguous label.
+
+For utilization, document the denominator and exclude periods when the artist is not scheduled to work, where reliable working-hours data exists.
+
+If working-hours data is unavailable, label the metric as a simpler booking-hours ratio rather than implying true capacity utilization.
+
+15. SMART DAILY OPERATIONS RADAR
+
+Build an operational dashboard based on real repository records.
+
+Organize information into:
+
+Critical
+
+- Artist conflicts.
+- Overdue or delayed services.
+- Upcoming wedding with unassigned required services.
+- Missing or unready kits.
+- Expired products required for a booking.
+- Critical inventory shortages.
+- Incomplete trial approvals where approval is required.
+- Failed or incomplete operational prerequisites.
+
+Today
+
+- Bridal services.
+- Trials.
+- Artist assignments.
+- Client pickups or departures where relevant.
+- Upcoming external services.
+- Kits needing inspection.
+- Tailoring or other cross-module dependencies only if a real canonical integration exists.
+
+Upcoming
+
+- Weddings within 24 hours.
+- Weddings within 48 hours.
+- Weddings within 7 days.
+- Forecast workload.
+- Staffing shortages.
+- Replenishment requirements.
+
+Every indicator must link to actual records and be reproducible from the underlying data.
+
+Do not hardcode dashboard counts, names, or demo warnings.
+
+Avoid duplicate alerts for the same unresolved condition unless the product has a clear deduplication rule.
+
+16. SMART ARTIST ASSIGNMENT
+
+Implement a deterministic recommendation engine that ranks eligible artists based on available, relevant factors:
+
+- Service specialization.
+- Actual availability.
+- Branch/location compatibility.
+- Working hours.
+- Existing workload.
+- Required service duration.
+- Relevant experience or service history, if reliable data exists.
+- Travel feasibility for external bookings.
+
+Return a transparent recommendation payload containing:
+
+- Eligible candidate IDs.
+- Exclusion reasons for rejected candidates.
+- Factors used in ranking.
+- Relevant source metrics.
+- Scheduling constraints.
+- Data sufficiency status.
+
+Do not use a fabricated score if the required inputs are missing.
+
+The engine recommends; it does not silently assign artists or alter confirmed bookings.
+
+The manager must retain control over final assignment.
+
+17. SMART INVENTORY ADVISOR AND DEMAND FORECASTING
+
+Implement grounded recommendations for:
+
+- Products approaching expiry.
+- Reorder candidates.
+- Excess stock.
+- High-consumption products.
+- Kit replenishment.
+- Upcoming staffing pressure.
+- Seasonal service demand.
+- Branch stock redistribution, only where transfer workflows exist.
+
+Use actual historical records within an explicit date range.
+
+Where practical, provide a simple transparent baseline forecast rather than a complex machine-learning system without sufficient data.
+
+Each recommendation must include:
+
+- Recommendation type.
+- Business/branch scope.
+- Source records or traceable metrics.
+- Calculation method.
+- Threshold or assumptions.
+- Confidence/data-sufficiency status.
+- Suggested next action.
+
+Do not invent suppliers, stock quantities, demand figures, or forecasts.
+
+Return an explicit "insufficient_data" state when evidence is inadequate.
+
+18. GROUNDED AI BEAUTY ASSISTANT
+
+Implement an AI-ready assistant based on deterministic business rules and available data.
+
+Potential insights:
+
+- Suitable available artist suggestions.
+- Package suggestions based on requested services and configured prices.
+- Schedule conflict explanations.
+- Trial follow-up reminders.
+- Inventory and expiry recommendations.
+- Service profitability observations.
+- Upcoming demand and workload warnings.
+- Incomplete wedding-readiness alerts.
+
+Requirements:
+
+1. Every insight must contain traceable source metrics or record references.
+2. Every calculation must be reproducible.
+3. Clearly separate facts, assumptions, and recommendations.
+4. Use "insufficient_data" when data is incomplete.
+5. Do not fabricate customers, bookings, artists, inventory, prices, or performance statistics.
+6. Do not diagnose medical conditions or make medical claims about skin.
+7. Do not claim image understanding if image analysis is not implemented.
+8. AI must be read-only by default.
+9. AI must never independently modify bookings, assign staff, approve looks, alter inventory, create invoices, or process payments.
+10. Any future write action must require an explicit user action and pass the normal RBAC and validation layers.
+
+If no external AI service is configured, implement a deterministic, clearly labelled rule-based recommendation layer. Do not pretend that an external LLM is connected.
+
+19. QR ARTIST KIT IDENTITY
+
+Each kit should have a stable identifier and QR/barcode payload.
+
+The lookup flow must resolve the kit through the authorized business/branch context.
+
+The kit detail view should show:
+
+- Kit identity.
+- Assigned artist.
+- Branch.
+- Contents.
+- Readiness status.
+- Missing/damaged/expired items.
+- Last inspection.
+- Upcoming bookings requiring the kit.
+
+The QR payload must not expose customer personal information, credentials, internal secrets, or unrestricted database data.
+
+Do not regenerate the identity every render or every lookup.
+
+20. UI/UX REQUIREMENTS
+
+Preserve the existing Your Day Partner design system.
+
+Locked visual direction:
+
+- Arabic-first.
+- RTL layout.
+- Cairo font.
+- Premium wedding-tech SaaS.
+- Bright, clean, elegant, modern interface.
+- Desktop, laptop, and tablet support.
+- Primary purple: "#582F8E".
+- Secondary purple: "#7C43C7".
+- Light purple: "#F3EAFA".
+- Background: "#F8FAFC".
+- Cards: "#FFFFFF".
+- Soft surface: "#F5F5F5".
+- Main text: "#1E293B".
+- Muted text: "#64748B".
+- Borders: "#E2E8F0".
+- Cards around 16px radius.
+- Buttons around 10–12px radius.
+
+Do not introduce dark mode, gold/yellow styling, purple-and-gold luxury styling, excessive gradients, glassmorphism, or heavy shadows.
+
+The UI must be operational, not merely decorative.
+
+Provide:
+
+- Clear module navigation.
+- Useful dashboards.
+- Search/filter/sort where appropriate.
+- Validated forms.
+- Loading, empty, success, and error states.
+- Permission-aware controls.
+- Clear conflict explanations.
+- Readable tables.
+- Responsive layouts.
+- Consistent Arabic terminology and RTL alignment.
+
+Reuse the existing component library and design patterns.
+
+Do not rewrite the entire application shell or unrelated modules.
+
+21. PERSISTENCE AND BACKEND BOUNDARIES
+
+The project currently uses local/mock persistence. Keep the implementation compatible with that architecture.
+
+- Use existing persistence adapters.
+- Do not access "localStorage" directly from UI components.
+- Do not add a real Firebase backend, external API, or payment gateway as part of this task.
+- Do not claim cloud synchronization or multi-device persistence when it is not implemented.
+- Keep storage operations scoped and validated.
+- Keep calculations in testable service/domain layers.
+- Ensure generated demo data remains separate from production/business data.
+- Do not silently seed new records during ordinary read operations.
+- Keep existing V1 demo behavior and locked test fixtures intact.
+
+Design service boundaries so that future backend migration is possible without rewriting the business rules.
+
+22. IDEMPOTENCY AND DATA INTEGRITY
+
+All operations that can cause duplicate effects must be idempotent or have explicit duplicate prevention.
+
+Examples:
+
+- Booking completion and inventory consumption.
+- Inventory stock movements.
+- Service cancellation and inventory reversal.
+- Trial approval snapshots.
+- Artist assignment.
+- Package price snapshots.
+- Return or correction workflows, if supported.
+- Notifications generated from operational events.
+- Financial actions through Core.
+
+Do not use "Date.now()" as the sole identifier for a transaction that requires stable idempotency.
+
+Use stable IDs and the existing project's identity utilities.
+
+Do not silently overwrite an unrelated record because an identifier collides.
+
+Use explicit transactions or safe multi-step compensation patterns where the current architecture supports them. Document limitations of local/mock persistence honestly.
+
+23. TESTING REQUIREMENTS
+
+Inspect the existing test infrastructure and use its established patterns.
+
+Create or extend a dedicated Makeup V2 audit script, following the conventions of the existing module audits.
+
+Suggested path, only if consistent with the repository:
+
+"scripts/audit_makeup_v2.ts"
+
+The suite should include at least 40 meaningful assertions. The number is a target, not permission to create superficial tests.
+
+Cover at least:
+
+Core compatibility
+
+- Existing Makeup V1 audit remains green.
+- Existing makeup booking fields remain backward-compatible.
+- No shadow Core entities.
+
+Scheduling
+
+- Artist overlap prevention.
+- Different artists can work concurrently.
+- Half-open interval boundaries.
+- Self-exclusion when editing.
+- Configurable buffers.
+- Cross-midnight cases where supported.
+- Branch and location conflicts.
+- Inactive/on-leave employee rejection.
+- Unsupported service rejection.
+
+Bridal party
+
+- Multiple members.
+- Multiple artists.
+- Conflicting assignments.
+- Booking linkage.
+- Timeline consistency.
+
+Trial and look management
+
+- Approval workflow.
+- Snapshot stability.
+- Unauthorized approval prevention.
+- Missing-profile state.
+
+Inventory
+
+- Stock deduction.
+- Insufficient-stock handling.
+- Expiry filtering.
+- Batch tracking where implemented.
+- Duplicate consumption prevention.
+- Reversal/correction behavior.
+- QR/barcode lookup.
+- Kit readiness.
+
+Finance and analytics
+
+- Correct revenue definitions.
+- Refund/cancellation treatment.
+- Deposit separation if deposits exist.
+- Cost allocation.
+- Date-range correctness.
+- Zero-data and incomplete-cost handling.
+
+AI and recommendations
+
+- Traceable metrics.
+- No fabricated recommendations.
+- "insufficient_data" safeguards.
+- AI cannot mutate business records.
+- Artist ranking respects eligibility and availability.
+
+Security and isolation
+
+- Business A cannot read or mutate Business B records.
+- Branch restrictions are enforced.
+- Empty/missing tenant IDs are rejected.
+- Unauthorized mutations throw the expected typed error.
+- Core employee ownership is validated.
+- UI visibility is not the sole authorization check.
+
+Persistence and regression
+
+- No hardcoded tenant fallbacks.
+- No direct UI localStorage access.
+- Stable idempotency.
+- Existing module tests remain green.
+- Existing broad regression suite remains green.
+
+Every test must assert meaningful behavior, not merely that a function exists.
+
+24. REQUIRED SOURCE-LEVEL AUDIT
+
+After implementation, inspect the actual changed source and search for:
+
+- Hardcoded demo business/provider/branch IDs outside seed data.
+- Direct "localStorage" access outside approved adapters.
+- Unsafe "as any" casts in services/storage.
+- Duplicate Core entity definitions.
+- UI-only RBAC enforcement.
+- Unvalidated mutations.
+- Unstable transaction IDs.
+- Date/time comparison inconsistencies.
+- Duplicate inventory deductions.
+- AI recommendations without source metrics.
+- Incorrect revenue or cost calculations.
+- Existing V1 contract modifications.
+- Accidental changes to locked modules.
+
+Resolve all Critical, High, and Medium defects before reporting readiness.
+
+Do not suppress compiler errors or weaken types to make tests pass.
+
+Do not modify existing audit scripts simply to force a green result.
+
+25. REQUIRED EXECUTION COMMANDS
+
+Use the actual project commands and report their real outputs.
+
+At minimum, execute:
+
+1. Existing Makeup V1 audit script.
+2. New Makeup V2 audit script.
+3. "npx tsc --noEmit", or the repository's equivalent TypeScript verification.
+4. "npm run build".
+5. Existing broad regression/deep audit suite.
+
+If a command does not exist, report that honestly and identify the appropriate available equivalent.
+
+Do not claim a test passed unless it was actually executed.
+
+Do not report only manually reviewed checks as automated test results.
+
+26. SCOPE CONTROL
+
+Do not:
+
+- Rewrite Core.
+- Rewrite Makeup V1.
+- Rebuild the global sidebar unnecessarily.
+- Modify unrelated locked modules.
+- Introduce a second booking, employee, customer, invoice, payment, or business entity.
+- Add external services or subscriptions.
+- Introduce heavyweight AI/ML dependencies without a concrete need.
+- Add speculative features that cannot be tested.
+- Change the existing application design system.
+- Claim cloud, real-time, or physical hardware integration that does not exist.
+
+If a requirement cannot be implemented safely within the current architecture, document the exact limitation rather than creating a fake implementation.
+
+27. FINAL IMPLEMENTATION REPORT
+
+When finished, provide a factual report with:
+
+1. Files created.
+2. Files modified.
+3. Features implemented by domain.
+4. Existing Core contracts preserved.
+5. RBAC and tenant-isolation evidence.
+6. Scheduling and inventory calculation behavior.
+7. AI grounding and insufficient-data behavior.
+8. V1 audit results.
+9. V2 audit results with exact passed/failed counts.
+10. TypeScript result.
+11. Production build result.
+12. Broad regression result.
+13. Source-level scan findings.
+14. Remaining defects grouped by severity.
+15. Unverified requirements.
+16. Known limitations.
+17. Final status.
+
+Use exactly one of these final statuses:
+
+- "IMPLEMENTATION_INCOMPLETE"
+- "BLOCKED_BY_EXISTING_ARCHITECTURE"
+- "READY_FOR_INDEPENDENT_LOCK_AUDIT"
+
+Only report "READY_FOR_INDEPENDENT_LOCK_AUDIT" if the actual implementation and executed tests support it.
+
+Do not call Makeup V2 LOCKED. A separate adversarial independent lock audit must happen afterward.
+
+FINAL INSTRUCTION
+
+Inspect first. Plan against the real repository. Implement carefully. Preserve V1 and Core. Test actual behavior. Audit the changed source. Run the commands. Report only what the repository proves.
+
+The goal is a reliable, maintainable, commercially useful Makeup V2 that fits the existing Your Day Partner ERP—not a large collection of disconnected screens.

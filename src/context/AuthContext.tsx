@@ -11,6 +11,7 @@ import {
   SubscriptionPlan,
   SubscriptionStatus,
   MarketplaceConnectionStatus,
+  isPlatformRole,
 } from '../types';
 import { storage } from '../services/storage';
 import { subscriptionStorage } from '../services/subscriptionStorage';
@@ -48,6 +49,7 @@ interface AuthContextType {
   refreshState: () => void;
   hasPermission: (action: PermissionAction) => boolean;
   isPlatformAdmin: boolean;
+  isPlatformUser: boolean;
   isOwner: boolean;
   isManager: boolean;
   isBranchManager: boolean;
@@ -94,7 +96,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // businesses accessible to user based on role & assigned list
       const allBiz = storage.getBusinesses(user.providerId);
-      const isFullAdmin = user.role === 'platform_admin' || user.role === 'owner' || user.role === 'manager';
+      const isFullAdmin = isPlatformRole(user.role) || user.role === 'owner' || user.role === 'manager';
       const accessibleBiz = isFullAdmin
         ? allBiz
         : allBiz.filter((b) => user.accessibleBusinessIds.includes(b.id));
@@ -160,7 +162,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const selectBusiness = (businessId: string) => {
     if (
       currentUser &&
-      currentUser.role !== 'platform_admin' &&
+      !isPlatformRole(currentUser.role) &&
       currentUser.role !== 'owner' &&
       currentUser.role !== 'manager' &&
       !currentUser.accessibleBusinessIds.includes(businessId)
@@ -186,7 +188,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const allBranches = storage.getBranches(biz.id);
       const isFullAdmin =
-        currentUser?.role === 'platform_admin' ||
+        isPlatformRole(currentUser?.role) ||
         currentUser?.role === 'owner' ||
         currentUser?.role === 'manager';
 
@@ -219,7 +221,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const selectBranch = (branchId: string) => {
     if (
       currentUser &&
-      currentUser.role !== 'platform_admin' &&
+      !isPlatformRole(currentUser.role) &&
       currentUser.role !== 'owner' &&
       currentUser.role !== 'manager' &&
       !currentUser.accessibleBranchIds.includes('all')
@@ -334,7 +336,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         switchUser,
         refreshState,
         hasPermission,
-        isPlatformAdmin: role === 'platform_admin',
+        isPlatformAdmin: role === 'platform_super_admin' || role === 'platform_admin',
+        isPlatformUser: isPlatformRole(role),
         isOwner: role === 'owner',
         isManager: role === 'manager' || role === 'owner',
         isBranchManager: role === 'branch_manager',

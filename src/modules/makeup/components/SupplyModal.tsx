@@ -72,10 +72,18 @@ export const SupplyModal: React.FC<SupplyModalProps> = ({
       const q = Math.max(0, parseInt(quantity) || 0);
       const th = Math.max(0, parseInt(minThreshold) || 0);
 
+      const resolvedBusinessId = currentBusiness?.id || item?.businessId || '';
+      const resolvedProviderId = item?.providerId || currentBusiness?.providerId || '';
+
+      if (!resolvedBusinessId || !resolvedProviderId) {
+        setError('تعذر تحديد سياق النشاط أو المزود.');
+        return;
+      }
+
       const supplyData: MakeupSupplyItem = {
         id: item ? item.id : `sup_${Date.now()}`,
-        providerId: item?.providerId || currentBusiness?.providerId || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_makeup_1',
+        providerId: resolvedProviderId,
+        businessId: resolvedBusinessId,
         branchId: branchId || undefined,
         name: name.trim(),
         brand: brand.trim(),

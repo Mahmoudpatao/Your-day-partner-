@@ -6,7 +6,7 @@ import { makeupStorage } from '../services/makeupStorage';
 
 export const MakeupReportsView: React.FC = () => {
   const { currentBusiness, currentBranchId, currency } = useAuth();
-  const businessId = currentBusiness?.id || 'biz_makeup_1';
+  const businessId = currentBusiness?.id || '';
   const branchId = currentBranchId !== 'all' ? currentBranchId : undefined;
 
   const artists = useMemo(() => makeupStorage.getArtists(businessId, branchId), [businessId, branchId]);

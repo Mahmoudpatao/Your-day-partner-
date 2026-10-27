@@ -9,7 +9,7 @@ import { storage } from '../../../services/storage';
 
 export const MakeupSuppliesView: React.FC = () => {
   const { currentBusiness, currentBranchId, currentUser, hasPermission } = useAuth();
-  const businessId = currentBusiness?.id || 'biz_makeup_1';
+  const businessId = currentBusiness?.id || '';
   const branchId = currentBranchId !== 'all' ? currentBranchId : undefined;
   const branches = storage.getBranches(businessId);
 

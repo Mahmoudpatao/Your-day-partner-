@@ -62,7 +62,7 @@ export const MakeupBookingModal: React.FC<MakeupBookingModalProps> = ({
       setCustomerId(customers[0]?.id || '');
       setNewCustName('');
       setNewCustPhone('');
-      setBranchId(currentBranchId !== 'all' ? currentBranchId : (branches[0]?.id || 'br_makeup_tagamoa'));
+      setBranchId(currentBranchId !== 'all' ? currentBranchId : (branches[0]?.id || ''));
       setArtistId(artists[0]?.id || '');
       setSelectedAssistantId('');
       setServiceId(services[0]?.id || '');
@@ -150,7 +150,7 @@ export const MakeupBookingModal: React.FC<MakeupBookingModalProps> = ({
         .reduce((sum, a) => sum + a.price, 0);
     }
 
-    const provider = storage.getProviderById(currentBusiness?.providerId || 'prov_egypt_1');
+    const provider = currentBusiness?.providerId ? storage.getProviderById(currentBusiness.providerId) : undefined;
     const isTaxEnabled = provider ? provider.isTaxEnabled : false;
     const taxRate = provider ? provider.taxRate : 0;
 
@@ -184,6 +184,15 @@ export const MakeupBookingModal: React.FC<MakeupBookingModalProps> = ({
     try {
       let finalCustId = customerId;
 
+      const resolvedBusinessId = currentBusiness?.id || '';
+      const resolvedProviderId = currentBusiness?.providerId || '';
+      const resolvedBranchId = branchId || branches[0]?.id || '';
+
+      if (!resolvedBusinessId || !resolvedProviderId) {
+        setError('تعذر تحديد سياق النشاط أو المزود.');
+        return;
+      }
+
       // Handle new customer
       if (customerId === 'new') {
         if (!newCustName.trim() || !newCustPhone.trim()) {
@@ -193,7 +202,7 @@ export const MakeupBookingModal: React.FC<MakeupBookingModalProps> = ({
         finalCustId = `cust_${Date.now()}`;
         const newCust: Customer = {
           id: finalCustId,
-          providerId: currentBusiness?.providerId || 'prov_egypt_1',
+          providerId: resolvedProviderId,
           name: newCustName.trim(),
           phone: newCustPhone.trim(),
           city: 'القاهرة',
@@ -230,8 +239,8 @@ export const MakeupBookingModal: React.FC<MakeupBookingModalProps> = ({
       makeupStorage.createMakeupBooking(
         {
           customerId: finalCustId,
-          businessId: currentBusiness?.id || 'biz_makeup_1',
-          branchId: branchId || branches[0]?.id || 'br_makeup_tagamoa',
+          businessId: resolvedBusinessId,
+          branchId: resolvedBranchId,
           artistId,
           assistantIds: selectedAssistantId ? [selectedAssistantId] : undefined,
           serviceId,

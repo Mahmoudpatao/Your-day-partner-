@@ -10,7 +10,7 @@ import { Button } from '../../../components/common/Button';
 
 export const MakeupAvailabilityView: React.FC = () => {
   const { currentBusiness, currentBranchId, hasPermission } = useAuth();
-  const businessId = currentBusiness?.id || 'biz_makeup_1';
+  const businessId = currentBusiness?.id || '';
   const branchId = currentBranchId !== 'all' ? currentBranchId : undefined;
 
   const [selectedArtistId, setSelectedArtistId] = useState<string>('all');

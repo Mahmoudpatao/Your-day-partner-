@@ -228,12 +228,17 @@ export const SuitModal: React.FC<SuitModalProps> = ({
       return;
     }
 
+    if (!currentBusiness?.id || !currentProvider?.id) {
+      setErrorMsg('سياق المنشأة والمزود غير محدد، يرجى اختيار المنشأة أولاً.');
+      return;
+    }
+
     const suitId = suitToEdit ? suitToEdit.id : 'suit_' + Date.now();
 
     const suitData: Suit = {
       id: suitId,
-      providerId: currentProvider?.id || 'prov_egypt_1',
-      businessId: currentBusiness?.id || 'biz_suits_1',
+      providerId: currentProvider.id,
+      businessId: currentBusiness.id,
       branchId,
       name,
       nameEn: nameEn || name,

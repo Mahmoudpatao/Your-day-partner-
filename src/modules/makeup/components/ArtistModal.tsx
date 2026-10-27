@@ -56,7 +56,7 @@ export const ArtistModal: React.FC<ArtistModalProps> = ({
       setRoleTitle('senior_artist');
       setPhone('+20 1');
       setEmail('');
-      setBranchId(currentBranchId !== 'all' ? currentBranchId : (branches[0]?.id || 'br_makeup_tagamoa'));
+      setBranchId(currentBranchId !== 'all' ? currentBranchId : (branches[0]?.id || ''));
       setExperienceYears('5');
       setRating('4.8');
       setStatus('available');
@@ -83,11 +83,20 @@ export const ArtistModal: React.FC<ArtistModalProps> = ({
         .map((s) => s.trim())
         .filter(Boolean);
 
+      const resolvedBusinessId = currentBusiness?.id || artist?.businessId || '';
+      const resolvedProviderId = artist?.providerId || currentBusiness?.providerId || '';
+      const resolvedBranchId = branchId || branches[0]?.id || '';
+
+      if (!resolvedBusinessId || !resolvedProviderId) {
+        setError('تعذر تحديد سياق النشاط أو المزود.');
+        return;
+      }
+
       const artistData: MakeupArtist = {
         id: artist ? artist.id : `art_${Date.now()}`,
-        providerId: artist?.providerId || currentBusiness?.providerId || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_makeup_1',
-        branchId: branchId || branches[0]?.id || 'br_makeup_tagamoa',
+        providerId: resolvedProviderId,
+        businessId: resolvedBusinessId,
+        branchId: resolvedBranchId,
         name: name.trim(),
         roleTitle,
         phone: phone.trim(),

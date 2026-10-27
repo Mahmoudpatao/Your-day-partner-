@@ -227,9 +227,26 @@ export const SuitBookingModal: React.FC<SuitBookingModalProps> = ({
       return;
     }
 
+    if (!currentBusiness?.id || !currentProvider?.id) {
+      setErrorMessage('سياق المنشأة والمزود غير محدد، يرجى اختيار المنشأة أولاً.');
+      return;
+    }
+
     if (!selectedCustomerId || !selectedSuit || !rentalStartDate || !rentalEndDate) {
       setErrorMessage('يرجى اختيار العميل، البدلة، وتحديد فترة الإيجار (تاريخ الاستلام وتاريخ الإعادة).');
       return;
+    }
+
+    if (assignedEmployeeId) {
+      const emp = storage.getEmployeeById(assignedEmployeeId);
+      if (emp && emp.status === 'on_leave') {
+        setErrorMessage(`الموظف المختار (${emp.name}) في وضع إجازة رسمية، لا يمكن إسناد العمل له.`);
+        return;
+      }
+      if (emp && emp.status === 'inactive') {
+        setErrorMessage(`الموظف المختار (${emp.name}) غير نشط بالنظام.`);
+        return;
+      }
     }
 
     if (!availabilityCheck.isAvailable) {
@@ -260,8 +277,8 @@ export const SuitBookingModal: React.FC<SuitBookingModalProps> = ({
     const newBooking: Booking = {
       id: bookingId,
       bookingNumber,
-      providerId: currentProvider?.id || 'prov_egypt_1',
-      businessId: currentBusiness?.id || 'biz_suits_1',
+      providerId: currentProvider.id,
+      businessId: currentBusiness.id,
       branchId: selectedSuit.branchId,
       customerId: selectedCustomerId,
       weddingId: selectedWeddingId || undefined,
@@ -322,8 +339,8 @@ export const SuitBookingModal: React.FC<SuitBookingModalProps> = ({
       const newInvoice: Invoice = {
         id: invoiceId,
         invoiceNumber,
-        providerId: currentProvider?.id || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_suits_1',
+        providerId: currentProvider.id,
+        businessId: currentBusiness.id,
         branchId: selectedSuit.branchId,
         customerId: selectedCustomerId,
         bookingId,
@@ -377,8 +394,8 @@ export const SuitBookingModal: React.FC<SuitBookingModalProps> = ({
         const newPayment: Payment = {
           id: 'pay_' + Date.now(),
           paymentNumber: 'REC-ST-' + Math.floor(1000 + Math.random() * 9000),
-          providerId: currentProvider?.id || 'prov_egypt_1',
-          businessId: currentBusiness?.id || 'biz_suits_1',
+          providerId: currentProvider.id,
+          businessId: currentBusiness.id,
           branchId: selectedSuit.branchId,
           customerId: selectedCustomerId,
           bookingId,
@@ -399,7 +416,7 @@ export const SuitBookingModal: React.FC<SuitBookingModalProps> = ({
       if (hasFitting && fittingDate) {
         suitStorage.saveFitting({
           id: 'fit_' + Date.now(),
-          businessId: currentBusiness?.id || 'biz_suits_1',
+          businessId: currentBusiness.id,
           branchId: selectedSuit.branchId,
           customerId: selectedCustomerId,
           weddingId: selectedWeddingId || undefined,
@@ -430,7 +447,7 @@ export const SuitBookingModal: React.FC<SuitBookingModalProps> = ({
       if (needsAlteration) {
         suitStorage.saveAlteration({
           id: 'alt_' + Date.now(),
-          businessId: currentBusiness?.id || 'biz_suits_1',
+          businessId: currentBusiness.id,
           branchId: selectedSuit.branchId,
           suitId: selectedSuit.id,
           customerId: selectedCustomerId,

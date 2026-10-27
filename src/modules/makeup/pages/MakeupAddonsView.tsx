@@ -8,7 +8,7 @@ import { Button } from '../../../components/common/Button';
 
 export const MakeupAddonsView: React.FC = () => {
   const { currentBusiness, currentUser, hasPermission, currency } = useAuth();
-  const businessId = currentBusiness?.id || 'biz_makeup_1';
+  const businessId = currentBusiness?.id || '';
 
   const [activeTab, setActiveTab] = useState<'addons' | 'travel'>('addons');
   const [addonModalOpen, setAddonModalOpen] = useState(false);
@@ -40,12 +40,12 @@ export const MakeupAddonsView: React.FC = () => {
 
   const handleSaveZone = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!zoneName.trim()) return;
+    if (!zoneName.trim() || !businessId) return;
 
     try {
       const zoneData: MakeupTravelZone = {
         id: editingZoneId || `zone_${Date.now()}`,
-        providerId: currentBusiness?.providerId || 'prov_egypt_1',
+        providerId: currentBusiness?.providerId || '',
         businessId,
         zoneName: zoneName.trim(),
         fee: Math.max(0, parseFloat(zoneFee) || 0),

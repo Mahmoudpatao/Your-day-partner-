@@ -45,6 +45,9 @@ import {
   Radio,
   UserPlus,
   Activity,
+  Tag,
+  QrCode,
+  HeartHandshake,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -175,12 +178,19 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
     { id: 'dashboard', label: 'لوحة مؤشرات بدل العريس', icon: LayoutDashboard, permission: 'view_dashboard', section: 'main' },
 
     // Specialized Groom Suits Management Section
-    { id: 'suits_list', label: 'كتالوج ومخزون البدلات', icon: Briefcase, permission: 'suit.view', section: 'suit' },
+    { id: 'suits_list', label: 'كتالوج وموديلات البدلات', icon: Briefcase, permission: 'suit.view', section: 'suit' },
+    { id: 'suit_garments', label: 'قطع ومخزون البدلات V2', icon: Tag, permission: 'suit.manage_garments', section: 'suit' },
     { id: 'suit_collections', label: 'المجموعات والمصممون', icon: Layers, permission: 'suit.view', section: 'suit' },
+    { id: 'suit_tailoring', label: 'ورشة الترزي والمقاسات V2', icon: Ruler, permission: 'suit.manage_alterations', section: 'suit' },
     { id: 'suit_fittings', label: 'جدول مواعيد البروفات والقياس', icon: Clock, permission: 'suit.manage_fittings', section: 'suit' },
     { id: 'suit_alterations', label: 'أوامر الخياطة والتعديل', icon: Scissors, permission: 'suit.manage_alterations', section: 'suit' },
+    { id: 'suit_handover', label: 'التسليم والاستلام الرقمي V2', icon: FileCheck, permission: 'suit.manage_handover', section: 'suit' },
+    { id: 'suit_cleaning', label: 'المغاسل ودورة الحياة V2', icon: RotateCcw, permission: 'suit.manage_cleaning', section: 'suit' },
+    { id: 'suit_bundles', label: 'باقات التاكسيدو والإكسسوارات V2', icon: Package, permission: 'suit.manage_pricing', section: 'suit' },
     { id: 'suit_availability', label: 'جدول التوفر والتقويم', icon: Calendar, permission: 'suit.manage_availability', section: 'suit' },
     { id: 'suit_returns', label: 'فحص واسترجاع البدلات', icon: RotateCcw, permission: 'suit.manage_returns', section: 'suit' },
+    { id: 'suit_v2_analytics', label: 'التحليلات وهوامش الربح V2', icon: Activity, permission: 'suit.manage_analytics', section: 'suit' },
+    { id: 'suit_ai_stylist', label: 'المستشار الذكي للأناقة V2', icon: Sparkles, permission: 'suit.manage_ai', section: 'suit' },
     { id: 'suit_reports', label: 'تقارير وإيرادات البدلات', icon: BarChart3, permission: 'suit.view_reports', section: 'suit' },
 
     // Core Shared Section
@@ -278,10 +288,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
     // Specialized Makeup & Beauty Studio Section
     { id: 'makeup_artists', label: 'طاقم خبيرات التجميل', icon: Users, permission: 'makeup.view', section: 'makeup' },
     { id: 'makeup_services', label: 'باقات وخدمات التجميل', icon: Sparkles, permission: 'makeup.manage_services', section: 'makeup' },
+    { id: 'makeup_bridal_party', label: 'مرافقات العروس V2', icon: HeartHandshake, permission: 'makeup.manage_bridal_party', section: 'makeup' },
+    { id: 'makeup_trials', label: 'البروفات والفيس شارت V2', icon: Camera, permission: 'makeup.manage_trials', section: 'makeup' },
+    { id: 'makeup_profiles', label: 'ملفات العرائس والبشرة V2', icon: UserCheck, permission: 'makeup.manage_profiles', section: 'makeup' },
+    { id: 'makeup_kits', label: 'حقائب الخبيرات والمخزون V2', icon: QrCode, permission: 'makeup.manage_kits', section: 'makeup' },
+    { id: 'makeup_dispatch', label: 'التشغيل الميداني والمواقع V2', icon: Navigation, permission: 'makeup.manage_dispatch', section: 'makeup' },
     { id: 'makeup_addons', label: 'الإضافات ورسوم الانتقال', icon: Shield, permission: 'makeup.manage_services', section: 'makeup' },
     { id: 'makeup_availability', label: 'جدول التوفر والتقويم', icon: Calendar, permission: 'makeup.manage_availability', section: 'makeup' },
     { id: 'makeup_portfolio', label: 'معرض الإطلالات والكتالوج', icon: Layers, permission: 'makeup.manage_portfolio', section: 'makeup' },
     { id: 'makeup_supplies', label: 'حقيبة المستحضرات والأدوات', icon: Package, permission: 'makeup.manage_supplies', section: 'makeup' },
+    { id: 'makeup_v2_analytics', label: 'التحليلات وهوامش الربح V2', icon: Activity, permission: 'makeup.manage_analytics', section: 'makeup' },
+    { id: 'makeup_ai_advisor', label: 'المستشار الذكي للتجميل V2', icon: Sparkles, permission: 'makeup.manage_ai', section: 'makeup' },
     { id: 'makeup_reports', label: 'تقارير وإيرادات التجميل', icon: BarChart3, permission: 'makeup.view_reports', section: 'makeup' },
 
     // Core Shared Section
@@ -306,7 +323,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
   }[] = [
     { id: 'dashboard', label: 'لوحة مؤشرات الصالون', icon: LayoutDashboard, permission: 'view_dashboard', section: 'main' },
 
-    // Specialized Barber Section
+    // Specialized Barber Section (V1 + V2)
+    { id: 'barber_squad', label: 'فريق العريس ورفقاء الزفاف V2', icon: Users, permission: 'barber.manage_squad', section: 'barber' },
+    { id: 'barber_workflow', label: 'الجدول الزمني والمسار العكسي V2', icon: Clock, permission: 'barber.manage_workflows', section: 'barber' },
+    { id: 'barber_chairs', label: 'إدارة الكراسي والقدرة الاستيعابية V2', icon: Scissors, permission: 'barber.manage_chairs', section: 'barber' },
+    { id: 'barber_recipes', label: 'وصفات الخدمات ومستهلكات BOM V2', icon: Layers, permission: 'barber.manage_recipes', section: 'barber' },
+    { id: 'barber_mobile', label: 'الإيفاد الخارجي وبوالص الحركة V2', icon: Navigation, permission: 'barber.manage_waybills', section: 'barber' },
+    { id: 'barber_v2_analytics', label: 'تحليلات واقتصاديات الكرسي V2', icon: Activity, permission: 'barber.manage_analytics', section: 'barber' },
+    { id: 'barber_ai_advisor', label: 'المستشار الذكي لإطلالة العريس V2', icon: Sparkles, permission: 'barber.manage_ai', section: 'barber' },
+    { id: 'barber_radar', label: 'رادار العمليات والتنبيهات V2', icon: Radio, permission: 'barber.manage_radar', section: 'barber' },
     { id: 'barber_list', label: 'طاقم الحلاقين والمصففين', icon: Scissors, permission: 'barber.view', section: 'barber' },
     { id: 'barber_services', label: 'باقات وخدمات العريس', icon: Sparkles, permission: 'barber.manage_services', section: 'barber' },
     { id: 'barber_addons', label: 'الإضافات ورسوم الانتقال', icon: Shield, permission: 'barber.manage_services', section: 'barber' },
@@ -336,13 +361,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
   }[] = [
     { id: 'dashboard', label: 'لوحة مؤشرات الزهور', icon: LayoutDashboard, permission: 'view_dashboard', section: 'main' },
 
-    // Specialized Flowers Section
-    { id: 'flower_catalog', label: 'مستودع وخامات الزهور', icon: Package, permission: 'flower.manage_products', section: 'flowers' },
+    // Specialized Flowers V1 + V2 Section
+    { id: 'flower_catalog', label: 'كتالوج وخامات الزهور', icon: Package, permission: 'flower.manage_products', section: 'flowers' },
+    { id: 'flower_designs', label: 'استوديو التصاميم والاعتمادات V2', icon: Flower2, permission: 'flower.manage_designs', section: 'flowers' },
+    { id: 'flower_briefs', label: 'مخططات الزهور وبريف العرسان V2', icon: FileText, permission: 'flower.manage_briefs', section: 'flowers' },
+    { id: 'flower_production', label: 'وصفات BOM وتشغيل الورشة V2', icon: Layers, permission: 'flower.manage_production', section: 'flowers' },
+    { id: 'flower_inventory_v2', label: 'مخزون الزهور وسلسلة التبريد V2', icon: Package, permission: 'flower.manage_inventory', section: 'flowers' },
+    { id: 'flower_procurement', label: 'المشتريات والتوريد المبرد V2', icon: Truck, permission: 'flower.manage_procurement', section: 'flowers' },
+    { id: 'flower_dispatch', label: 'الشحن والتركيب الميداني V2', icon: Navigation, permission: 'flower.manage_dispatch', section: 'flowers' },
+    { id: 'flower_timeline', label: 'الجدول الزمني العكسي V2', icon: Clock, permission: 'flower.manage_availability', section: 'flowers' },
+    { id: 'flower_analytics', label: 'التحليلات وهوامش المساهمة V2', icon: BarChart3, permission: 'flower.manage_analytics', section: 'flowers' },
+    { id: 'flower_ai_advisor', label: 'المستشار الذكي للزهور V2', icon: Sparkles, permission: 'flower.manage_ai', section: 'flowers' },
     { id: 'flower_arrangements', label: 'المسكات وتصاميم القاعات', icon: Flower2, permission: 'flower.manage_arrangements', section: 'flowers' },
     { id: 'flower_services', label: 'باقات الزفاف والخدمات', icon: Sparkles, permission: 'flower.manage_packages', section: 'flowers' },
     { id: 'flower_orders', label: 'عقود وحجوزات الزهور', icon: CalendarDays, permission: 'flower.view', section: 'flowers' },
     { id: 'flower_availability', label: 'جدول التجهيز والتركيب', icon: Calendar, permission: 'flower.manage_availability', section: 'flowers' },
-    { id: 'flower_suppliers', label: 'الموردون والتوصيل المبرد', icon: Truck, permission: 'flower.manage_products', section: 'flowers' },
+    { id: 'flower_suppliers', label: 'دليل الموردين والتوصيل', icon: Truck, permission: 'flower.manage_products', section: 'flowers' },
     { id: 'flower_reports', label: 'تقارير وإيرادات الزهور', icon: BarChart3, permission: 'flower.view_reports', section: 'flowers' },
 
     // Core Shared Section
@@ -369,12 +403,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentView, onNavigate }) => 
     // Specialized Accessories Section
     { id: 'accessory_products', label: 'كتالوج ومخزون التيجان والمجوهرات', icon: Gem, permission: 'accessory.view', section: 'accessories' },
     { id: 'accessory_sets', label: 'أطقم الإكسسوارات الملكية', icon: Crown, permission: 'accessory.view', section: 'accessories' },
+    { id: 'accessory_purchasing', label: 'إدارة المشتريات والموردين', icon: Truck, permission: 'accessory.manage_purchasing', section: 'accessories' },
     { id: 'accessory_services', label: 'خدمات التوصيل والتلميع والبروفات', icon: Sparkles, permission: 'accessory.manage_services', section: 'accessories' },
     { id: 'accessory_inventory', label: 'سجل حركات وتدقيق المخزون', icon: Package, permission: 'accessory.manage_inventory', section: 'accessories' },
     { id: 'accessory_orders', label: 'عقود التأجير والبيع', icon: CalendarDays, permission: 'accessory.manage_bookings', section: 'accessories' },
     { id: 'accessory_returns', label: 'فحص الاسترجاع والتأمين', icon: RotateCcw, permission: 'accessory.manage_returns', section: 'accessories' },
     { id: 'accessory_availability', label: 'جدول التوفر ومواعيد التسليم', icon: Calendar, permission: 'accessory.manage_bookings', section: 'accessories' },
     { id: 'accessory_custom_orders', label: 'الطلبات والتصاميم الخاصة', icon: Sparkles, permission: 'accessory.manage_custom_orders', section: 'accessories' },
+    { id: 'accessory_ai_insights', label: 'التحليل الذكي', icon: Sparkles, permission: 'accessory.manage_ai', section: 'accessories' },
     { id: 'accessory_reports', label: 'تقارير وإيرادات الإكسسوارات', icon: BarChart3, permission: 'accessory.view_reports', section: 'accessories' },
 
     // Core Shared Section

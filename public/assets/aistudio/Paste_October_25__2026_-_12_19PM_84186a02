@@ -1,0 +1,916 @@
+YOUR DAY PARTNER — BARBERS V2
+
+FULL IMPLEMENTATION MASTER PROMPT
+
+Grooming Operations, Groom Squad, Smart Capacity, Inventory, Finance, Analytics, AI & Operations Radar
+
+1. ROLE AND OBJECTIVE
+
+Act as a Principal Software Architect, Senior TypeScript Engineer, ERP Domain Specialist, QA Automation Engineer, and Security Reviewer.
+
+You are working directly inside the existing "Your Day Partner" repository.
+
+Your mission is to inspect, design, implement, test, and independently audit Barbers V2 as a complete production-oriented expansion of the existing Barbers V1 module.
+
+Do not merely produce a plan, a mockup, a report, or a list of proposed files. Implement the actual functionality in the repository, integrate it with the existing application, run the available tests and build, fix defects introduced by your changes, and provide an evidence-based final report.
+
+The implementation must preserve the existing Core architecture, Barbers V1 behavior, other business modules, shared booking/finance contracts, and current design system.
+
+Do not claim a feature is complete unless its actual implementation and relevant behavioral tests support that claim.
+
+---
+
+2. PROJECT CONTEXT
+
+Your Day Partner is an Arabic-first, multi-tenant wedding-services ERP SaaS.
+
+The existing Core includes canonical entities such as:
+
+- User
+- Provider
+- Business
+- Branch
+- Employee
+- Customer
+- Wedding
+- Booking
+- Service
+- Product
+- Invoice
+- Payment
+- Message
+- Notification
+- Report
+- BusinessSubscription
+
+Inspect the real source before relying on this list. The actual repository is authoritative.
+
+Existing Barber V1
+
+Previously identified files include:
+
+- "src/modules/barber/types/index.ts"
+- "src/modules/barber/barberStorage.ts"
+- "src/modules/barber/barberTimeUtils.ts"
+- "src/modules/barber/demoData.ts"
+
+Previously identified V1 functionality includes:
+
+- Barber profiles and management
+- Services and add-ons
+- Supplies and travel zones
+- Availability and booking collision checks
+- Pricing, discounts, deposits, and tax configuration
+- Canonical Booking creation
+- Optional invoice/payment integration
+- Reports and module navigation
+
+Verify these paths and capabilities before implementation.
+
+Existing development environment
+
+The repository uses React, Vite, and TypeScript. The build command has previously been:
+
+"tsc -b && vite build"
+
+Existing storage is local/mock storage. Real backend integration is not currently authorized.
+
+Historical reported regression baseline
+
+Earlier reports stated:
+
+- Barber V1 audit: 37/37
+- Independent deep audit: 79/79
+- Flowers V2 audit: 93/93
+- Makeup V2 audit: 63/63
+- Broad regression audit: 40/40
+- TypeScript: zero errors
+- Production build: successful
+
+These are historical reports, not proof of the current repository's condition. Rerun the available relevant checks and report actual results.
+
+---
+
+3. NON-NEGOTIABLE ARCHITECTURAL RULES
+
+3.1 Preserve Core
+
+- Reuse canonical Core entities and IDs.
+- Never create duplicate Customer, Employee, Booking, Wedding, Invoice, Payment, Product, or Business entities.
+- Keep the existing "booking.barberDetails" contract compatible with existing consumers.
+- If V2 needs additional booking metadata, use a safely additive extension or a separate module-owned metadata structure compatible with the real Core model.
+- Do not silently change shared entity semantics.
+- Do not rewrite the global architecture.
+
+3.2 Preserve Barbers V1
+
+- Treat V1 as a working compatibility baseline.
+- Do not remove or rename V1 exports.
+- Do not delete existing V1 screens, storage keys, routes, or behaviors.
+- Do not add required fields to V1 interfaces that invalidate existing records.
+- Do not migrate or rewrite V1 data destructively.
+- Do not replace existing V1 storage with a new incompatible storage implementation.
+- Keep V1 usable while V2 features are added.
+- Make additive changes wherever possible.
+
+3.3 Multi-tenant isolation
+
+- Every V2 business-owned record must have explicit tenant/business identity.
+- Use canonical branch references according to the existing Core conventions.
+- Never silently fall back to "biz_barber_1" or another hardcoded business when tenant context is missing.
+- Fail safely if business context is absent.
+- Validate business and branch ownership at service boundaries.
+- Never allow one business to read or modify another business's records.
+- Do not rely on UI filtering as the only security boundary.
+
+3.4 Technology and infrastructure
+
+- Use the existing stack and dependencies.
+- Do not introduce Firebase, a remote database, backend services, real payment gateways, external AI APIs, or paid infrastructure.
+- Keep the implementation compatible with the existing local/mock data architecture.
+- Do not introduce dependencies unless essential and explicitly justified.
+- Do not claim real-time multi-device synchronization when using local storage.
+
+3.5 Implementation discipline
+
+- Inspect before editing.
+- Implement complete domain behavior rather than decorative screens.
+- Use strongly typed contracts.
+- Avoid "any", unsafe assertions, duplicated business logic, and magic values.
+- Reuse existing utilities and Core services.
+- Use deterministic identifiers or the repository's established safe ID strategy.
+- Do not use timestamps or random numbers alone as idempotency keys.
+- Keep changes scoped to Barbers V2, its necessary integration points, and directly related tests.
+- Avoid unrelated refactoring.
+- Never suppress TypeScript errors simply to make the build pass.
+
+---
+
+4. REQUIRED V2 ARCHITECTURE
+
+First inspect the repository and create a concise internal implementation map.
+
+Then establish a modular V2 architecture consistent with actual project conventions.
+
+Possible file organization, subject to repository inspection:
+
+- "src/modules/barber/types/v2.ts"
+- "src/modules/barber/barberV2Storage.ts"
+- "src/modules/barber/demoDataV2.ts"
+- Additional focused services or utilities for inventory, workflow, capacity, finance, and operations where justified
+- Dedicated V2 views and components following existing module conventions
+- Additive navigation and permission integration
+- Focused behavioral and regression tests
+
+Do not create all these files blindly. Choose the smallest coherent architecture that fully implements the requirements.
+
+Keep V1 and V2 storage separate when necessary. Use versioned keys such as:
+
+- "ydp_barber_v2_chairs"
+- "ydp_barber_v2_groom_profiles"
+- "ydp_barber_v2_squads"
+- "ydp_barber_v2_style_presets"
+- "ydp_barber_v2_service_recipes"
+- "ydp_barber_v2_consumable_movements"
+- "ydp_barber_v2_workflows"
+- "ydp_barber_v2_waybills"
+- "ydp_barber_v2_operations_radar"
+
+Use the repository's existing storage abstraction if one exists. Do not introduce duplicate stores or alternate keys for the same logical V2 entity.
+
+---
+
+5. DOMAIN 1 — GROOM CLIENT CRM
+
+Build a customer grooming profile and relationship-management capability.
+
+Required functionality
+
+- Link profiles to canonical Core Customer IDs.
+- Store explicit business and branch ownership.
+- Capture preferred haircuts, beard styles, grooming preferences, and service preferences.
+- Store appropriate customer-approved reference descriptions or catalog references.
+- Track grooming visits using references to canonical bookings and completed services.
+- Record staff notes with clear authorship.
+- Separate customer-provided preferences from internal operational notes.
+- Show upcoming appointments and relevant previous visits.
+- Support searching and filtering customers.
+- Prevent duplicate profiles for the same customer within the same tenant according to an explicit identity rule.
+- Support profile creation, editing, viewing, and applicable permissions.
+
+Do not create a duplicate Customer entity.
+
+Do not store unnecessary sensitive personal data.
+
+Do not claim to analyze photographs or infer physical characteristics unless a real, explicitly implemented and appropriate feature exists.
+
+---
+
+6. DOMAIN 2 — SMART CHAIRS, STATIONS AND CAPACITY
+
+Implement actual operational capacity management, not just barber availability.
+
+Required functionality
+
+- Manage barber chairs.
+- Manage wash stations.
+- Manage preparation or finishing stations where applicable.
+- Associate resources with the correct business and branch.
+- Track station status: active, inactive, or maintenance.
+- Assign stations to sessions and customers.
+- Prevent overlapping reservations of the same exclusive resource.
+- Respect half-open time intervals "[start, end)" so an appointment ending at 12:00 does not conflict with one beginning at 12:00.
+- Validate duration, start/end times, and relevant buffer times.
+- Account for cross-midnight intervals.
+- Distinguish barber conflicts from chair conflicts and station conflicts.
+- Provide availability checks before confirming an assignment.
+- Support walk-in queue entries with estimated wait time where the available data supports a meaningful estimate.
+- Track occupancy by branch and time window.
+- Handle resource deactivation without silently deleting historical assignments.
+
+Required adversarial cases
+
+- Two appointments requesting the same chair simultaneously.
+- Two appointments requesting different chairs but the same barber.
+- Two different barbers sharing one wash station at overlapping times.
+- Appointment boundaries that touch but do not overlap.
+- Cross-midnight appointments.
+- Inactive or maintenance station.
+- Missing tenant context.
+- A resource belonging to another business.
+- A cancelled booking releasing its resource correctly.
+
+---
+
+7. DOMAIN 3 — GROOM SQUAD
+
+Build a complete group-preparation workflow for the groom and wedding party.
+
+Required functionality
+
+- Create a groom squad associated with the relevant canonical Booking or Wedding where supported by the existing model.
+- Track individual members independently.
+- Allow members to be linked to existing Core Customers where available, while supporting guests who are not registered customers.
+- Assign different services to different members.
+- Assign barbers and stations to each member.
+- Track each member's appointment, arrival, preparation, and readiness status.
+- Support individual member pricing and confirmed service snapshots.
+- Track deposits and outstanding balances through existing finance abstractions where applicable.
+- Calculate group-level estimated duration based on actual schedules, service durations, and available capacity.
+- Detect bottlenecks where multiple members depend on the same barber or station.
+- Track a target ready-by time before the wedding departure or Zaffa.
+- Show which members are ready, in progress, delayed, or not checked in.
+- Support cancellation of an individual member without corrupting the rest of the group.
+- Preserve audit history of meaningful status changes.
+
+Never assume that all group members share the same package or price.
+
+Never charge or invoice the same commercial item twice because it appears in both a group and an individual record.
+
+---
+
+8. DOMAIN 4 — WEDDING PACKAGES AND STYLE PRESETS
+
+Build structured wedding grooming packages and reusable style presets.
+
+Required functionality
+
+- Create style presets from explicit catalog entries and staff-approved descriptions.
+- Support trial sessions before the wedding.
+- Support wedding-day sessions.
+- Support multiple services and add-ons per package.
+- Allow package sessions to be scheduled and completed independently.
+- Track approval of a proposed grooming style by the customer.
+- Preserve the selected style and confirmed commercial terms for each booking/session.
+- Support revision history for relevant package or style approvals.
+- Display what is included and excluded in each package.
+- Support branch-specific catalog availability where the current architecture permits it.
+- Use the existing tax and pricing configuration rather than creating an independent tax engine.
+
+Immutable commercial snapshots
+
+A confirmed booking/session snapshot must preserve:
+
+- Service identifiers
+- Confirmed descriptions where required
+- Quantities and units where applicable
+- Agreed unit prices
+- Discounts
+- Tax inputs or configuration references
+- Final confirmed totals
+- Snapshot revision and provenance
+- Related booking/session identity
+
+Do not identify snapshots using only "serviceId + eventDate".
+
+Multiple bookings can use the same service on the same day. The snapshot identity must distinguish the actual booking/session and revision.
+
+Once confirmed, snapshots must not change when the live service catalog is edited. New changes should create a new explicit revision or commercial record according to the established domain rules.
+
+---
+
+9. DOMAIN 5 — EMPLOYEES, SKILLS AND COMMISSIONS
+
+Extend barber staffing operations by reusing Core Employee.
+
+Required functionality
+
+- Link barber profiles to canonical Employee IDs.
+- Validate the association against the correct business and branch.
+- Track relevant barber skills and qualified services.
+- Assign team members to bookings, squad members, sessions, and stations.
+- Respect staff availability, leave, and inactive status based on the actual existing model.
+- Prevent assignments to unavailable staff.
+- Support configurable commission policies, such as percentage, fixed amount, or service-specific rules where appropriate.
+- Record commission calculation inputs and outcomes as a traceable ledger.
+- Link ledger entries to their source booking, service, and session where applicable.
+- Prevent duplicate commission entries for the same eligible source event.
+- Handle cancellation, refunds, and corrections through explicit reversal or adjustment records instead of silently overwriting financial history.
+- Provide employee-level service and commission summaries according to permissions.
+
+Do not create a second employee-management system.
+
+Do not claim to implement payroll or salary payments.
+
+---
+
+10. DOMAIN 6 — SERVICE RECIPES AND CONSUMABLE INVENTORY
+
+Extend supplies into an auditable inventory-consumption system.
+
+Required functionality
+
+- Define a service recipe/BOM for each applicable service.
+- Reference canonical Product IDs or existing inventory items where supported.
+- Specify quantity and unit consumed per service.
+- Support stock receiving, consumption, returns, damage, waste, and adjustments.
+- Record who initiated or approved each movement where the permission model supports it.
+- Associate movements with the relevant booking, session, service, or receiving record.
+- Track current quantities and shortage thresholds.
+- Display low-stock alerts.
+- Prevent negative stock unless the existing product policy explicitly allows it.
+- Validate all quantities and units.
+- Maintain an auditable movement ledger.
+- Support receiving partial quantities and recording damaged quantities.
+- Ensure duplicate submissions do not deduct or receive stock twice.
+
+Inventory integrity
+
+Use a stable idempotency key tied to the source operation. The same source operation retried must not create duplicate movements.
+
+For receiving records, distinguish gross received quantity from damaged quantity. Net usable stock must follow the actual recorded movements.
+
+Do not implement stock consumption merely because a booking was created. Define and enforce the correct operational trigger, such as completion of the relevant service or an explicit authorized consumption event.
+
+Do not delete historical stock movements to correct mistakes. Use explicit reversal/adjustment entries.
+
+If V1 has an existing supply model, preserve it and provide a deliberate compatibility layer rather than maintaining two contradictory stock balances.
+
+---
+
+11. DOMAIN 7 — GROOMING WORKFLOW
+
+Implement a traceable workflow from arrival to final readiness.
+
+Suggested stages
+
+1. Check-in
+2. Consultation
+3. Wash/preparation
+4. Haircut
+5. Beard grooming
+6. Facial or care service, if purchased
+7. Dressing/preparation, if included
+8. Final touch-up
+9. Ready for Zaffa
+
+Not every booking requires every stage. Stage requirements must be derived from the actual selected services/package rather than forcing all customers through every step.
+
+Required functionality
+
+- Create workflow instances linked to canonical bookings and applicable squad members.
+- Track each stage's status, assigned employee, station, planned start/end, and actual start/end.
+- Enforce valid stage transitions.
+- Prevent completing a stage before its prerequisites are satisfied.
+- Support explicit cancellation and authorized correction rules.
+- Calculate remaining preparation time from actual durations and pending stages.
+- Track the target ready-by time and actual readiness time.
+- Detect delays and identify the stage causing the bottleneck.
+- Preserve meaningful transition history.
+- Handle retries idempotently.
+- Prevent duplicate stage completion from triggering duplicate inventory or commission operations.
+
+Reverse scheduling
+
+Where service durations and resource availability are known, estimate the latest sensible start time needed to achieve the required ready-by time.
+
+If required durations, resources, or dependencies are missing, show that the estimate is incomplete rather than inventing a reliable-looking schedule.
+
+---
+
+12. DOMAIN 8 — MOBILE GROOMING AND DISPATCH
+
+Extend existing travel-zone and mobile-service capabilities.
+
+Required functionality
+
+- Create mobile grooming jobs/waybills.
+- Link each job to the relevant canonical booking/session.
+- Record destination, service window, assigned employee, and required tools/consumables.
+- Track dispatch status: planned, assigned, en route, arrived, in service, completed, cancelled, or delayed where applicable.
+- Record estimated travel time and actual timestamps.
+- Track travel fees separately from travel expenses.
+- Detect overlapping assignments for the same employee.
+- Detect impossible or conflicting service windows based on known durations.
+- Support manual arrival check-in.
+- Allow location-verified check-in only when a real location source exists.
+- Clearly distinguish manual evidence from verified location evidence.
+- Preserve a record of dispatch status changes.
+
+Do not fabricate GPS coordinates, travel times, route calculations, or proof of arrival.
+
+Do not add a map or external navigation service unless already supported and authorized by the repository.
+
+---
+
+13. DOMAIN 9 — FINANCE AND UNIT ECONOMICS
+
+Use existing Core invoices, payments, tax settings, and money conventions.
+
+Required functionality
+
+- Summarize service revenue.
+- Summarize confirmed booking/session revenue.
+- Track barber commission costs.
+- Track consumable cost of goods sold where reliable cost data exists.
+- Track mobile travel expenses.
+- Support configurable overhead allocation policies.
+- Calculate estimated and realized profitability separately.
+- Distinguish gross revenue, discounts, taxes, refunds, expenses, and net contribution according to the existing finance model.
+- Provide package-level and squad-level financial summaries without double counting.
+- Support branch-level summaries subject to permissions.
+- Track missing cost inputs and incomplete calculations.
+- Reconcile summaries against the underlying invoice/payment records where the model supports reconciliation.
+- Handle cancellations and refunds according to existing Core finance contracts.
+
+Critical financial rules
+
+- Do not create duplicate Invoice or Payment entities.
+- Do not treat a booking deposit as additional revenue on top of the same invoice total.
+- Do not count both squad totals and member totals as separate revenue.
+- Do not assume that an issued invoice is paid.
+- Do not hardcode a universal 40% travel-expense allocation.
+- Any estimated expense or overhead rate must come from an explicit configurable policy and be labeled as an estimate.
+- Do not claim profitability is exact when cost data is incomplete.
+- Preserve the central EGP and tax conventions already used by the repository.
+
+---
+
+14. DOMAIN 10 — ANALYTICS AND BUSINESS INTELLIGENCE
+
+Create useful, operationally grounded analytics.
+
+Required reports
+
+- Revenue by day, week, month, and year.
+- Bookings and completed services by period.
+- Service/package demand.
+- Barber productivity and service volume.
+- Commission summaries.
+- Chair and station occupancy.
+- Peak hours and waiting times where recorded data supports them.
+- Groom squad completion and readiness performance.
+- Inventory consumption, wastage, and shortage frequency.
+- Mobile grooming workload and travel expenses.
+- Estimated versus realized contribution.
+- Returning-customer trends where customer identity and history are reliable.
+- Branch comparisons subject to access permissions.
+
+Analytics rules
+
+- Respect business and branch filters.
+- Use explicit time ranges.
+- Define how cancellations, refunds, incomplete bookings, and taxes are handled.
+- Avoid double counting.
+- Show unavailable or incomplete data explicitly.
+- Do not fabricate historical records to make charts look populated.
+- Do not present a correlation as a proven cause.
+- Keep computations testable and separate from UI rendering.
+
+---
+
+15. DOMAIN 11 — GROUNDED AI ASSISTANT
+
+Implement a deterministic, grounded assistant capability using existing local data. Do not add an external AI API or model integration.
+
+The implementation may use rule-based recommendations and explainable summaries. Label this honestly as a local rule-based assistant, not a trained machine-learning model.
+
+Supported use cases
+
+- Can the salon prepare the groom squad before a given deadline?
+- Which known resource conflicts need attention?
+- Which services are appropriate for the customer's explicitly selected preferences and budget?
+- Which consumables are low or insufficient for known upcoming work?
+- Which appointments are at risk of delay?
+- Which available package fits a stated budget and service requirement?
+- Which operational issue should be addressed first based on explicit priority rules?
+
+Requirements
+
+- Read only from authorized, actual system records.
+- Respect tenant isolation, branch access, and RBAC.
+- Include source record references or an explanation of the evidence used.
+- Explain missing inputs and uncertainty.
+- Never invent availability, prices, stock quantities, schedules, or financial values.
+- Never infer sensitive attributes or make unsupported judgments from appearance.
+- Treat recommendations as advisory.
+- Do not execute bookings, payments, stock movements, or other mutations simply because a recommendation exists.
+- Keep the assistant logic separate from the UI and test its rules independently.
+
+---
+
+16. DOMAIN 12 — OPERATIONS RADAR
+
+Build an actionable operational overview for the owner/manager and authorized branch staff.
+
+Required alerts
+
+- Barber availability conflicts.
+- Chair/station double booking.
+- Wash station bottlenecks.
+- Groom squad readiness at risk.
+- Delayed workflow stages.
+- Missing staff assignments.
+- Low stock or insufficient consumables for known services.
+- Mobile dispatch delays.
+- Missing cost data affecting profitability calculations.
+- Incomplete bookings or operational records that require attention.
+
+Requirements
+
+- Each alert must have a clear severity, source reference, timestamp, and status.
+- Support acknowledging and resolving alerts where appropriate.
+- Do not mark an alert resolved while its underlying condition remains active unless the alert type explicitly allows dismissal.
+- Avoid duplicate alerts for the same unresolved condition.
+- Apply business and branch isolation.
+- Provide direct navigation to the relevant record using existing route patterns.
+- Use real computed data, not hardcoded warning counts.
+- Do not represent an estimated risk as a confirmed failure.
+
+---
+
+17. USER INTERFACE AND DESIGN SYSTEM
+
+Follow the existing Your Day Partner design system.
+
+Visual direction
+
+- Premium, bright, clean, modern wedding-tech SaaS.
+- Arabic-first interface.
+- Correct RTL layout.
+- Cairo font, consistent with the project.
+- Responsive desktop, laptop, and tablet layouts.
+- Existing purple brand palette:
+  - Primary: "#582F8E"
+  - Secondary: "#7C43C7"
+  - Light purple: "#F3EAFA"
+  - Background: "#F8FAFC"
+  - Card: "#FFFFFF"
+  - Text: "#1E293B"
+  - Muted text: "#64748B"
+  - Border: "#E2E8F0"
+- Cards around 16px radius.
+- Buttons around 10–12px radius.
+- Clear hierarchy, readable data tables, useful empty states, loading states, and error states.
+
+Avoid:
+
+- Dark-mode redesign.
+- Gold/yellow styling.
+- Excessive gradients or glass effects.
+- Heavy shadows.
+- Decorative elements that reduce information density.
+- Unnecessary redesign of existing Core components.
+
+Required V2 views
+
+Implement appropriate views consistent with the current navigation and routing architecture for:
+
+1. Groom CRM
+2. Chairs and Stations
+3. Groom Squad
+4. Wedding Packages and Style Presets
+5. Workflow and Readiness Board
+6. Service Recipes and Consumable Inventory
+7. Mobile Grooming and Dispatch
+8. Finance and Unit Economics
+9. Analytics
+10. AI Assistant
+11. Operations Radar
+
+These views must be connected to working data operations, validation, permission checks, and error handling.
+
+Do not create a separate route or duplicate screen if an equivalent reusable existing view already satisfies the requirement.
+
+Do not build static dashboards that merely display sample numbers without linking to functional state.
+
+---
+
+18. PERMISSIONS AND SECURITY
+
+Inspect the existing RBAC model and permission naming conventions.
+
+Add only the V2 permissions genuinely required, following the existing patterns.
+
+Potential permission areas include:
+
+- Groom profile view/manage
+- Chair and station management
+- Groom squad management
+- Groom workflow management
+- Service recipe and inventory management
+- Mobile dispatch management
+- Commission and financial reporting
+- Analytics access
+- AI assistant access
+- Operations Radar access
+
+These are conceptual areas, not mandatory exact permission names. Use the repository's existing naming conventions.
+
+Required rules
+
+- Platform Admin permissions must remain distinct from Business Owner permissions.
+- Business Owners must not automatically gain Platform Admin powers.
+- Branch Managers must not access unrelated branches unless existing policy explicitly grants it.
+- Accountants must not automatically gain permission to change grooming workflows or staff assignments.
+- Staff must not automatically gain access to confidential financial reports.
+- UI hiding is not sufficient; service-level operations must enforce permissions.
+- Missing user or business context must fail safely.
+- Validate ownership for all referenced entities.
+- Avoid permissive defaults and broad grants.
+- Preserve all existing role behavior.
+
+---
+
+19. STORAGE, DATA VALIDATION AND MIGRATION SAFETY
+
+- Use the existing storage abstraction and conventions.
+- Keep V2 records isolated from V1 storage unless a deliberate compatibility adapter is necessary.
+- Validate loaded and persisted data at appropriate boundaries.
+- Handle malformed or outdated local storage gracefully.
+- Never silently overwrite valid existing user data with demo data.
+- Seed demo data only through the existing safe demo initialization convention.
+- Keep demo records explicitly identified as demo records when the architecture supports that.
+- Preserve historical records.
+- Use stable IDs and idempotency references.
+- Ensure retries do not duplicate financial entries, workflow transitions, or inventory movements.
+- Ensure cancellation and reversal flows maintain consistent history.
+- Do not claim local storage is secure against users with direct device/browser access.
+- Document limitations inherent in the current mock/local architecture.
+
+---
+
+20. TESTING REQUIREMENTS
+
+Build meaningful behavioral tests using the repository's existing test infrastructure.
+
+Do not create a large suite of assertions that merely check constants or that functions exist.
+
+Target at least 65 meaningful V2 behavioral assertions, distributed across the domains. If the repository's testing conventions differ, follow the established infrastructure while maintaining comparable coverage.
+
+Required test categories
+
+CRM
+
+- Tenant isolation
+- Profile uniqueness
+- Canonical customer references
+- Preference updates
+- Historical visit references
+
+Capacity
+
+- Same-chair collision
+- Same-barber collision
+- Shared-station collision
+- Non-overlapping boundaries
+- Cross-midnight intervals
+- Cancelled booking release
+- Inactive station rejection
+
+Groom Squad
+
+- Individual member services
+- Mixed registered/unregistered members
+- Per-member status tracking
+- Ready-by calculations
+- Partial cancellation
+- Duplicate billing prevention
+
+Packages and snapshots
+
+- Trial and wedding-day sessions
+- Price snapshot stability
+- Revision identity uniqueness
+- Multiple bookings on the same day
+- Package modification after confirmation
+
+Employees and commissions
+
+- Canonical Employee association
+- Inactive staff rejection
+- Commission calculation consistency
+- Duplicate commission prevention
+- Reversal/adjustment behavior
+
+Inventory
+
+- Recipe validation
+- Receiving and damaged stock
+- Service consumption
+- Idempotent retries
+- Negative-stock policy
+- Tenant isolation
+- Movement reversal
+
+Workflow
+
+- Valid transitions
+- Invalid transition rejection
+- Stage dependency enforcement
+- Duplicate completion protection
+- Readiness delay detection
+- Reverse scheduling with missing inputs
+
+Mobile
+
+- Dispatch assignment
+- Employee schedule conflict
+- Manual check-in labeling
+- Unverified GPS handling
+- Travel fee/expense separation
+
+Finance and analytics
+
+- Deposit/invoice non-duplication
+- Refund treatment
+- Revenue and expense separation
+- Incomplete cost inputs
+- Time-window filtering
+- Branch isolation
+- Group/member aggregation without double counting
+
+AI and Operations Radar
+
+- Grounded responses
+- Missing-data disclosure
+- Tenant isolation
+- No unauthorized financial access
+- Advisory-only actions
+- Duplicate alert suppression
+- Alert resolution behavior
+
+Required regression checks
+
+Run the existing applicable scripts, including where available:
+
+- "npx tsx scripts/audit_barber_module.ts"
+- "npx tsx scripts/independent_deep_audit_barbers.ts"
+- The existing broad regression audit
+- Existing module audits relevant to shared Core contracts
+- "npx tsc --noEmit"
+- "npm run build"
+
+Inspect "package.json" and the scripts directory to identify actual commands.
+
+Report the actual results. Do not fabricate pass counts.
+
+Fix defects introduced by V2. If a pre-existing unrelated failure blocks a test, identify it precisely and avoid unauthorized unrelated refactoring.
+
+---
+
+21. INDEPENDENT ADVERSARIAL AUDIT
+
+After implementation, conduct a separate review of the actual changed source code and tests.
+
+Do not rely solely on the implementation summary or test names.
+
+Inspect the implementation for:
+
+- Tenant data leakage
+- Branch isolation failures
+- RBAC bypasses
+- Race conditions or duplicate operations
+- Inventory double deductions
+- Duplicate invoice/payment/commission records
+- Incorrect cancellation and refund behavior
+- Chair/station over-allocation
+- Incorrect interval boundaries
+- Cross-midnight scheduling errors
+- Groom squad deadline miscalculations
+- Snapshot collisions or mutability
+- Unsafe type assertions
+- Implicit default tenant IDs
+- "Date.now()"/"Math.random()" used as sole idempotency identity
+- Hardcoded financial assumptions
+- Unsupported AI claims
+- Fake GPS verification
+- Data loss during storage initialization
+- V1 compatibility regressions
+- Navigation and permission inconsistencies
+- Accessibility and RTL issues
+
+For every defect found:
+
+1. Assign a severity: Critical, High, Medium, or Low.
+2. Identify the affected file and function.
+3. Explain a reproducible failure scenario.
+4. Fix it if it is within the authorized scope.
+5. Add a behavioral regression test.
+6. Re-run relevant checks.
+
+If a defect cannot safely be fixed within scope, report it as an unresolved blocker. Do not claim a clean audit while known high-severity defects remain.
+
+---
+
+22. EXECUTION ORDER
+
+Execute the project in these phases, but complete the entire authorized Barbers V2 implementation in this task:
+
+1. Repository inspection and architectural mapping.
+2. Domain contracts and permissions.
+3. Storage and domain services.
+4. CRM and capacity management.
+5. Groom Squad and wedding packages.
+6. Employee assignments and commission ledger.
+7. Inventory recipes and movement ledger.
+8. Groom workflow and reverse scheduling.
+9. Mobile grooming and dispatch.
+10. Finance and unit economics.
+11. Analytics and grounded AI.
+12. Operations Radar.
+13. UI, navigation, and responsive integration.
+14. Behavioral tests and V1/Core regression.
+15. Independent adversarial audit.
+16. Final verification and report.
+
+Do not stop after producing a plan or creating types if the repository and available execution environment permit the full implementation.
+
+If a real architectural dependency, unavailable infrastructure, or execution limit prevents completion, finish all safe independent work, clearly report what is implemented, and list exactly what remains incomplete. Never mislabel incomplete work as complete.
+
+Do not weaken acceptance criteria merely to finish faster.
+
+---
+
+23. DEFINITION OF DONE
+
+Barbers V2 can be reported as implementation-complete only if:
+
+- All twelve domains are implemented to the extent supported by the current architecture.
+- All relevant views are connected to real V2 operations.
+- Canonical Core entities are reused.
+- Barbers V1 remains backward compatible.
+- Tenant and branch isolation are enforced in data operations.
+- RBAC is enforced beyond UI visibility.
+- Financial records are not duplicated.
+- Inventory movements are idempotent and auditable.
+- Scheduling prevents conflicting resource allocations.
+- Workflow transitions are validated and traceable.
+- AI is grounded, honest about missing data, and advisory-only.
+- Meaningful behavioral tests cover the critical rules.
+- Applicable TypeScript and build checks pass.
+- Relevant V1 and Core regression tests pass, or any pre-existing failures are explicitly documented.
+- The independent adversarial audit has no unresolved Critical or High defects.
+- Any remaining Medium or Low issues are explicitly listed.
+- No unrelated architecture changes were introduced.
+
+A passing build alone is not proof of completion.
+
+---
+
+24. REQUIRED FINAL REPORT
+
+Return a detailed, evidence-based report containing:
+
+1. Final status: "IMPLEMENTATION_COMPLETE", "IMPLEMENTATION_INCOMPLETE", or "BLOCKED".
+2. Actual files created and modified.
+3. Implemented functionality for each of the twelve domains.
+4. New routes, views, services, storage keys, and permissions.
+5. Core compatibility and V1 backward-compatibility assessment.
+6. Actual test commands and pass/fail counts.
+7. TypeScript and production build results.
+8. Independent audit findings by severity.
+9. Defects fixed and regression tests added.
+10. Known limitations, especially local/mock storage, absent backend synchronization, absent real AI integration, and absent verified GPS if applicable.
+11. Remaining work, if any.
+12. An explicit statement distinguishing implemented and tested features from planned or partially implemented features.
+
+Do not claim production readiness for backend, security, payment, GPS, or synchronization capabilities that do not exist in this repository.
+
+Do not declare the module formally locked unless all acceptance criteria are satisfied and a separate final lock audit has actually been performed.
+
+FINAL INSTRUCTION
+
+Start by inspecting the actual repository and its existing architecture. Then implement Barbers V2 comprehensively within the authorized project boundaries, verify every meaningful behavior, fix introduced defects, run the regression suite, conduct an independent adversarial audit, and return the factual final report.
+
+Preserve the Core. Preserve V1. Implement real functionality, not superficial screens. Never fabricate tests or completion status.

@@ -67,6 +67,13 @@ import { SuitAlterationsView } from '../../modules/suits/pages/SuitAlterationsVi
 import { SuitAvailabilityView } from '../../modules/suits/pages/SuitAvailabilityView';
 import { SuitReturnsView } from '../../modules/suits/pages/SuitReturnsView';
 import { SuitReportsView } from '../../modules/suits/pages/SuitReportsView';
+import { SuitV2GarmentsView } from '../../modules/suits/pages/SuitV2GarmentsView';
+import { SuitV2TailoringView } from '../../modules/suits/pages/SuitV2TailoringView';
+import { SuitV2HandoverView } from '../../modules/suits/pages/SuitV2HandoverView';
+import { SuitV2CleaningView } from '../../modules/suits/pages/SuitV2CleaningView';
+import { SuitV2BundlesView } from '../../modules/suits/pages/SuitV2BundlesView';
+import { SuitV2AnalyticsView } from '../../modules/suits/pages/SuitV2AnalyticsView';
+import { SuitV2AIStylistView } from '../../modules/suits/pages/SuitV2AIStylistView';
 
 // DJ & Entertainment Specialized Views
 import { DJDashboardView } from '../../modules/dj/pages/DJDashboardView';
@@ -105,6 +112,13 @@ import { MakeupAvailabilityView } from '../../modules/makeup/pages/MakeupAvailab
 import { MakeupPortfolioView } from '../../modules/makeup/pages/MakeupPortfolioView';
 import { MakeupSuppliesView } from '../../modules/makeup/pages/MakeupSuppliesView';
 import { MakeupReportsView } from '../../modules/makeup/pages/MakeupReportsView';
+import { MakeupV2BridalPartyView } from '../../modules/makeup/pages/MakeupV2BridalPartyView';
+import { MakeupV2TrialsView } from '../../modules/makeup/pages/MakeupV2TrialsView';
+import { MakeupV2ProfilesView } from '../../modules/makeup/pages/MakeupV2ProfilesView';
+import { MakeupV2KitsView } from '../../modules/makeup/pages/MakeupV2KitsView';
+import { MakeupV2MobileOpsView } from '../../modules/makeup/pages/MakeupV2MobileOpsView';
+import { MakeupV2AnalyticsView } from '../../modules/makeup/pages/MakeupV2AnalyticsView';
+import { MakeupV2AIAdvisorView } from '../../modules/makeup/pages/MakeupV2AIAdvisorView';
 
 // Barbers & Groom Care Specialized Views
 import { BarberDashboardView } from '../../modules/barber/pages/BarberDashboardView';
@@ -114,6 +128,14 @@ import { BarberAddonsView } from '../../modules/barber/pages/BarberAddonsView';
 import { BarberAvailabilityView } from '../../modules/barber/pages/BarberAvailabilityView';
 import { BarberSuppliesView } from '../../modules/barber/pages/BarberSuppliesView';
 import { BarberReportsView } from '../../modules/barber/pages/BarberReportsView';
+import { BarberV2SquadView } from '../../modules/barber/pages/BarberV2SquadView';
+import { BarberV2WorkflowView } from '../../modules/barber/pages/BarberV2WorkflowView';
+import { BarberV2ChairsView } from '../../modules/barber/pages/BarberV2ChairsView';
+import { BarberV2InventoryView } from '../../modules/barber/pages/BarberV2InventoryView';
+import { BarberV2MobileView } from '../../modules/barber/pages/BarberV2MobileView';
+import { BarberV2AnalyticsView } from '../../modules/barber/pages/BarberV2AnalyticsView';
+import { BarberV2AIAdvisorView } from '../../modules/barber/pages/BarberV2AIAdvisorView';
+import { BarberV2RadarView } from '../../modules/barber/pages/BarberV2RadarView';
 
 // Flowers & Floral Design Specialized Views
 import { FlowersDashboardView } from '../../modules/flowers/pages/FlowersDashboardView';
@@ -124,6 +146,15 @@ import { FlowerOrdersView } from '../../modules/flowers/pages/FlowerOrdersView';
 import { FlowerAvailabilityView } from '../../modules/flowers/pages/FlowerAvailabilityView';
 import { FlowerSuppliersView } from '../../modules/flowers/pages/FlowerSuppliersView';
 import { FlowerReportsView } from '../../modules/flowers/pages/FlowerReportsView';
+import { FlowerV2DesignsView } from '../../modules/flowers/pages/FlowerV2DesignsView';
+import { FlowerV2BriefsView } from '../../modules/flowers/pages/FlowerV2BriefsView';
+import { FlowerV2ProductionView } from '../../modules/flowers/pages/FlowerV2ProductionView';
+import { FlowerV2InventoryView } from '../../modules/flowers/pages/FlowerV2InventoryView';
+import { FlowerV2ProcurementView } from '../../modules/flowers/pages/FlowerV2ProcurementView';
+import { FlowerV2DispatchView } from '../../modules/flowers/pages/FlowerV2DispatchView';
+import { FlowerV2TimelineView } from '../../modules/flowers/pages/FlowerV2TimelineView';
+import { FlowerV2AnalyticsView } from '../../modules/flowers/pages/FlowerV2AnalyticsView';
+import { FlowerV2AIAdvisorView } from '../../modules/flowers/pages/FlowerV2AIAdvisorView';
 
 // Wedding Accessories & Jewelry Specialized Views
 import { AccessoriesDashboardView } from '../../modules/accessories/pages/AccessoriesDashboardView';
@@ -136,6 +167,8 @@ import { AccessoriesReturnsView } from '../../modules/accessories/pages/Accessor
 import { AccessoriesAvailabilityView } from '../../modules/accessories/pages/AccessoriesAvailabilityView';
 import { AccessoriesCustomOrdersView } from '../../modules/accessories/pages/AccessoriesCustomOrdersView';
 import { AccessoriesReportsView } from '../../modules/accessories/pages/AccessoriesReportsView';
+import { AccessoriesPurchasingView } from '../../modules/accessories/pages/AccessoriesPurchasingView';
+import { AccessoriesAIBusinessInsightsView } from '../../modules/accessories/pages/AccessoriesAIBusinessInsightsView';
 
 import { Modal } from '../common/Modal';
 import { Input, Select } from '../common/FormInputs';
@@ -182,11 +215,18 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   dress_atelier_analytics: 'dress.view_reports',
   dress_ai_atelier: 'dress.view_reports',
   suits_list: 'suit.view',
+  suit_garments: 'suit.manage_garments',
   suit_collections: 'suit.view',
+  suit_tailoring: 'suit.manage_alterations',
   suit_fittings: 'suit.manage_fittings',
   suit_alterations: 'suit.manage_alterations',
+  suit_handover: 'suit.manage_handover',
+  suit_cleaning: 'suit.manage_cleaning',
+  suit_bundles: 'suit.manage_pricing',
   suit_availability: 'suit.manage_availability',
   suit_returns: 'suit.manage_returns',
+  suit_v2_analytics: 'suit.manage_analytics',
+  suit_ai_stylist: 'suit.manage_ai',
   suit_reports: 'suit.view_reports',
   dj_list: 'dj.view',
   dj_crew: 'dj.manage_crew',
@@ -223,6 +263,14 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   barber_availability: 'barber.manage_availability',
   barber_supplies: 'barber.manage_supplies',
   barber_reports: 'barber.view_reports',
+  barber_squad: 'barber.manage_squad',
+  barber_workflow: 'barber.manage_workflows',
+  barber_chairs: 'barber.manage_chairs',
+  barber_recipes: 'barber.manage_recipes',
+  barber_mobile: 'barber.manage_waybills',
+  barber_v2_analytics: 'barber.manage_analytics',
+  barber_ai_advisor: 'barber.manage_ai',
+  barber_radar: 'barber.manage_radar',
   flower_catalog: 'flower.manage_products',
   flower_arrangements: 'flower.manage_arrangements',
   flower_services: 'flower.manage_services',
@@ -230,6 +278,15 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   flower_availability: 'flower.manage_availability',
   flower_suppliers: 'flower.manage_products',
   flower_reports: 'flower.view_reports',
+  flower_designs: 'flower.manage_designs',
+  flower_briefs: 'flower.manage_briefs',
+  flower_production: 'flower.manage_production',
+  flower_inventory_v2: 'flower.manage_inventory',
+  flower_procurement: 'flower.manage_procurement',
+  flower_dispatch: 'flower.manage_dispatch',
+  flower_timeline: 'flower.manage_availability',
+  flower_analytics: 'flower.manage_analytics',
+  flower_ai_advisor: 'flower.manage_ai',
   accessory_products: 'accessory.view',
   accessory_sets: 'accessory.view',
   accessory_services: 'accessory.manage_services',
@@ -238,6 +295,8 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   accessory_returns: 'accessory.manage_returns',
   accessory_availability: 'accessory.manage_bookings',
   accessory_custom_orders: 'accessory.manage_custom_orders',
+  accessory_purchasing: 'accessory.manage_purchasing',
+  accessory_ai_insights: 'accessory.manage_ai',
   accessory_reports: 'accessory.view_reports',
   customers: 'view_customers',
   bookings: 'view_bookings',
@@ -253,7 +312,11 @@ const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   settings: 'manage_settings',
 };
 
-export const ProviderWorkspaceLayout: React.FC = () => {
+interface ProviderWorkspaceLayoutProps {
+  onOpenCommandCenter?: () => void;
+}
+
+export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = ({ onOpenCommandCenter }) => {
   const {
     currentUser,
     currentProvider,
@@ -467,11 +530,18 @@ export const ProviderWorkspaceLayout: React.FC = () => {
     ];
     const suitSpecificViews = [
       'suits_list',
+      'suit_garments',
       'suit_collections',
+      'suit_tailoring',
       'suit_fittings',
       'suit_alterations',
+      'suit_handover',
+      'suit_cleaning',
+      'suit_bundles',
       'suit_availability',
       'suit_returns',
+      'suit_v2_analytics',
+      'suit_ai_stylist',
       'suit_reports',
     ];
     const djSpecificViews = [
@@ -690,16 +760,30 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <DressAIAtelierView />;
       case 'suits_list':
         return <SuitsListView />;
+      case 'suit_garments':
+        return <SuitV2GarmentsView />;
       case 'suit_collections':
         return <SuitCollectionsView />;
+      case 'suit_tailoring':
+        return <SuitV2TailoringView />;
       case 'suit_fittings':
         return <SuitFittingsView />;
       case 'suit_alterations':
         return <SuitAlterationsView />;
+      case 'suit_handover':
+        return <SuitV2HandoverView />;
+      case 'suit_cleaning':
+        return <SuitV2CleaningView />;
+      case 'suit_bundles':
+        return <SuitV2BundlesView />;
       case 'suit_availability':
         return <SuitAvailabilityView />;
       case 'suit_returns':
         return <SuitReturnsView />;
+      case 'suit_v2_analytics':
+        return <SuitV2AnalyticsView />;
+      case 'suit_ai_stylist':
+        return <SuitV2AIStylistView />;
       case 'suit_reports':
         return <SuitReportsView />;
       case 'dj_list':
@@ -764,6 +848,20 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <MakeupSuppliesView />;
       case 'makeup_reports':
         return <MakeupReportsView />;
+      case 'makeup_bridal_party':
+        return <MakeupV2BridalPartyView />;
+      case 'makeup_trials':
+        return <MakeupV2TrialsView />;
+      case 'makeup_profiles':
+        return <MakeupV2ProfilesView />;
+      case 'makeup_kits':
+        return <MakeupV2KitsView />;
+      case 'makeup_dispatch':
+        return <MakeupV2MobileOpsView />;
+      case 'makeup_v2_analytics':
+        return <MakeupV2AnalyticsView />;
+      case 'makeup_ai_advisor':
+        return <MakeupV2AIAdvisorView />;
       case 'barber_dashboard':
         return <BarberDashboardView onNavigate={(v) => setCurrentView(v)} />;
       case 'barber_list':
@@ -778,6 +876,22 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <BarberSuppliesView />;
       case 'barber_reports':
         return <BarberReportsView />;
+      case 'barber_squad':
+        return <BarberV2SquadView />;
+      case 'barber_workflow':
+        return <BarberV2WorkflowView />;
+      case 'barber_chairs':
+        return <BarberV2ChairsView />;
+      case 'barber_recipes':
+        return <BarberV2InventoryView />;
+      case 'barber_mobile':
+        return <BarberV2MobileView />;
+      case 'barber_v2_analytics':
+        return <BarberV2AnalyticsView />;
+      case 'barber_ai_advisor':
+        return <BarberV2AIAdvisorView />;
+      case 'barber_radar':
+        return <BarberV2RadarView />;
       case 'flower_dashboard':
         return <FlowersDashboardView onNavigate={(v) => setCurrentView(v)} />;
       case 'flower_catalog':
@@ -794,6 +908,24 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <FlowerSuppliersView />;
       case 'flower_reports':
         return <FlowerReportsView />;
+      case 'flower_designs':
+        return <FlowerV2DesignsView />;
+      case 'flower_briefs':
+        return <FlowerV2BriefsView />;
+      case 'flower_production':
+        return <FlowerV2ProductionView />;
+      case 'flower_inventory_v2':
+        return <FlowerV2InventoryView />;
+      case 'flower_procurement':
+        return <FlowerV2ProcurementView />;
+      case 'flower_dispatch':
+        return <FlowerV2DispatchView />;
+      case 'flower_timeline':
+        return <FlowerV2TimelineView />;
+      case 'flower_analytics':
+        return <FlowerV2AnalyticsView />;
+      case 'flower_ai_advisor':
+        return <FlowerV2AIAdvisorView onNavigate={(v) => setCurrentView(v)} />;
       case 'accessory_dashboard':
         return <AccessoriesDashboardView onNavigate={(v) => setCurrentView(v)} />;
       case 'accessory_products':
@@ -812,6 +944,10 @@ export const ProviderWorkspaceLayout: React.FC = () => {
         return <AccessoriesAvailabilityView />;
       case 'accessory_custom_orders':
         return <AccessoriesCustomOrdersView />;
+      case 'accessory_purchasing':
+        return <AccessoriesPurchasingView />;
+      case 'accessory_ai_insights':
+        return <AccessoriesAIBusinessInsightsView onNavigate={(v) => setCurrentView(v)} />;
       case 'accessory_reports':
         return <AccessoriesReportsView />;
       case 'customers':

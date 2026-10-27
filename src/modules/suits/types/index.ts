@@ -272,3 +272,5 @@ export interface SuitBookingDetails {
   additionalChargesTotal?: number;
   careInstructions?: string;
 }
+
+export * from './v2';

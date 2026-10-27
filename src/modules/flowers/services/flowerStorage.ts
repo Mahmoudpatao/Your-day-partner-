@@ -850,3 +850,4 @@ class FlowerStorageService {
 }
 
 export const flowerStorage = new FlowerStorageService();
+export * from './flowerV2Storage';

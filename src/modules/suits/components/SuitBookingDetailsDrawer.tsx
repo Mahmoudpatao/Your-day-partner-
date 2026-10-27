@@ -62,7 +62,7 @@ export const SuitBookingDetailsDrawer: React.FC<SuitBookingDetailsDrawerProps> =
     const newPayment: Payment = {
       id: 'pay_' + Date.now(),
       paymentNumber: 'REC-ST-' + Math.floor(1000 + Math.random() * 9000),
-      providerId: currentProvider?.id || 'prov_egypt_1',
+      providerId: booking.providerId || currentProvider?.id || '',
       businessId: booking.businessId,
       branchId: booking.branchId,
       customerId: booking.customerId,
