@@ -134,17 +134,12 @@ class PlatformSecurityService {
     }
 
     // 2. Last Super-Admin Rule
-    const isTargetSuperAdmin =
-      targetUser.role === 'platform_super_admin' || targetUser.role === 'platform_admin';
-    const isDemoting =
-      newRole !== 'platform_super_admin' && newRole !== 'platform_admin';
-
-    if (isTargetSuperAdmin && isDemoting) {
-      const totalSuperAdmins = allUsers.filter(
-        (u) => (u.role === 'platform_super_admin' || u.role === 'platform_admin') && u.id !== targetUserId
+    if (targetUser.role === 'platform_super_admin' && newRole !== 'platform_super_admin') {
+      const remainingSuperAdmins = allUsers.filter(
+        (u) => u.role === 'platform_super_admin' && u.id !== targetUserId
       ).length;
 
-      if (totalSuperAdmins === 0) {
+      if (remainingSuperAdmins === 0) {
         platformAuditService.logEvent({
           actorId: actor.id,
           actorRole: actor.role,

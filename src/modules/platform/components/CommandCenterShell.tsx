@@ -115,14 +115,14 @@ export const CommandCenterShell: React.FC<CommandCenterShellProps> = ({ onReturn
     // Search Businesses
     storage.getBusinesses().forEach((b) => {
       if (b.name.toLowerCase().includes(q) || b.type.toLowerCase().includes(q)) {
-        results.push({ type: 'منشأة', title: b.name, subtitle: `${b.type} • ${b.city}`, targetTab: 'organizations' });
+        results.push({ type: 'منشأة', title: b.name, subtitle: `${b.type} • س.ت: ${b.licenseNumber}`, targetTab: 'organizations' });
       }
     });
 
     // Search Bookings
     storage.getBookings().forEach((bk) => {
       if (bk.bookingNumber.toLowerCase().includes(q)) {
-        results.push({ type: 'حجز', title: bk.bookingNumber, subtitle: `${bk.eventDate} • ${bk.totalPrice} ج.م`, targetTab: 'operations' });
+        results.push({ type: 'حجز', title: bk.bookingNumber, subtitle: `${bk.eventDate} • ${bk.totalAmount} ج.م`, targetTab: 'operations' });
       }
     });
 

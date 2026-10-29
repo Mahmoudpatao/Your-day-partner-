@@ -1076,6 +1076,7 @@ export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = (
           onOpenQuickCustomer={() => setQuickCustomerOpen(true)}
           onOpenQuickInvoice={() => setQuickInvoiceOpen(true)}
           onOpenQuickPayment={() => setQuickPaymentOpen(true)}
+          onOpenCommandCenter={onOpenCommandCenter}
         />
 
         <main className="flex-1 p-6 overflow-y-auto">

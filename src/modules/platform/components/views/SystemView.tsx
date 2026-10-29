@@ -4,6 +4,7 @@ import {
   Activity,
   Settings,
   AlertTriangle,
+  AlertCircle,
   CheckCircle,
   RefreshCw,
   Clock,

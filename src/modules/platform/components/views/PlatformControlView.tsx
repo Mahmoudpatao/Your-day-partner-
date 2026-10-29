@@ -71,6 +71,7 @@ export const PlatformControlView: React.FC<PlatformControlViewProps> = ({ curren
           message: annMessage,
           severity: annSeverity,
           targetScope: 'platform',
+          createdBy: currentAdmin.name || currentAdmin.id,
           activePeriod: {
             start: new Date().toISOString(),
             end: new Date(Date.now() + 30 * 86400000).toISOString(),

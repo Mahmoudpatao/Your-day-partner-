@@ -130,7 +130,7 @@ export const OperationsView: React.FC<OperationsViewProps> = ({ currentAdmin, on
                       <td className="py-3 px-3 text-[#1E293B] font-medium">{cust?.name || b.customerId}</td>
                       <td className="py-3 px-3 text-[#64748B]">{b.eventDate}</td>
                       <td className="py-3 px-3 font-bold text-[#1E293B]">
-                        {b.totalPrice.toLocaleString('en-US')} ج.م
+                        {b.totalAmount.toLocaleString('en-US')} ج.م
                       </td>
                       <td className="py-3 px-3">
                         <span className="text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded text-[11px] font-semibold">

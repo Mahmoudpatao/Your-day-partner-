@@ -214,7 +214,7 @@ export const OrganizationsView: React.FC<OrganizationsViewProps> = ({ currentAdm
                     </div>
                     <div className="bg-white p-2.5 rounded-[10px] border border-slate-200">
                       <span className="text-[#64748B] block text-[11px]">السجل التجاري</span>
-                      <span className="font-mono text-[#1E293B]">{p.taxNumber || 'EG-TAX-7890'}</span>
+                      <span className="font-mono text-[#1E293B]">{p.commercialRegistrationNumber || p.taxRegistrationNumber || 'EG-TAX-7890'}</span>
                     </div>
                     <div className="bg-white p-2.5 rounded-[10px] border border-slate-200">
                       <span className="text-[#64748B] block text-[11px]">المنشآت المسجلة</span>
