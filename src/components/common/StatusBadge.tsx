@@ -21,7 +21,13 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   let bgColor = 'bg-slate-50';
 
   switch (status) {
-    // Green / Confirmed / Paid
+    // Green / Confirmed / Paid / Accepted
+    case 'ACCEPTED':
+      label = 'مقبول';
+      dotColor = 'bg-emerald-500';
+      textColor = 'text-emerald-800';
+      bgColor = 'bg-emerald-50/70 border-emerald-200/60';
+      break;
     case 'confirmed':
       label = 'مؤكد';
       dotColor = 'bg-emerald-500';
@@ -29,12 +35,14 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       bgColor = 'bg-emerald-50/70 border-emerald-200/60';
       break;
     case 'paid':
+    case 'FULLY_PAID':
       label = 'مدفوع بالكامل';
       dotColor = 'bg-emerald-500';
       textColor = 'text-emerald-800';
       bgColor = 'bg-emerald-50/70 border-emerald-200/60';
       break;
     case 'completed':
+    case 'COMPLETED':
       label = 'مكتمل';
       dotColor = 'bg-emerald-500';
       textColor = 'text-emerald-800';
@@ -53,27 +61,41 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       bgColor = 'bg-emerald-50/70 border-emerald-200/60';
       break;
 
-    // Amber / Pending / Partial
+    // Amber / Pending / Submitted / Partial
     case 'pending':
       label = 'قيد الانتظار';
       dotColor = 'bg-amber-500';
       textColor = 'text-amber-800';
       bgColor = 'bg-amber-50/80 border-amber-200/60';
       break;
+    case 'SUBMITTED':
+      label = 'طلب جديد (قيد المراجعة)';
+      dotColor = 'bg-amber-500';
+      textColor = 'text-amber-800';
+      bgColor = 'bg-amber-50/80 border-amber-200/60';
+      break;
     case 'partial':
     case 'partially_paid':
-      label = 'مدفوع جزئياً';
+    case 'PARTIALLY_PAID':
+      label = 'مدفوع جزئياً (عربون)';
       dotColor = 'bg-amber-500';
       textColor = 'text-amber-800';
       bgColor = 'bg-amber-50/80 border-amber-200/60';
       break;
 
-    // Blue / In Progress / Issued
+    // Blue & Purple / In Progress / Issued / Authorized
     case 'in_progress':
+    case 'IN_PROGRESS':
       label = 'قيد التنفيذ';
       dotColor = 'bg-[#582F8E]';
       textColor = 'text-[#582F8E]';
       bgColor = 'bg-[#F3EAFA] border-[#582F8E]/20';
+      break;
+    case 'AUTHORIZED':
+      label = 'مفوّض بنكياً';
+      dotColor = 'bg-blue-500';
+      textColor = 'text-blue-800';
+      bgColor = 'bg-blue-50/80 border-blue-200/60';
       break;
     case 'issued':
       label = 'صادرة';
@@ -88,18 +110,46 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       bgColor = 'bg-slate-100 border-slate-200';
       break;
 
-    // Red / Cancelled / Unpaid / Overdue
+    // Red / Rejected / Cancelled / Unpaid / Failed
+    case 'REJECTED':
+    case 'rejected':
+      label = 'مرفوض';
+      dotColor = 'bg-rose-500';
+      textColor = 'text-rose-800';
+      bgColor = 'bg-rose-50/80 border-rose-200/60';
+      break;
     case 'cancelled':
+    case 'CANCELLED':
       label = 'ملغي';
       dotColor = 'bg-rose-500';
       textColor = 'text-rose-800';
       bgColor = 'bg-rose-50/80 border-rose-200/60';
       break;
     case 'unpaid':
+    case 'UNPAID':
       label = 'غير مدفوع';
       dotColor = 'bg-rose-500';
       textColor = 'text-rose-800';
       bgColor = 'bg-rose-50/80 border-rose-200/60';
+      break;
+    case 'FAILED':
+      label = 'فشل الدفع';
+      dotColor = 'bg-rose-500';
+      textColor = 'text-rose-800';
+      bgColor = 'bg-rose-50/80 border-rose-200/60';
+      break;
+    case 'REFUND_PENDING':
+      label = 'قيد الاسترداد';
+      dotColor = 'bg-orange-500';
+      textColor = 'text-orange-800';
+      bgColor = 'bg-orange-50/80 border-orange-200/60';
+      break;
+    case 'refunded':
+    case 'REFUNDED':
+      label = 'مسترد';
+      dotColor = 'bg-slate-500';
+      textColor = 'text-slate-800';
+      bgColor = 'bg-slate-100 border-slate-200';
       break;
     case 'overdue':
       label = 'متأخر';

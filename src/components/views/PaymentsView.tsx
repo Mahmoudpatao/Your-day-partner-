@@ -11,6 +11,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
 import { Payment, PaymentMethod } from '../../types';
+import { coreGateway } from '../../core';
+import { UuidUtils } from '../../utils/uuid';
 import { DataTable, Column } from '../common/DataTable';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
@@ -53,39 +55,40 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
     reloadData();
   }, [currentBusiness?.id, currentBranchId]);
 
-  const handleRecordPayment = (e: React.FormEvent) => {
+  const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!hasPermission('record_payments')) return;
-    if (!customerId || !amount) return;
+    if (!customerId || !amount || !currentBusiness) return;
 
     const selectedInv = invoiceId ? invoices.find((i) => i.id === invoiceId) : undefined;
     const paymentBranch =
       selectedInv?.branchId ||
       (currentBranchId !== 'all' ? currentBranchId : branches[0]?.id || 'br_hall_tagamoa');
 
-    const newPayment: Payment = {
-      id: 'pay_' + Date.now(),
-      paymentNumber: `REC-EG-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      providerId: currentProvider?.id || 'prov_egypt_1',
-      businessId: currentBusiness?.id || 'biz_hall_1',
-      branchId: paymentBranch,
-      invoiceId: invoiceId || undefined,
-      bookingId: selectedInv?.bookingId || undefined,
-      customerId,
-      amount: parseFloat(amount) || 0,
-      currency: currency,
-      paymentMethod,
-      paymentProviderName,
-      transactionRef,
-      paymentDate: new Date().toISOString().split('T')[0],
-      recordedByEmployeeId: currentUser?.id || 'usr_owner_1',
-      notes,
-      status: 'successful',
-    };
+    try {
+      await coreGateway.recordManualPayment(
+        {
+          providerId: currentProvider?.id || currentBusiness.providerId,
+          businessId: currentBusiness.id,
+          branchId: paymentBranch,
+          invoiceId: invoiceId || undefined,
+          bookingId: selectedInv?.bookingId || undefined,
+          customerId,
+          amount: parseFloat(amount) || 0,
+          paymentMethod,
+          paymentProviderName,
+          transactionRef,
+          recordedByEmployeeId: currentUser?.id || 'usr_owner_1',
+          notes,
+        },
+        UuidUtils.generate()
+      );
 
-    storage.savePayment(newPayment);
-    setIsAddModalOpen(false);
-    reloadData();
+      setIsAddModalOpen(false);
+      reloadData();
+    } catch (err: any) {
+      console.error('Failed to record payment via coreGateway:', err);
+    }
   };
 
   const columns: Column<Payment>[] = [

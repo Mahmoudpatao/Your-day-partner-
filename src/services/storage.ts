@@ -5,6 +5,7 @@ import {
   Branch,
   Employee,
   Customer,
+  PrivateCustomer,
   Wedding,
   Service,
   Product,
@@ -15,6 +16,8 @@ import {
   Conversation,
   Notification,
 } from '../types';
+import { Money } from '../utils/money';
+import { UuidUtils } from '../utils/uuid';
 import { initialSuits } from '../modules/suits/data/demoData';
 import { initialDJs } from '../modules/dj/data/demoData';
 import { getEventAbsoluteInterval, validateEventTimes } from '../modules/dj/services/djTimeUtils';
@@ -30,6 +33,7 @@ const STORAGE_KEYS = {
   BRANCHES: 'ydp_branches',
   EMPLOYEES: 'ydp_employees',
   CUSTOMERS: 'ydp_customers',
+  PRIVATE_CUSTOMERS: 'ydp_private_customers',
   WEDDINGS: 'ydp_weddings',
   SERVICES: 'ydp_services',
   PRODUCTS: 'ydp_products',
@@ -815,6 +819,26 @@ const initialCustomers: Customer[] = [
   },
 ];
 
+const initialPrivateCustomers: PrivateCustomer[] = initialCustomers.map((c) => ({
+  id: c.id,
+  providerId: c.providerId,
+  name: c.name,
+  phone: c.phone,
+  email: c.email,
+  nationalId: c.nationalId,
+  city: c.city,
+  address: c.address,
+  totalBookings: c.totalBookings,
+  totalSpent: c.totalSpent,
+  totalSpentMinor: Money.toPiastres(c.totalSpent),
+  notes: c.notes,
+  weddingDate: c.weddingDate,
+  groomName: c.groomName,
+  brideName: c.brideName,
+  createdAt: c.createdAt,
+}));
+
+
 const initialWeddings: Wedding[] = [
   {
     id: 'wed_1',
@@ -1056,6 +1080,7 @@ const initialBookings: Booking[] = [
     totalAmount: 180000,
     depositAmount: 60000,
     paidAmount: 120000,
+    source: 'PRIVATE',
     status: 'confirmed',
     paymentStatus: 'partial',
     notes: 'الدفعة النهائية مستحقة قبل أسبوع من موعد الحفل',
@@ -1228,8 +1253,9 @@ const initialBookings: Booking[] = [
     totalAmount: 11500,
     depositAmount: 4000,
     paidAmount: 4000,
-    status: 'pending',
-    paymentStatus: 'partial',
+    source: 'MARKETPLACE',
+    status: 'SUBMITTED',
+    paymentStatus: 'PARTIALLY_PAID',
     notes: 'تأمين استرجاع مسترد 3,000 ج.م عند إعادة الطقم والتاج بحالة سليمة',
     createdAt: '2026-09-12T15:00:00Z',
   },
@@ -1911,6 +1937,7 @@ class StorageService {
     this.set(STORAGE_KEYS.BRANCHES, initialBranches);
     this.set(STORAGE_KEYS.EMPLOYEES, initialEmployees);
     this.set(STORAGE_KEYS.CUSTOMERS, initialCustomers);
+    this.set(STORAGE_KEYS.PRIVATE_CUSTOMERS, initialPrivateCustomers);
     this.set(STORAGE_KEYS.WEDDINGS, initialWeddings);
     this.set(STORAGE_KEYS.SERVICES, initialServices);
     this.set(STORAGE_KEYS.PRODUCTS, initialProducts);
@@ -2044,6 +2071,26 @@ class StorageService {
     if (idx >= 0) list[idx] = customer;
     else list.unshift(customer);
     this.set(STORAGE_KEYS.CUSTOMERS, list);
+  }
+
+  // Private Customers (Provider-Scoped ERP)
+  public getPrivateCustomers(providerId?: string): PrivateCustomer[] {
+    const list = this.get(STORAGE_KEYS.PRIVATE_CUSTOMERS, initialPrivateCustomers);
+    return providerId ? list.filter((c) => c.providerId === providerId) : list;
+  }
+  public getPrivateCustomerById(id: string): PrivateCustomer | undefined {
+    return this.getPrivateCustomers().find((c) => c.id === id);
+  }
+  public savePrivateCustomer(customer: PrivateCustomer): void {
+    const list = this.getPrivateCustomers();
+    const idx = list.findIndex((c) => c.id === customer.id);
+    if (idx >= 0) list[idx] = customer;
+    else list.unshift(customer);
+    this.set(STORAGE_KEYS.PRIVATE_CUSTOMERS, list);
+  }
+  public deletePrivateCustomer(id: string): void {
+    const list = this.getPrivateCustomers().filter((c) => c.id !== id);
+    this.set(STORAGE_KEYS.PRIVATE_CUSTOMERS, list);
   }
 
   // Weddings
@@ -2426,6 +2473,13 @@ class StorageService {
     }
   }
 
+  public rollbackBookings(bookingIdsToRemove: string[]): void {
+    if (!bookingIdsToRemove || bookingIdsToRemove.length === 0) return;
+    const list = this.get<Booking[]>(STORAGE_KEYS.BOOKINGS, initialBookings);
+    const filtered = list.filter((b) => !bookingIdsToRemove.includes(b.id));
+    this.set(STORAGE_KEYS.BOOKINGS, filtered);
+  }
+
   // Invoices
   public getInvoices(businessId?: string, branchId?: string): Invoice[] {
     let list = this.get(STORAGE_KEYS.INVOICES, initialInvoices);
@@ -2455,7 +2509,52 @@ class StorageService {
     return this.get<Payment[]>(STORAGE_KEYS.PAYMENTS, initialPayments).find((p: Payment) => p.id === id);
   }
   public savePayment(payment: Payment): void {
+    // Financial Invariant Boundary Enforcement (P3-01)
+    if (typeof payment.amount !== 'number' || Number.isNaN(payment.amount) || !Number.isFinite(payment.amount)) {
+      throw new Error('[FinancialInvariantError] قيمة الدفعة يجب أن تكون رقماً مالياً صالحاً ومحدداً (غير مقبولة القيم غير المعرفة أو NaN).');
+    }
+    if (payment.amount <= 0) {
+      throw new Error('[FinancialInvariantError] قيمة الدفعة يجب أن تكون رقماً موجباً أكبر من الصفر.');
+    }
+
     const list = this.get<Payment[]>(STORAGE_KEYS.PAYMENTS, initialPayments);
+
+    // Overpayment check for linked invoice
+    if (payment.invoiceId) {
+      const inv = this.getInvoiceById(payment.invoiceId);
+      if (inv) {
+        const otherPayments = list.filter(
+          (p: Payment) => p.invoiceId === inv.id && p.id !== payment.id && p.status === 'successful'
+        );
+        const currentPaidExcludingThis = otherPayments.reduce((sum, p) => sum + p.amount, 0);
+        const projectedTotal = currentPaidExcludingThis + (payment.status === 'successful' ? payment.amount : 0);
+
+        if (projectedTotal - inv.totalAmount > 0.01) {
+          throw new Error(
+            `[OverpaymentError] إجمالي المدفوعات (${projectedTotal}) يتجاوز القيمة الإجمالية للفاتورة (${inv.totalAmount}). تم رفض تسجيل الدفعة لحماية النزاهة المالية.`
+          );
+        }
+      }
+    }
+
+    // Overpayment check for direct booking deposit when no invoice is linked
+    if (payment.bookingId && !payment.invoiceId) {
+      const b = this.getBookingById(payment.bookingId);
+      if (b && b.totalAmount > 0) {
+        const otherPayments = list.filter(
+          (p: Payment) => p.bookingId === b.id && p.id !== payment.id && p.status === 'successful'
+        );
+        const currentPaidExcludingThis = otherPayments.reduce((sum, p) => sum + p.amount, 0);
+        const projectedTotal = currentPaidExcludingThis + (payment.status === 'successful' ? payment.amount : 0);
+
+        if (projectedTotal - b.totalAmount > 0.01) {
+          throw new Error(
+            `[OverpaymentError] إجمالي المدفوعات (${projectedTotal}) يتجاوز إجمالي العقد (${b.totalAmount}).`
+          );
+        }
+      }
+    }
+
     const existingIdx = list.findIndex((p: Payment) => p.id === payment.id);
     if (existingIdx >= 0) {
       list[existingIdx] = payment;

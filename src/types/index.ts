@@ -1644,8 +1644,128 @@ export interface Product {
   businessType: BusinessType;
 }
 
-export type BookingStatus = 'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
-export type PaymentStatus = 'unpaid' | 'partial' | 'paid' | 'refunded';
+export type CanonicalOrderStatus =
+  | 'SUBMITTED'
+  | 'ACCEPTED'
+  | 'IN_PROGRESS'
+  | 'REJECTED'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+export type CanonicalPaymentStatus =
+  | 'UNPAID'
+  | 'AUTHORIZED'
+  | 'PARTIALLY_PAID'
+  | 'FULLY_PAID'
+  | 'REFUND_PENDING'
+  | 'REFUNDED'
+  | 'FAILED';
+
+export type BookingStatus =
+  | CanonicalOrderStatus
+  | 'pending'
+  | 'confirmed'
+  | 'in_progress'
+  | 'rejected'
+  | 'completed'
+  | 'cancelled';
+
+export type PaymentStatus =
+  | CanonicalPaymentStatus
+  | 'unpaid'
+  | 'partial'
+  | 'partially_paid'
+  | 'paid'
+  | 'authorized'
+  | 'refund_pending'
+  | 'refunded'
+  | 'failed';
+
+export type OrderSource = 'MARKETPLACE' | 'PRIVATE';
+
+export interface AppCustomerOrderProjection {
+  orderId: string;
+  weddingId?: string;
+  displayName: string;
+  phone: string; // MASKED until order is ACCEPTED
+  isPhoneMasked: boolean;
+  eventDate: string;
+  city: string;
+  governorate?: string;
+}
+
+export interface PrivateCustomer {
+  id: string; // UUID
+  providerId: string; // UUID
+  name: string;
+  phone: string;
+  email?: string;
+  nationalId?: string;
+  city: string;
+  address?: string;
+  totalBookings: number;
+  totalSpent: number;
+  totalSpentMinor?: number;
+  notes?: string;
+  weddingDate?: string;
+  groomName?: string;
+  brideName?: string;
+  createdAt: string;
+}
+
+export function toCanonicalOrderStatus(status: BookingStatus): CanonicalOrderStatus {
+  switch (status) {
+    case 'pending':
+    case 'SUBMITTED':
+      return 'SUBMITTED';
+    case 'confirmed':
+    case 'ACCEPTED':
+      return 'ACCEPTED';
+    case 'in_progress':
+    case 'IN_PROGRESS':
+      return 'IN_PROGRESS';
+    case 'rejected':
+    case 'REJECTED':
+      return 'REJECTED';
+    case 'completed':
+    case 'COMPLETED':
+      return 'COMPLETED';
+    case 'cancelled':
+    case 'CANCELLED':
+      return 'CANCELLED';
+    default:
+      return 'SUBMITTED';
+  }
+}
+
+export function toCanonicalPaymentStatus(status: PaymentStatus): CanonicalPaymentStatus {
+  switch (status) {
+    case 'unpaid':
+    case 'UNPAID':
+      return 'UNPAID';
+    case 'partial':
+    case 'partially_paid':
+    case 'PARTIALLY_PAID':
+      return 'PARTIALLY_PAID';
+    case 'paid':
+    case 'FULLY_PAID':
+      return 'FULLY_PAID';
+    case 'refunded':
+    case 'REFUNDED':
+      return 'REFUNDED';
+    case 'authorized':
+    case 'AUTHORIZED':
+      return 'AUTHORIZED';
+    case 'failed':
+    case 'FAILED':
+      return 'FAILED';
+    case 'refund_pending':
+    case 'REFUND_PENDING':
+      return 'REFUND_PENDING';
+    default:
+      return 'UNPAID';
+  }
+}
 
 export interface HallBookingDetails {
   hallId?: string;
@@ -1675,6 +1795,14 @@ export interface HallBookingDetails {
   discountAmount?: number;
 }
 
+export type RejectionReasonCode =
+  | 'DATE_UNAVAILABLE'
+  | 'PRICE_MISMATCH'
+  | 'OUT_OF_CAPACITY'
+  | 'LOGISTICAL_CONFLICT'
+  | 'CUSTOMER_REQUEST'
+  | 'OTHER';
+
 export interface Booking {
   id: string;
   bookingNumber: string;
@@ -1683,17 +1811,33 @@ export interface Booking {
   branchId: string;
   customerId: string;
   weddingId?: string;
+  source?: OrderSource; // 'MARKETPLACE' | 'PRIVATE'
   serviceIds: string[];
   productIds?: string[];
   bookingDate: string; // creation or agreement date
   eventDate: string;   // date of service / wedding
   startTime?: string;
   endTime?: string;
-  totalAmount: number;
-  depositAmount: number;
-  paidAmount: number;
+  totalAmount: number; // In EGP
+  depositAmount: number; // In EGP
+  paidAmount: number; // In EGP
+  totalAmountMinor?: number; // In Integer Piastres
+  depositAmountMinor?: number; // In Integer Piastres
+  paidAmountMinor?: number; // In Integer Piastres
   status: BookingStatus;
   paymentStatus: PaymentStatus;
+  rejectionReasonCode?: RejectionReasonCode | string;
+  rejectionReasonDetails?: string;
+  cancelledAt?: string;
+  cancellationReason?: string;
+  pricingBreakdown?: {
+    netMinor: number;
+    vatMinor: number;
+    grossMinor: number;
+    depositMinor: number;
+    remainderMinor: number;
+    commissionMinor: number;
+  };
   notes?: string;
   hallDetails?: HallBookingDetails;
   dressDetails?: DressBookingDetails;

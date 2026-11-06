@@ -13,6 +13,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
+import { coreGateway } from '../../core/gateway/LocalFakeCore';
+import { UuidUtils } from '../../utils/uuid';
 import { Invoice, InvoiceStatus, InvoiceItem } from '../../types';
 import { DataTable, Column } from '../common/DataTable';
 import { Button } from '../common/Button';
@@ -58,52 +60,38 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
     reloadData();
   }, [currentBusiness?.id, currentBranchId]);
 
-  const handleCreateInvoice = (e: React.FormEvent) => {
+  const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customerId || !itemAmount) return;
 
     const total = parseFloat(itemAmount) || 0;
-    const subtotal = appliedTaxRate > 0
-      ? Math.round((total / (1 + appliedTaxRate / 100)) * 100) / 100
-      : total;
-    const taxAmount = Math.round((total - subtotal) * 100) / 100;
 
-    const prefix = currentProvider?.invoiceSettings?.prefix || 'INV-EG';
-    const newInvoice: Invoice = {
-      id: 'inv_' + Date.now(),
-      invoiceNumber: `${prefix}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      providerId: currentProvider?.id || 'prov_egypt_1',
-      businessId: currentBusiness?.id || 'biz_hall_1',
-      branchId,
-      customerId,
-      issueDate: new Date().toISOString().split('T')[0],
-      dueDate: dueDate || new Date().toISOString().split('T')[0],
-      subtotal,
-      taxRateApplied: appliedTaxRate,
-      taxAmount,
-      discountAmount: 0,
-      totalAmount: total,
-      paidAmount: 0,
-      status: 'issued',
-      currency: currency,
-      items: [
+    try {
+      await coreGateway.issueInvoice(
         {
-          id: 'item_' + Date.now(),
-          description: itemDescription,
-          type: 'service',
-          quantity: 1,
-          unitPrice: total,
-          total,
+          providerId: currentProvider?.id || 'prov_egypt_1',
+          businessId: currentBusiness?.id || 'biz_hall_1',
+          branchId,
+          customerId,
+          dueDate: dueDate || new Date().toISOString().split('T')[0],
+          items: [
+            {
+              description: itemDescription,
+              type: 'service',
+              quantity: 1,
+              unitPrice: total,
+            },
+          ],
         },
-      ],
-      createdAt: new Date().toISOString(),
-    };
-
-    storage.saveInvoice(newInvoice);
-    setIsAddModalOpen(false);
-    setItemDescription('باقة تنظيم وحجز مناسبة الزفاف');
-    setItemAmount('25000');
-    reloadData();
+        UuidUtils.generate()
+      );
+      setIsAddModalOpen(false);
+      setItemDescription('باقة تنظيم وحجز مناسبة الزفاف');
+      setItemAmount('25000');
+      reloadData();
+    } catch (err: any) {
+      console.error('Failed to issue invoice via coreGateway:', err);
+    }
   };
 
   const filteredInvoices = invoices.filter((inv) => {

@@ -16,6 +16,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
+import { coreGateway } from '../../core/gateway/LocalFakeCore';
+import { UuidUtils } from '../../utils/uuid';
 import { Booking, BookingStatus, PaymentStatus, Invoice, Payment } from '../../types';
 import { DataTable, Column } from '../common/DataTable';
 import { Button } from '../common/Button';
@@ -92,6 +94,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
 
   const handleCloseModal = () => {
     setIsAddModalOpen(false);
+    setBookingConflictError(null);
     if (onModalClose) onModalClose();
   };
 
@@ -115,73 +118,84 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
     setBookings(storage.getBookings(currentBusiness?.id, currentBranchId));
   };
 
+  const [bookingConflictError, setBookingConflictError] = useState<string | null>(null);
+
   // Calculate total from selected services
   const calculatedTotal = selectedServiceIds.reduce((sum, sId) => {
     const s = services.find((item) => item.id === sId);
     return sum + (s?.price || 0);
   }, 0);
 
-  const handleCreateBooking = (e: React.FormEvent) => {
+  const handleCreateBooking = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerId || !branchId || !eventDate) return;
+    if (!customerId || !branchId || !eventDate || !currentBusiness) return;
+    setBookingConflictError(null);
 
-    const selectedCust = customers.find((c) => c.id === customerId);
-    const weddings = storage.getWeddings(customerId);
-    const matchedWedding = weddings[0];
-
-    const bookingNum = `BK-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const deposit = parseFloat(depositAmount) || 0;
-    const finalTotal = calculatedTotal > 0 ? calculatedTotal : 25000;
-
-    const newBooking: Booking = {
-      id: 'bk_' + Date.now(),
-      bookingNumber: bookingNum,
-      providerId: currentProvider?.id || 'prov_egypt_1',
-      businessId: currentBusiness?.id || 'biz_hall_1',
-      branchId,
-      customerId,
-      weddingId: matchedWedding?.id,
-      serviceIds: selectedServiceIds,
-      bookingDate: new Date().toISOString().split('T')[0],
-      eventDate,
-      startTime,
-      endTime,
-      totalAmount: finalTotal,
-      depositAmount: deposit,
-      paidAmount: deposit,
-      status: 'confirmed',
-      paymentStatus: deposit >= finalTotal ? 'paid' : deposit > 0 ? 'partial' : 'unpaid',
-      notes,
-      createdAt: new Date().toISOString(),
-    };
-
-    storage.saveBooking(newBooking);
-
-    // If deposit paid, record payment receipt
-    if (deposit > 0) {
-      const newPayment: Payment = {
-        id: 'pay_' + Date.now(),
-        paymentNumber: `REC-EG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-        providerId: currentProvider?.id || 'prov_egypt_1',
-        businessId: currentBusiness?.id || 'biz_hall_1',
+    // Collision check: verify availability against all bookings (marketplace and private)
+    try {
+      const avail = await coreGateway.checkAvailability({
+        businessId: currentBusiness.id,
         branchId,
-        bookingId: newBooking.id,
-        customerId,
-        amount: deposit,
-        currency: currency,
-        paymentMethod: 'electronic_wallet',
-        paymentProviderName: 'إنستاباي InstaPay',
-        transactionRef: 'INSTA-' + Math.floor(100000 + Math.random() * 900000),
-        paymentDate: new Date().toISOString().split('T')[0],
-        recordedByEmployeeId: 'usr_owner_1',
-        notes: 'عربون تأكيد حجز الزفاف',
-        status: 'successful',
-      };
-      storage.savePayment(newPayment);
-    }
+        businessType: currentBusiness.type,
+        date: eventDate,
+        startTime,
+        endTime,
+      });
 
-    handleCloseModal();
-    reloadData();
+      if (!avail.isAvailable) {
+        setBookingConflictError(avail.conflictReason || 'هذا الموعد محجوز مسبقاً وغير متاح للحجز.');
+        return;
+      }
+
+      const weddings = storage.getWeddings(customerId);
+      const matchedWedding = weddings[0];
+      const finalTotal = calculatedTotal > 0 ? calculatedTotal : 25000;
+      const deposit = parseFloat(depositAmount) || 0;
+
+      const newBooking = await coreGateway.createBooking(
+        {
+          businessId: currentBusiness.id,
+          branchId,
+          customerId,
+          weddingId: matchedWedding?.id,
+          source: 'PRIVATE',
+          serviceIds: selectedServiceIds,
+          eventDate,
+          startTime,
+          endTime,
+          totalAmount: finalTotal,
+          depositAmount: deposit,
+          notes,
+        },
+        UuidUtils.generate()
+      );
+
+      // If deposit is recorded on creation for a private booking
+      if (deposit > 0) {
+        await coreGateway.recordManualPayment(
+          {
+            providerId: currentProvider?.id || currentBusiness.providerId,
+            businessId: currentBusiness.id,
+            branchId,
+            bookingId: newBooking.id,
+            customerId,
+            amount: deposit,
+            paymentMethod: 'electronic_wallet',
+            paymentProviderName: 'إنستاباي InstaPay',
+            transactionRef: 'INSTA-' + Math.floor(100000 + Math.random() * 900000),
+            recordedByEmployeeId: 'usr_owner_1',
+            notes: 'عربون تأكيد حجز عميل خاص',
+          },
+          UuidUtils.generate()
+        );
+      }
+
+      handleCloseModal();
+      reloadData();
+    } catch (err: any) {
+      console.error('Error creating booking via coreGateway:', err);
+      setBookingConflictError(err.message || 'حدث خطأ أثناء تسجيل الحجز.');
+    }
   };
 
   const handleUpdateStatus = (bookingId: string, newStatus: BookingStatus) => {
@@ -195,62 +209,54 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
     }
   };
 
-  const handleGenerateInvoice = (b: Booking) => {
-    const appliedTaxRate = isTaxEnabled ? taxRate : 0;
-    const subtotal = appliedTaxRate > 0
-      ? Math.round((b.totalAmount / (1 + appliedTaxRate / 100)) * 100) / 100
-      : b.totalAmount;
-    const taxAmount = Math.round((b.totalAmount - subtotal) * 100) / 100;
-
-    const newInvoice: Invoice = {
-      id: 'inv_' + Date.now(),
-      invoiceNumber: `INV-EG-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      providerId: b.providerId,
-      businessId: b.businessId,
-      branchId: b.branchId,
-      customerId: b.customerId,
-      bookingId: b.id,
-      issueDate: new Date().toISOString().split('T')[0],
-      dueDate: b.eventDate,
-      subtotal,
-      taxRateApplied: appliedTaxRate,
-      taxAmount,
-      discountAmount: 0,
-      totalAmount: b.totalAmount,
-      paidAmount: b.paidAmount,
-      currency: currency,
-      status: b.paidAmount >= b.totalAmount ? 'paid' : b.paidAmount > 0 ? 'partially_paid' : 'issued',
-      items: [
+  const handleGenerateInvoice = async (b: Booking) => {
+    try {
+      const invoice = await coreGateway.issueInvoice(
         {
-          id: 'item_' + Date.now(),
-          description: `حجز مناسبة زفاف (${b.bookingNumber}) - ${currentBusiness?.name || ''}`,
-          type: 'service',
-          quantity: 1,
-          unitPrice: b.totalAmount,
-          total: b.totalAmount,
+          providerId: b.providerId,
+          businessId: b.businessId,
+          branchId: b.branchId,
+          customerId: b.customerId,
+          bookingId: b.id,
+          dueDate: b.eventDate,
+          items: [
+            {
+              description: `حجز مناسبة زفاف (${b.bookingNumber}) - ${currentBusiness?.name || ''}`,
+              type: 'service',
+              quantity: 1,
+              unitPrice: b.totalAmount,
+            },
+          ],
         },
-      ],
-      createdAt: new Date().toISOString(),
-    };
+        UuidUtils.generate()
+      );
 
-    storage.saveInvoice(newInvoice);
-    setActionSuccessMessage(`تم إصدار الفاتورة الضريبية رقم ${newInvoice.invoiceNumber} بنجاح!`);
-    setTimeout(() => setActionSuccessMessage(null), 3500);
-    reloadData();
+      setActionSuccessMessage(`تم إصدار الفاتورة الضريبية رقم ${invoice.invoiceNumber} بنجاح!`);
+      setTimeout(() => setActionSuccessMessage(null), 3500);
+      reloadData();
+    } catch (err: any) {
+      console.error('Failed to issue invoice via coreGateway:', err);
+    }
   };
 
   // Filter bookings by status tab
   const filteredBookings = bookings.filter((b) => {
     if (activeStatusTab === 'all') return true;
+    if (activeStatusTab === 'confirmed') return b.status === 'confirmed' || b.status === 'ACCEPTED';
+    if (activeStatusTab === 'in_progress') return b.status === 'in_progress' || b.status === 'IN_PROGRESS';
+    if (activeStatusTab === 'pending') return b.status === 'pending' || b.status === 'SUBMITTED';
+    if (activeStatusTab === 'rejected') return b.status === 'rejected' || b.status === 'REJECTED';
+    if (activeStatusTab === 'completed') return b.status === 'completed' || b.status === 'COMPLETED';
     return b.status === activeStatusTab;
   });
 
   const statusTabs: TabItem[] = [
     { id: 'all', label: 'كافة الحجوزات', count: bookings.length },
-    { id: 'confirmed', label: 'المؤكدة', count: bookings.filter((b) => b.status === 'confirmed').length },
-    { id: 'in_progress', label: 'قيد التنفيذ', count: bookings.filter((b) => b.status === 'in_progress').length },
-    { id: 'pending', label: 'قيد الانتظار', count: bookings.filter((b) => b.status === 'pending').length },
-    { id: 'completed', label: 'المكتملة', count: bookings.filter((b) => b.status === 'completed').length },
+    { id: 'confirmed', label: 'المؤكدة / المقبولة', count: bookings.filter((b) => b.status === 'confirmed' || b.status === 'ACCEPTED').length },
+    { id: 'in_progress', label: 'قيد التنفيذ', count: bookings.filter((b) => b.status === 'in_progress' || b.status === 'IN_PROGRESS').length },
+    { id: 'pending', label: 'طلبات جديدة', count: bookings.filter((b) => b.status === 'pending' || b.status === 'SUBMITTED').length },
+    { id: 'rejected', label: 'المرفوضة', count: bookings.filter((b) => b.status === 'rejected' || b.status === 'REJECTED').length },
+    { id: 'completed', label: 'المكتملة', count: bookings.filter((b) => b.status === 'completed' || b.status === 'COMPLETED').length },
   ];
 
   const columns: Column<Booking>[] = [
@@ -268,14 +274,46 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
       header: 'العميل / العريس',
       render: (b) => {
         const cust = customers.find((c) => c.id === b.customerId);
+        const isMarketplace = b.source === 'MARKETPLACE';
+        const isAccepted =
+          b.status === 'ACCEPTED' ||
+          b.status === 'confirmed' ||
+          b.status === 'IN_PROGRESS' ||
+          b.status === 'in_progress' ||
+          b.status === 'COMPLETED' ||
+          b.status === 'completed';
+        const rawPhone = cust?.phone || '+201001234567';
+        const displayPhone =
+          !isMarketplace || isAccepted
+            ? rawPhone
+            : rawPhone.length >= 8
+            ? `${rawPhone.slice(0, 5)}****${rawPhone.slice(-3)}`
+            : '010****000';
+
         return (
           <div>
-            <span className="font-bold text-[#1E293B] block">{cust?.name || 'عميل'}</span>
-            {cust?.groomName && (
-              <span className="text-[11px] text-[#64748B]">
-                زفاف: {cust.groomName} & {cust.brideName}
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-[#1E293B] block">
+                {cust?.name || (isMarketplace ? 'عميل تطبيق Your Day' : 'عميل خاص')}
               </span>
-            )}
+              {isMarketplace ? (
+                <span className="text-[10px] bg-purple-100 text-[#582F8E] font-medium px-1.5 py-0.5 rounded">
+                  تطبيق العروسين
+                </span>
+              ) : (
+                <span className="text-[10px] bg-slate-100 text-[#475569] font-medium px-1.5 py-0.5 rounded">
+                  عميل خاص
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-[#64748B] flex items-center gap-1 mt-0.5">
+              <span>{displayPhone}</span>
+              {isMarketplace && !isAccepted && (
+                <span className="text-[9px] text-amber-700 bg-amber-50 border border-amber-200 px-1 rounded">
+                  محجوب حتى القبول
+                </span>
+              )}
+            </div>
           </div>
         );
       },
@@ -450,6 +488,12 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
         maxWidth="xl"
       >
         <form onSubmit={handleCreateBooking} className="space-y-4">
+          {bookingConflictError && (
+            <div className="p-3 bg-red-50 border border-red-200 rounded-[12px] text-xs font-semibold text-red-700 flex items-center gap-2">
+              <span className="text-sm">⚠️</span>
+              <span>{bookingConflictError}</span>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Select
               label="اختيار العميل / العريس *"
