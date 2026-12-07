@@ -308,26 +308,6 @@ function getInitialSubscriptions(): BusinessSubscription[] {
       createdAt: startStr,
       updatedAt: startStr,
     },
-    {
-      id: 'sub_acc_1',
-      businessId: 'biz_acc_1',
-      providerId: 'prov_egypt_1',
-      planId: 'plan_pro',
-      status: 'trial',
-      billingCycle: 'monthly',
-      startDate: startStr,
-      trialStartDate: startStr,
-      trialEndDate: trialEnd,
-      currentPeriodStart: startStr,
-      currentPeriodEnd: trialEnd,
-      price: 4890,
-      currency: 'EGP',
-      autoRenew: true,
-      marketplaceConnectionStatus: 'not_connected',
-      notes: 'فترة تجريبية 90 يوم لبريق للألماظ وإكسسوارات العرائس',
-      createdAt: startStr,
-      updatedAt: startStr,
-    },
   ];
 }
 

@@ -367,7 +367,7 @@ class PlatformHealthService {
         businessTypes: ['accessories'],
         permissionNamespace: 'accessory.*',
         totalActiveBusinesses: businesses.filter((b) => b.type === 'accessories').length,
-        totalBookings: bookings.filter((b) => b.businessId === 'biz_accessories_1' || b.businessId === 'biz_acc_1').length,
+        totalBookings: bookings.filter((b) => b.businessId === 'biz_accessories_1').length,
       },
     ];
 

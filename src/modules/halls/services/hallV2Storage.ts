@@ -34,6 +34,7 @@ import {
   initialAIInsights,
 } from '../data/demoDataV2';
 import { storage } from '../../../services/storage';
+import { hallStorage } from './hallStorage';
 import { Customer, Booking, Invoice, Payment } from '../../../types';
 
 const HALL_V2_KEYS = {
@@ -510,7 +511,14 @@ class HallV2StorageService {
     // Operations metrics
     const upcomingEventsCount = bookings.filter((b) => b.status === 'confirmed' && new Date(b.eventDate) >= new Date()).length;
     const completedEventsCount = bookings.filter((b) => b.status === 'completed' || new Date(b.eventDate) < new Date()).length;
-    const occupancyRatePercentage = Math.min(100, Math.round((confirmedBookings / 12) * 100)); // normalized over available slots
+    // Occupancy = confirmed events ÷ (live halls × 30 available event nights), per month snapshot.
+    // Never normalize over a hardcoded slot count, otherwise an empty tenant reports fake occupancy.
+    const liveHalls = hallStorage.getHalls(businessId, branchId).filter((h) => h.status !== 'closed').length;
+    const monthlyCapacitySlots = liveHalls * 30;
+    const occupancyRatePercentage =
+      monthlyCapacitySlots > 0
+        ? Math.min(100, Math.round((confirmedBookings / monthlyCapacitySlots) * 100))
+        : 0;
     const totalStaffHoursWorked = shifts.reduce((sum, s) => {
       const startH = parseInt(s.startTime.split(':')[0] || '17');
       const endH = parseInt(s.endTime.split(':')[0] || '02');
@@ -520,19 +528,28 @@ class HallV2StorageService {
     const vendorParticipationCount = this.getVendorAssignments(undefined, businessId).length;
 
     // F&B metrics
+    // All F&B figures are strictly derived from recorded movements, menus and consumptions.
+    // No invented fallbacks: a tenant without recorded cost data must read 0, not a demo number.
     const foodMovements = movements.filter((m) => m.type === 'event_usage');
-    const totalFoodCost = foodMovements.reduce((sum, m) => sum + m.totalCost, 0) || 48000;
-    const fnbRevenue = bookings.reduce((sum, b) => sum + (b.hallDetails?.menuPerPersonPrice ? b.hallDetails.menuPerPersonPrice * (b.hallDetails.guestCount || 200) : 65000), 0) || 120000;
-    const foodCostPercentage = fnbRevenue > 0 ? Math.round((totalFoodCost / fnbRevenue) * 100) : 38;
-    const wasteTotalCost = movements.filter((m) => m.type === 'waste').reduce((sum, m) => sum + m.totalCost, 0) || 3200;
+    const totalFoodCost = foodMovements.reduce((sum, m) => sum + m.totalCost, 0);
+    const fnbRevenue = bookings.reduce((sum, b) => {
+      const menuPerPerson = b.hallDetails?.menuPerPersonPrice || 0;
+      const guests = b.hallDetails?.guestCount || 0;
+      return sum + menuPerPerson * guests;
+    }, 0);
+    const foodCostPercentage = fnbRevenue > 0 ? Math.round((totalFoodCost / fnbRevenue) * 100) : 0;
+    const wasteTotalCost = movements.filter((m) => m.type === 'waste').reduce((sum, m) => sum + m.totalCost, 0);
     const inventoryTotalValue = inventory.reduce((sum, item) => sum + item.currentStock * item.unitCost, 0);
     const consumptionVarianceAverage = consumptions.length > 0
       ? Math.round(consumptions.reduce((sum, c) => sum + c.variancePercentage, 0) / consumptions.length)
-      : 8.5;
+      : 0;
 
-    // Estimated Profitability (Calculated strictly when sufficient cost data exists)
-    const isEligible = bookings.length >= 1;
-    const estimatedDirectCosts = totalFoodCost + shifts.reduce((sum, s) => sum + (s.totalCost || 800), 0);
+    // Estimated Profitability (Calculated strictly when sufficient cost data exists).
+    // Without at least one recorded direct cost the margin is meaningless, so it is
+    // reported as not eligible instead of showing a fictitious 100% margin.
+    const recordedShiftCosts = shifts.reduce((sum, s) => sum + (s.totalCost || 0), 0);
+    const isEligible = bookings.length >= 1 && totalFoodCost + recordedShiftCosts > 0;
+    const estimatedDirectCosts = totalFoodCost + recordedShiftCosts;
     const estimatedGrossRevenue = totalBilled;
     const estimatedGrossMargin = Math.max(0, estimatedGrossRevenue - estimatedDirectCosts);
     const marginPercentage = estimatedGrossRevenue > 0 ? Math.round((estimatedGrossMargin / estimatedGrossRevenue) * 100) : 0;

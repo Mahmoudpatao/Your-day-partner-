@@ -46,7 +46,12 @@ const STORAGE_KEYS = {
   CURRENT_USER_ID: 'ydp_current_user_id',
   CURRENT_BUSINESS_ID: 'ydp_current_business_id',
   CURRENT_BRANCH_ID: 'ydp_current_branch_id',
+  SEED_VERSION: 'ydp_seed_version',
 };
+
+// Bump whenever the committed demo seed data changes so that existing
+// localStorage volumes are re-seeded instead of keeping stale demo records.
+const SEED_VERSION = '2026-12-accessories-consolidation';
 
 // Initial Seed Data - Egypt Configuration
 const initialProvider: Provider = {
@@ -82,7 +87,7 @@ const initialUsers: User[] = [
     phone: '+20 100 000 0001',
     role: 'platform_super_admin',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_acc_1', 'biz_accessories_1', 'biz_makeup_1', 'biz_flowers_1', 'biz_barber_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_accessories_1', 'biz_makeup_1', 'biz_flowers_1', 'biz_barber_1'],
     accessibleBranchIds: ['all'],
     createdAt: '2024-01-01T00:00:00Z',
   },
@@ -94,7 +99,7 @@ const initialUsers: User[] = [
     phone: '+20 100 000 0002',
     role: 'platform_admin',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_acc_1', 'biz_accessories_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_accessories_1'],
     accessibleBranchIds: ['all'],
     createdAt: '2024-01-02T00:00:00Z',
   },
@@ -166,7 +171,7 @@ const initialUsers: User[] = [
     phone: '+20 100 123 4567',
     role: 'owner',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_acc_1', 'biz_accessories_1', 'biz_flowers_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_accessories_1', 'biz_flowers_1'],
     accessibleBranchIds: ['all'],
     createdAt: '2024-01-15T00:00:00Z',
   },
@@ -178,7 +183,7 @@ const initialUsers: User[] = [
     phone: '+20 111 987 6543',
     role: 'manager',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_acc_1', 'biz_accessories_1', 'biz_makeup_1', 'biz_flowers_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_accessories_1', 'biz_makeup_1', 'biz_flowers_1'],
     accessibleBranchIds: ['all'],
     createdAt: '2024-02-01T00:00:00Z',
   },
@@ -202,7 +207,7 @@ const initialUsers: User[] = [
     phone: '+20 102 456 7890',
     role: 'accountant',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_cars_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_acc_1', 'biz_accessories_1', 'biz_makeup_1', 'biz_flowers_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_cars_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_accessories_1', 'biz_makeup_1', 'biz_flowers_1'],
     accessibleBranchIds: ['all'],
     createdAt: '2024-03-01T00:00:00Z',
   },
@@ -214,7 +219,7 @@ const initialUsers: User[] = [
     phone: '+20 106 789 0123',
     role: 'employee',
     providerId: 'prov_egypt_1',
-    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_acc_1', 'biz_accessories_1', 'biz_makeup_1', 'biz_flowers_1'],
+    accessibleBusinessIds: ['biz_hall_1', 'biz_dresses_1', 'biz_suits_1', 'biz_dj_1', 'biz_cars_1', 'biz_accessories_1', 'biz_makeup_1', 'biz_flowers_1'],
     accessibleBranchIds: ['br_dresses_korba', 'br_suits_mohandessin', 'br_suits_heliopolis', 'br_dj_cairo', 'br_dj_giza', 'br_makeup_tagamoa', 'br_makeup_zayed'],
     createdAt: '2024-03-15T00:00:00Z',
   },
@@ -302,20 +307,6 @@ const initialBusinesses: Business[] = [
     branchesCount: 2,
     description: 'أسطول سيارات رولز رويس فانتوم، مرسيدس مايباخ، وكابريوليه كلاسيك مع سائقين مدربين وتزيين راقي.',
     createdAt: '2024-03-01T00:00:00Z',
-  },
-  {
-    id: 'biz_acc_1',
-    providerId: 'prov_egypt_1',
-    name: 'بريق للألماظ وإكسسوارات العرائس',
-    nameEn: 'Bareeq Bridal Jewels & Accessories',
-    type: 'accessories',
-    licenseNumber: 'CR-EG-198420-A',
-    phone: '+20 2 3851 2299',
-    email: 'accessories@laylatelomr.eg',
-    status: 'active',
-    branchesCount: 1,
-    description: 'أطقم زفاف زركون وألماس سويسري فاخر، تيجان ملكية، طرحات مشغولة يدوياً، وأزرار أكمام وساعات للعريس.',
-    createdAt: '2024-04-10T00:00:00Z',
   },
   {
     id: 'biz_makeup_1',
@@ -526,8 +517,8 @@ const initialBranches: Branch[] = [
     createdAt: '2024-03-10T00:00:00Z',
   },
   {
-    id: 'br_acc_mallofarabia',
-    businessId: 'biz_acc_1',
+    id: 'br_accessories_mallofarabia',
+    businessId: 'biz_accessories_1',
     providerId: 'prov_egypt_1',
     name: 'معرض مول العرب - الشيخ زايد',
     nameEn: 'Mall of Arabia Showroom',
@@ -973,7 +964,7 @@ const initialServices: Service[] = [
   // Accessories services
   {
     id: 'srv_acc_fitting',
-    businessId: 'biz_acc_1',
+    businessId: 'biz_accessories_1',
     name: 'تنسيق طقم المجوهرات والتاج والطرحة',
     category: 'استشارة أطقم',
     durationMinutes: 60,
@@ -1019,7 +1010,7 @@ const initialProducts: Product[] = [
   // Accessories products
   {
     id: 'prd_acc_tiara_1',
-    businessId: 'biz_acc_1',
+    businessId: 'biz_accessories_1',
     sku: 'AC-TIARA-01',
     name: 'تاج الملكة فيكتوريا - زركون سويسري مطلي بلاتين',
     category: 'تيجان ملكية',
@@ -1034,7 +1025,7 @@ const initialProducts: Product[] = [
   },
   {
     id: 'prd_acc_set_1',
-    businessId: 'biz_acc_1',
+    businessId: 'biz_accessories_1',
     sku: 'AC-SET-02',
     name: 'طقم زفاف لؤلؤي وألماس صناعي درجة أولى (عقد + أقراط + سوار)',
     category: 'أطقم مجوهرات',
@@ -1049,7 +1040,7 @@ const initialProducts: Product[] = [
   },
   {
     id: 'prd_acc_cuff_1',
-    businessId: 'biz_acc_1',
+    businessId: 'biz_accessories_1',
     sku: 'AC-CUFF-03',
     name: 'أزرار أكمام للعريس مطلية ذهب مع حجر عقيق أسود',
     category: 'إكسسوارات العريس',
@@ -1241,8 +1232,8 @@ const initialBookings: Booking[] = [
     id: 'bk_1004',
     bookingNumber: 'BK-2026-1004',
     providerId: 'prov_egypt_1',
-    businessId: 'biz_acc_1',
-    branchId: 'br_acc_mallofarabia',
+    businessId: 'biz_accessories_1',
+    branchId: 'br_accessories_mallofarabia',
     customerId: 'cust_4',
     productIds: ['prd_acc_tiara_1', 'prd_acc_set_1'],
     serviceIds: ['srv_acc_fitting'],
@@ -1795,7 +1786,7 @@ const initialConversations: Conversation[] = [
     id: 'conv_3',
     customerId: 'cust_4',
     customerName: 'مصطفى كمال البحيري',
-    businessId: 'biz_acc_1',
+    businessId: 'biz_accessories_1',
     lastMessage: 'مساء الخير، هل التاج وطقم الألماظ جاهزين للاستلام قبل الفرح بيومين؟',
     lastMessageTime: 'منذ يومين',
     unreadCount: 0,
@@ -1884,7 +1875,7 @@ const initialNotifications: Notification[] = [
   {
     id: 'notif_4',
     providerId: 'prov_egypt_1',
-    businessId: 'biz_acc_1',
+    businessId: 'biz_accessories_1',
     title: 'حجز طقم وإكسسوارات زفاف جديد',
     message: 'حجز جديد رقم BK-2026-1004 للعميل مصطفى البحيري',
     type: 'booking',
@@ -1925,7 +1916,8 @@ class StorageService {
   public init() {
     // If the storage still has the old Saudi provider or keys, reset to the new Egypt configuration
     const existing = this.get<Provider[]>(STORAGE_KEYS.PROVIDERS, []);
-    if (!existing.length || existing[0]?.country !== 'EG') {
+    const installedSeedVersion = this.get<string>(STORAGE_KEYS.SEED_VERSION, '');
+    if (!existing.length || existing[0]?.country !== 'EG' || installedSeedVersion !== SEED_VERSION) {
       this.resetToDefaults();
     }
   }
@@ -1950,6 +1942,7 @@ class StorageService {
     this.set(STORAGE_KEYS.CURRENT_USER_ID, initialUsers[0].id);
     this.set(STORAGE_KEYS.CURRENT_BUSINESS_ID, initialBusinesses[0].id);
     this.set(STORAGE_KEYS.CURRENT_BRANCH_ID, 'all');
+    this.set(STORAGE_KEYS.SEED_VERSION, SEED_VERSION);
   }
 
   // Session state

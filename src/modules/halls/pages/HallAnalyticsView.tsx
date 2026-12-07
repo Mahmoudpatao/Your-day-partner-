@@ -199,6 +199,11 @@ export const HallAnalyticsView: React.FC = () => {
               يتم احتساب الهامش التقديري بخصم التكاليف المباشرة المسجلة (المأكولات + ساعات أجور الورديات) من إجمالي قيمة التعاقدات.
             </p>
 
+            {!snapshot.profitability.isEligible && (
+              <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 leading-relaxed">
+                لا تتوفر بعد تكاليف مباشرة مسجلة (استهلاك أغذية أو أجور ورديات)، لذلك لا يتم عرض هامش ربحي تقديري لتجنّب أي رقم غير حقيقي.
+              </p>
+            )}
             <div className="space-y-2">
               <div className="flex justify-between items-center text-slate-600">
                 <span>الإيراد الإجمالي للفعاليات:</span>
