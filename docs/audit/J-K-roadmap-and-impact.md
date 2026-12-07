@@ -234,7 +234,7 @@ parallel with 6 once 3–4 are stable, if there are multiple engineers.
 | D-2 | What a suspended ERP subscription does to live marketplace orders | block new publication/intake, honour in-flight bookings; never auto-cancel |
 | D-3 | Partner storage: thin client + IndexedDB cache vs local operational DB + one-way sync | hybrid per H.3 |
 | D-4 | Core stack and hosting | reuse TypeScript strength; relational DB; managed identity or OIDC |
-| D-5 | Deposit policy: 20% (canonical) vs 25% (cars/DJ/quotation) | 20% everywhere, unless business wants 25% — then change `money.ts` only |
+| D-5 | Deposit policy. **Updated after cross-check** — Partner models deposit as a **provider-configurable per-hall/service field** (defaults 25/30 at `hall.pricing.depositPercentage`, `HallModal.tsx:111`, seeds `demoData.ts`), with 20% only in `Money.calculateDeposit`. Measured spread: 20% ×67 sites, 30% ×55, 25% ×6. A global 20% would remove a working ERP feature. | **Two-tier policy:** marketplace checkout = platform default (20%); provider-issued invoice may use the provider's configured rate within bounds. If a single 20% is intended, log it explicitly as a feature removal with provider notice (see F-07) |
 | D-6 | Catalogue authority: canonical `Service/Product` vs module catalogues | module catalogue is authoritative; canonical is the published projection |
 
 ---

@@ -11,7 +11,7 @@ Each finding cites the evidence observed at commit `3b2a588`.
 | F-04 | C | Authentication accepts **no credential**; identity is a localStorage pointer; any user can be assumed | `AuthContext.login(email)` ignores password; `Topbar.tsx:503-506` `switchUser`; `AuthView` prefills `password123` | Total account takeover; cannot expose any API to Android | 3 |
 | F-05 | C | Multiple degenerate implementations in the Core adapter would pass a demo and fail production | `verifyCommercialCredentials` = length ≥ 4; `registerNewProvider` creates no user/subscription; `getNotifications(userId,isProvider)` ignores both args; `logout` stub; messaging/notification are same-browser | Fake verification, orphan providers, cross-user notification leakage | 3 |
 | F-06 | C | **Single-tenant hard-wiring**: `getProviders()[0]` in 8 live paths (3 in Core adapters) **plus** the seeded provider literal `prov_egypt_1` hard-coded 336 times (86 in `storage.ts`) | `localCoreAdapter.ts:466,559,1319`; `accessoryStorage.ts:765`; `barberStorage.ts:516`; `flowerStorage.ts:594`; `makeupStorage.ts:692`; `grep -c prov_egypt_1` | Cross-provider data exposure — fatal for a multi-tenant SaaS. Literal ids also make seed/reset and multi-provider provisioning unsafe | 2 |
-| F-07 | H | Deposit rule conflict: 20% canonical vs 25% in cars/DJ/quotation | `money.ts:90` vs `carStorage.ts:720`, `djStorage.ts:402`, `QuotationModal.tsx:89` | Inconsistent deposits, invoice disputes | 1 |
+| F-07 | **C** | **Deposit policy has no single owner — three competing conventions coexist**: canonical 20% (`money.ts:90`), provider-configurable 25%/30% defaults (halls `HallModal.tsx:111`, seed `demoData.ts:70,115,160`, makeup, flowers `FlowerBookingModal.tsx:297`), and hardcoded 25% (cars `carStorage.ts:720`, DJ `djStorage.ts:402`, quotation `QuotationModal.tsx:89`) | measured: 20% ×67 sites, 30% ×55, 25% ×6 | Providers see different deposits for the same booking shape; invoices cannot be reconciled against a stated platform rule | 1 |
 | F-08 | H | **Duplicate catalogue model**: canonical `Service`/`Product` unused in practice; module catalogues are the real data (`CatalogView` writes the canonical ones only) | only `CatalogView.tsx` uses `getServices/getProducts`; 18 module storage services hold real catalogues | Marketplace cannot be populated consistently; risk of publishing wrong price/photo | 5 |
 | F-09 | H | **No payment integration**; `paymentProviderName` is a free-text label | grep: only literals `'إنستاباي InstaPay'`, no PSP SDK/webhook | Cannot take deposits online; commission cannot be settled | 8 |
 | F-10 | H | RBAC enforced in UI; gateway permission check falls back to the seeded first user when unauthenticated | `LocalFakeCore.ts:74-75`, `enforcePermission` | Privilege escalation via direct service calls | 3 |
@@ -66,3 +66,29 @@ These were checked and are genuinely sound; touching them would be a regression:
 | Do not introduce another commission model | ❌ Currently violated in code | duplicate formula (F-01/F-02) |
 | Preserve specialised modules | ✅ Honoured by this audit | no module internals touched |
 | No duplicate canonical entities | ⚠️ Catalogue duplication | F-08 must be resolved by projection, not merge |
+
+## Cross-session findings (Android audit cross-check, 2026-12-07)
+
+A parallel audit of the Android repository (opened as PR #1 on
+`Mahmoudpatao/Your-day`) reported findings that were cross-checked against this
+repository. Results:
+
+**Confirmed (no Partner change required):**
+
+| Claim from Android audit | Partner-side verification | Verdict |
+|---|---|---|
+| Commission rate drifted to `0.02` in commit `7450483` (`platformCommissionRate`) | `grep -rn "0.02\|platformCommissionRate" src/` → **no match** outside unrelated demo quantities (`flowers/data/demoDataV2.ts:501`, `halls/data/demoDataV2.ts:403` are material waste factors, not money) | The `0.02` drift is **Android-only**. Partner has exactly one commission constant: 3% (`money.ts:97`) plus the duplicate float fallback (`FakeCore.ts:763`). Fixing BR-1 requires **no Partner change**; it unblocks the Android side. |
+| Rule BR-1: commission = 3% of gross | `money.ts:97` `calculateCommission(grossPiastres, ratePercent = 3)`, integer piastres | **Already correct in Partner.** |
+
+**Corrected (must not be implemented as stated):**
+
+| Claim from Android audit | Correction from Partner evidence | Required action |
+|---|---|---|
+| BR-2: deposit is fixed at **20%**, so `HallPricingConfig.depositPercentage = 25` is "cancelled" | Partner does **not** implement deposit as a fixed rule. It models deposit as a **provider-configurable per-hall / per-service field** whose defaults are 25 or 30 (`hall.pricing.depositPercentage`, `HallModal.tsx:111`; seeds at 25 and 30), with 20% used only by the canonical `Money.calculateDeposit`. Enforcing a global 20% would **remove a working ERP feature** that providers use to set their own terms. | Resolve as a **two-tier policy** before Phase 1: (a) marketplace checkout uses the platform default (20%); (b) the provider's own invoice may use their configured rate within approved bounds. If a single global 20% is truly intended, it must be listed as a *feature removal* with provider notice — not presented as "already the rule". This is decision **D-5**. |
+
+**New risk discovered by cross-check:**
+
+| ID | Sev | Finding | Evidence | Impact |
+|---|---|---|---|---|
+| F-25 | H | **Schema divergence between clients**: the Android audit references a `HallPricingConfig` type for hall deposit configuration, but **no such type exists in Partner**. Partner carries the same concept as `hall.pricing.depositPercentage` inline on the `Hall` type. Two names, two shapes, one concept. | `grep -rn "HallPricingConfig" src/` → **no match**; `demoData.ts:70,115,160` `depositPercentage` on hall pricing | If Core adopts the Android shape, Partner's halls module silently loses its pricing config on migration — classic duplicate-entity failure the brief forbids. Must be reconciled into **one** canonical `HallPricing` shape before Phase 5. |
+| F-26 | M | The Android audit found a deleted in-app ERP (**34,726 lines at commit `d22114e`**) built on `Double` money and its own enums. Its removal is correct, but its *schema* is being cited as a spec source for Core while Partner already holds the authoritative equivalents. | reported by Android audit; not verifiable from this repo | Two "spec sources" for the same schema. Core must treat **Partner's canonical types** (`src/types/index.ts`) as the reference, not the deleted Android ERP, or it will re-import `Double`-money and duplicate enums. |
