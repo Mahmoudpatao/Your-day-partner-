@@ -337,6 +337,7 @@
   const SUPABASE_URL = "https://jvtakduylgvawzszsrro.supabase.co";
   const SUPABASE_KEY = "sb_publishable_aALh830WnbZ4bdlnFVzorQ_APd4-4_m";
   const CART_KEY = "dp_cart_v2";
+  const MENU_BUCKET = "menu"; // بتاعة صور المنيو في Supabase Storage
 
   const $ = (id) => document.getElementById(id);
   const sb = (window.supabase && window.supabase.createClient)
@@ -903,6 +904,25 @@
   });
   $("cartList").addEventListener("input", updateSummary);
 
+  // رفع صورة من الموبايل لأي صنف موجود → تحفظ نفسها في قاعدة البيانات
+  document.addEventListener("change", async (e) => {
+    const input = e.target.closest("[data-upload]");
+    if (!input || !input.files || !input.files[0]) return;
+    const id = input.dataset.upload;
+    const file = input.files[0];
+    adminMsg("جاري رفع الصورة…");
+    try {
+      const url = await uploadImage(file);
+      const { error } = await sb.from("menu_items").update({ image: url }).eq("id", id);
+      if (error) throw error;
+      adminMsg("الصورة اترفعت واتحفظت ✅", true);
+      renderMenuTab();
+    } catch (err) {
+      console.error(err);
+      adminMsg(storageErrHelp(err));
+    }
+  });
+
   /* =====================================================
      9) لوحة التحكم: المصادقة
   ===================================================== */
@@ -1148,8 +1168,50 @@
   }
 
   /* =====================================================
-     12) لوحة التحكم: المنيو
+     12) لوحة التحكم: المنيو + رفع الصور من الموبايل
   ===================================================== */
+  function storageErrHelp(err) {
+    const m = String((err && err.message) || "");
+    if (/bucket/i.test(m)) return "الـ bucket مش موجود — اعمل bucket اسمه menu (واضح Public) من قسم Storage في Supabase.";
+    if (/row-level security|policy|permission/i.test(m)) return "الصلاحيات بترفض الرفع — شغّل الـ SQL اللي اديتلك إياه من SQL Editor في Supabase.";
+    return "فشل رفع الصورة — جرّب تاني.";
+  }
+
+  // تصغير الصورة قبل الرفع (أسرع وأخف للعملاء)
+  async function compressImage(file, maxW = 1000, quality = 0.82) {
+    if (!file.type || !file.type.startsWith("image/")) return file;
+    if (file.size < 150 * 1024) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, maxW / bmp.width);
+      const w = Math.max(1, Math.round(bmp.width * scale));
+      const h = Math.max(1, Math.round(bmp.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(bmp, 0, 0, w, h);
+      if (bmp.close) bmp.close();
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
+      if (blob && blob.size > 0) return blob;
+      return file;
+    } catch (_) { return file; }
+  }
+
+  // رفع الصورة لـ Supabase Storage وإرجاع الرابط العام
+  async function uploadImage(file) {
+    const src = await compressImage(file);
+    const extRaw = (src.type && src.type.split("/")[1]) || (file.type && file.type.split("/")[1]) || "jpg";
+    const ext = extRaw.replace(/[^a-z0-9]/gi, "").slice(0, 8) || "jpg";
+    const path = `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from(MENU_BUCKET).upload(path, src, {
+      contentType: src.type || "image/jpeg",
+      upsert: false
+    });
+    if (error) throw error;
+    const { data } = sb.storage.from(MENU_BUCKET).getPublicUrl(path);
+    if (!data || !data.publicUrl) throw new Error("public url failed");
+    return data.publicUrl;
+  }
+
   async function renderMenuTab() {
     $("tab-menu").innerHTML = `
       <div class="a-box">
@@ -1161,7 +1223,9 @@
           <input class="a-input" id="newItemEmoji" placeholder="إيموجي (اختياري)" style="max-width:110px">
         </div>
         <input class="a-input" id="newItemDesc" placeholder="الوصف (اختياري)">
-        <input class="a-input" id="newItemImage" type="url" inputmode="url" placeholder="رابط الصورة https://… (اختياري)">
+        <label class="a-label" for="newItemImageFile">📱 ارفع صورة من الموبايل (أو اترك الرابط تحت)</label>
+        <input class="a-input" id="newItemImageFile" type="file" accept="image/*">
+        <input class="a-input" id="newItemImage" type="url" inputmode="url" placeholder="أو رابط صورة https://… (اختياري)">
         <div class="a-btns"><button type="button" class="a-btn" data-action="add-item">إضافة الصنف</button></div>
       </div>
       <div class="a-box"><h3>أصناف المنيو</h3><div id="menuAdminList"><p class="hint">جاري التحميل…</p></div></div>`;
@@ -1207,6 +1271,7 @@
           </div>
           <input class="a-input" data-f="description" value="${esc(r.description || "")}" placeholder="الوصف">
           <input class="a-input" data-f="image" type="url" value="${esc(r.image || "")}" placeholder="رابط الصورة">
+          <label class="a-check">📱 صورة من الموبايل: <input type="file" accept="image/*" data-upload="${r.id}"></label>
           <label class="a-check"><input type="checkbox" data-f="available" ${r.available ? "checked" : ""}> متاح للطلب</label>
           <div class="a-btns">
             <button type="button" class="a-btn" data-action="save-item" data-id="${r.id}">حفظ</button>
@@ -1221,16 +1286,26 @@
     const category = $("newItemCat").value.trim() || "أخرى";
     if (!name) { adminMsg("اكتب اسم الصنف."); return; }
     if (!(price >= 0)) { adminMsg("اكتب سعر صحيح."); return; }
+
+    // الصورة: ملف مرفوع من الموبايل أولًا، أو رابط، أو الإيموجي
+    let image = $("newItemImage").value.trim();
+    const file = $("newItemImageFile").files && $("newItemImageFile").files[0];
+    if (file) {
+      adminMsg("جاري رفع الصورة…");
+      try { image = await uploadImage(file); }
+      catch (err) { console.error(err); adminMsg(storageErrHelp(err)); return; }
+    }
+
     try {
       const { error } = await sb.from("menu_items").insert({
         name, price, category,
         description: $("newItemDesc").value.trim(),
-        image: $("newItemImage").value.trim(),
+        image,
         emoji: $("newItemEmoji").value.trim() || "🍕",
         available: true
       });
       if (error) throw error;
-      adminMsg("تمت إضافة الصنف ✅", true);
+      adminMsg("تمت إضافة الصنف" + (file ? " مع الصورة" : "") + " ✅", true);
       renderMenuTab();
     } catch (err) { console.error(err); adminMsg("تعذر إضافة الصنف."); }
   }
