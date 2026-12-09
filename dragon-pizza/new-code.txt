@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Dragon Pizza — اطلب بيتزا لذيذة أونلاين واستلمها في مكانك.">
+<meta name="theme-color" content="#151515">
+<title>Dragon Pizza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* =====================================================
+     1) المتغيرات والأساسيات
+  ===================================================== */
+  :root {
+    --red: #c62828; --red-dark: #8e0000; --gold: #f5a623; --dark: #151515;
+    --bg: #f7f4ef; --muted: #6b6b6b; --line: #ece6dc; --radius: 18px;
+    --shadow: 0 6px 24px rgba(0,0,0,.08);
+    --topbar-h: 62px; --catnav-h: 57px;
+    --green: #25d366;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Cairo', Tahoma, Arial, sans-serif; background: var(--bg); color: var(--dark); padding-bottom: 96px; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; }
+  img { display: block; max-width: 100%; }
+  a { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+
+  /* =====================================================
+     2) الهيدر والواجهة الرئيسية
+  ===================================================== */
+  .topbar { position: sticky; top: 0; z-index: 20; min-height: var(--topbar-h); background: var(--dark); color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; box-shadow: 0 2px 12px rgba(0,0,0,.25); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; min-width: 0; }
+  .brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .logo { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, var(--gold), var(--red)); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .status { flex-shrink: 0; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
+  .status.open { background: rgba(46,204,113,.18); color: #2ecc71; }
+  .status.closed { background: rgba(231,76,60,.2); color: #ff7b6b; }
+
+  .hero { position: relative; min-height: 280px; display: flex; align-items: center; justify-content: center; text-align: center; color: #fff; padding: 40px 20px;
+    background: radial-gradient(circle at 20% 10%, #ff7043 0%, transparent 40%), radial-gradient(circle at 85% 80%, var(--gold) 0%, transparent 35%), linear-gradient(135deg, var(--red), var(--red-dark)); }
+  .hero-inner { max-width: 620px; }
+  .hero h1 { font-size: clamp(34px, 8vw, 56px); font-weight: 800; letter-spacing: 1px; text-shadow: 0 4px 18px rgba(0,0,0,.35); }
+  .hero p { margin-top: 8px; font-size: 17px; opacity: .95; }
+  .hero .meta { margin-top: 14px; font-size: 13px; opacity: .9; }
+  .cta { display: inline-block; margin-top: 20px; background: #fff; color: var(--red); font-weight: 800; padding: 12px 28px; border-radius: 999px; text-decoration: none; box-shadow: 0 8px 20px rgba(0,0,0,.25); transition: transform .15s; }
+  .cta:hover { transform: translateY(-2px); }
+
+  .closed-banner { background: #fdecea; color: var(--red-dark); text-align: center; padding: 12px 16px; font-weight: 700; border-bottom: 1px solid #f5c6c2; }
+
+  /* تصفح الأقسام */
+  .catnav { position: sticky; top: var(--topbar-h); z-index: 15; background: rgba(247,244,239,.96); backdrop-filter: blur(6px); overflow-x: auto; white-space: nowrap; display: flex; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  .catnav::-webkit-scrollbar { display: none; }
+  .catnav a { text-decoration: none; color: var(--dark); font-weight: 700; font-size: 14px; padding: 8px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); flex-shrink: 0; transition: background .15s, color .15s; }
+  .catnav a:hover, .catnav a.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+  /* =====================================================
+     3) المنيو والكروت
+  ===================================================== */
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 20px 16px; }
+  .cat { margin-bottom: 36px; scroll-margin-top: calc(var(--topbar-h) + var(--catnav-h) + 12px); }
+  .cat-title { font-size: 22px; font-weight: 800; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+  .card { background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .2s, box-shadow .2s; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,.12); }
+  .media { height: 170px; background: linear-gradient(135deg, #fff3e0, #ffe0b2); display: flex; align-items: center; justify-content: center; font-size: 56px; overflow: hidden; }
+  .media img { width: 100%; height: 100%; object-fit: cover; }
+  .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+  .card h3 { font-size: 17px; font-weight: 800; margin-bottom: 4px; }
+  .card p { color: var(--muted); font-size: 13px; line-height: 1.6; flex: 1; }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 10px; min-height: 38px; }
+  .price { font-size: 18px; font-weight: 800; color: var(--red); white-space: nowrap; }
+
+  /* أزرار الإضافة والكمية */
+  .add { background: var(--red); color: #fff; border: none; cursor: pointer; padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; transition: background .15s; white-space: nowrap; }
+  .add:hover { background: var(--red-dark); }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; background: #fff4f2; border: 1px solid #f5c6c2; border-radius: 999px; padding: 3px; }
+  .stepper button { width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer; background: var(--red); color: #fff; font-size: 18px; font-weight: 800; line-height: 1; transition: background .15s; }
+  .stepper button:hover { background: var(--red-dark); }
+  .stepper span { min-width: 26px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stepper.sm button { width: 26px; height: 26px; font-size: 16px; }
+
+  /* حالات التحميل والخطأ */
+  .loading, .errorbox { text-align: center; padding: 40px 16px; color: var(--muted); }
+  .errorbox b { display: block; color: var(--dark); font-size: 17px; margin-bottom: 6px; }
+  .errorbox button { margin-top: 14px; background: var(--red); color: #fff; border: none; padding: 10px 24px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+  .skel-card { background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .skel { background: linear-gradient(90deg, #eee 25%, #f7f7f7 37%, #eee 63%); background-size: 400% 100%; animation: shimmer 1.4s ease infinite; border-radius: 8px; }
+  .skel-media { height: 170px; border-radius: 0; }
+  .skel-body { padding: 16px; display: grid; gap: 10px; }
+  .skel-line { height: 14px; }
+  .skel-line.w60 { width: 60%; } .skel-line.w90 { width: 90%; } .skel-line.w40 { width: 40%; }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+  /* =====================================================
+     4) زر السلة العائم + التنبيهات
+  ===================================================== */
+  .fab { position: fixed; bottom: 16px; left: 16px; right: 16px; max-width: 560px; margin: auto; z-index: 25; display: none; align-items: center; justify-content: space-between; gap: 12px; background: var(--dark); color: #fff; border: none; cursor: pointer; padding: 14px 18px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); font-weight: 700; font-size: 15px; transition: transform .2s; }
+  .fab.show { display: flex; }
+  .fab:hover { transform: translateY(-2px); }
+  .fab .count { background: var(--gold); color: var(--dark); border-radius: 50%; min-width: 28px; height: 28px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+  .fab .total { color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  .toast { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%) translateY(16px); background: var(--dark); color: #fff; padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.3); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 70; max-width: 90vw; text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* =====================================================
+     5) السلة (الدرج)
+  ===================================================== */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+  .overlay.show { opacity: 1; visibility: visible; }
+  .drawer { position: fixed; top: 0; bottom: 0; left: 0; z-index: 50; width: min(440px, 100%); background: #fff; transform: translateX(-105%); transition: transform .3s ease, visibility .3s; display: flex; flex-direction: column; box-shadow: 0 0 40px rgba(0,0,0,.3); visibility: hidden; }
+  .drawer.open { transform: translateX(0); visibility: visible; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .drawer-head h2 { font-size: 20px; font-weight: 800; }
+  .close-btn { background: #f1f1f1; border: none; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; transition: background .15s; }
+  .close-btn:hover { background: #e2e2e2; }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 16px 18px 24px; overscroll-behavior: contain; }
+  .empty { color: var(--muted); text-align: center; padding: 30px 0; }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+  .line-info { min-width: 0; }
+  .line-info b { display: block; font-size: 14px; }
+  .line-info small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .line-total { font-weight: 800; color: var(--red); white-space: nowrap; font-size: 14px; }
+  .section-title { font-size: 15px; font-weight: 800; margin: 18px 0 8px; }
+  .field { width: 100%; padding: 12px 14px; margin-bottom: 4px; border: 1px solid #ddd; border-radius: 12px; font-size: 14px; background: #fff; transition: border-color .15s; }
+  .field:focus { outline: none; border-color: var(--red); }
+  .field.invalid { border-color: var(--red); background: #fff6f5; }
+  textarea.field { resize: vertical; }
+  .err { display: block; color: var(--red); font-size: 12px; font-weight: 700; margin: 2px 0 8px; }
+  .summary { background: #faf7f2; border-radius: 14px; padding: 14px; margin-top: 16px; }
+  .row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .row.grand { font-size: 18px; font-weight: 800; border-top: 1px solid var(--line); padding-top: 10px; margin-bottom: 0; }
+  .row.grand span:last-child { color: var(--red); }
+  .warn { background: #fff3cd; color: #7a5b00; padding: 10px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 10px; font-weight: 700; }
+  .cash-note { font-size: 13px; color: var(--muted); margin: 14px 0 12px; }
+  .send { width: 100%; background: var(--green); color: #fff; border: none; cursor: pointer; padding: 15px; border-radius: 14px; font-size: 16px; font-weight: 800; box-shadow: 0 8px 20px rgba(37,211,102,.35); transition: background .15s; }
+  .send:hover:not(:disabled) { background: #1eb855; }
+  .send:disabled { background: #bbb; box-shadow: none; cursor: not-allowed; }
+
+  /* =====================================================
+     6) الفوتر
+  ===================================================== */
+  footer { background: var(--dark); color: #ddd; text-align: center; padding: 36px 20px; margin-top: 30px; }
+  footer .brand { justify-content: center; color: #fff; margin-bottom: 12px; }
+  footer p { font-size: 14px; line-height: 1.8; }
+  footer a { color: var(--gold); text-decoration: none; font-weight: 700; }
+
+  /* =====================================================
+     7) لوحة التحكم
+  ===================================================== */
+  .a-top { background: var(--dark); color: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; position: sticky; top: 0; z-index: 30; }
+  .a-container { max-width: 900px; margin: 0 auto; padding: 16px; }
+  .a-box { background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.07); margin-bottom: 14px; }
+  .a-box h3 { margin-bottom: 10px; font-size: 18px; }
+  .a-label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; font-weight: 700; }
+  .a-input { width: 100%; padding: 11px 12px; border: 1px solid #ddd; border-radius: 10px; font-size: 14px; margin-bottom: 8px; background: #fff; }
+  .a-input:focus { outline: none; border-color: var(--red); }
+  .a-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .a-row > * { flex: 1; min-width: 140px; }
+  .a-btn { background: var(--red); color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; transition: background .15s; }
+  .a-btn:hover:not(:disabled) { background: var(--red-dark); }
+  .a-btn.dark { background: #444; }
+  .a-btn.dark:hover:not(:disabled) { background: #222; }
+  .a-btn.green { background: var(--green); }
+  .a-btn.ghost { background: #eee; color: #333; }
+  .a-btn.ghost:hover:not(:disabled) { background: #ddd; }
+  .a-btn:disabled { background: #aaa; cursor: not-allowed; }
+  .a-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .a-check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 6px 0; cursor: pointer; }
+  .a-msg { color: var(--red); margin-top: 10px; font-size: 14px; font-weight: 700; min-height: 20px; }
+  .a-msg.ok { color: #1e8e3e; }
+  .open-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { background: #fff; border: 1px solid var(--line); padding: 10px 16px; border-radius: 999px; font-weight: 700; cursor: pointer; font-size: 14px; transition: background .15s; }
+  .tab:hover { background: #faf3ef; }
+  .tab.active { background: var(--red); color: #fff; border-color: var(--red); }
+  .a-cat { margin: 22px 0 10px; font-size: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .a-cat:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+  .thumb { width: 110px; height: 80px; object-fit: cover; border-radius: 10px; margin: 6px 0; background: #f2f2f2; }
+  .a-link { color: var(--gold); font-weight: 700; text-decoration: none; margin-inline-end: 12px; }
+  .a-link:hover { text-decoration: underline; }
+  .m-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fffdf9; }
+  .m-item .a-row { margin-bottom: 0; }
+  .m-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .m-head .m-emoji { font-size: 26px; }
+  .m-head b { flex: 1; font-size: 15px; }
+  .pill { font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+  .pill.on { background: #e6f7ec; color: #1e8e3e; }
+  .pill.off { background: #fdecea; color: var(--red); }
+  .m-item.off { opacity: .6; }
+  .del-btn { background: #fdecea; color: var(--red); border: none; padding: 8px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .del-btn:hover { background: #f9d7d3; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  noscript p { text-align: center; padding: 40px 20px; font-weight: 700; }
+</style>
+</head>
+<body>
+<noscript><p>يجب تفعيل جافاسكربت لعرض المنيو والطلب أونلاين.</p></noscript>
+
+<!-- ======================= الموقع (للعملاء) ======================= -->
+<div id="siteView">
+  <header class="topbar">
+    <div class="brand"><div class="logo" aria-hidden="true">🐉</div><span id="brandName">Dragon Pizza</span></div>
+    <span id="statusBadge" class="status open" role="status">مفتوح</span>
+  </header>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <h1 id="heroName">Dragon Pizza</h1>
+      <p id="heroTagline"></p>
+      <p class="meta" id="heroHours"></p>
+      <a class="cta" href="#menuTop">اطلب دلوقتي</a>
+    </div>
+  </section>
+
+  <div id="closedBanner" class="closed-banner" hidden></div>
+  <nav class="catnav" id="catnav" aria-label="أقسام المنيو"></nav>
+
+  <main class="wrap" id="menuTop">
+    <div id="menu" aria-live="polite"><p class="loading">جاري تحميل المنيو…</p></div>
+  </main>
+
+  <footer>
+    <div class="brand"><div class="logo" aria-hidden="true">🐉</div><span id="footName">Dragon Pizza</span></div>
+    <p id="footAddress"></p>
+    <p>📞 <a id="footPhone" href="#"></a></p>
+    <p style="margin-top:10px;opacity:.7;font-size:12px">الدفع كاش عند الاستلام أو التوصيل</p>
+  </footer>
+
+  <button class="fab" id="fab" type="button" aria-label="عرض سلة الطلب">
+    <span class="count" id="fabCount">0</span>
+    <span>عرض السلة</span>
+    <span class="total" id="fabTotal">0</span>
+  </button>
+
+  <div class="overlay" id="overlay" aria-hidden="true"></div>
+
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-head">
+      <h2 id="drawerTitle">سلة الطلب 🛒</h2>
+      <button type="button" class="close-btn" id="closeCartBtn" aria-label="إغلاق السلة">✕</button>
+    </div>
+    <div class="drawer-body">
+      <form id="orderForm" novalidate>
+        <div id="cartList"></div>
+
+        <div class="section-title">بياناتك</div>
+        <input id="name" class="field" placeholder="الاسم" autocomplete="name" maxlength="60">
+        <small class="err" id="err-name" hidden></small>
+        <input id="phone" class="field" placeholder="رقم الموبايل" type="tel" inputmode="tel" autocomplete="tel" maxlength="20">
+        <small class="err" id="err-phone" hidden></small>
+
+        <div class="section-title">نوع الطلب</div>
+        <select id="orderType" class="field"></select>
+
+        <div id="deliveryGroup">
+          <select id="area" class="field" aria-label="اختر المنطقة"></select>
+          <input id="address" class="field" placeholder="العنوان بالتفصيل" autocomplete="street-address" maxlength="140">
+          <small class="err" id="err-address" hidden></small>
+          <div class="warn" id="minWarn" hidden></div>
+        </div>
+
+        <textarea id="notes" class="field" rows="2" placeholder="ملاحظات (اختياري)" maxlength="300"></textarea>
+
+        <div class="summary">
+          <div class="row"><span>المجموع</span><span id="subTxt">0</span></div>
+          <div class="row" id="feeRow" hidden><span>رسوم التوصيل</span><span id="feeTxt">0</span></div>
+          <div class="row grand"><span>الإجمالي</span><span id="grandTxt">0</span></div>
+        </div>
+
+        <p class="cash-note">💵 الدفع كاش عند الاستلام أو التوصيل</p>
+        <button type="submit" class="send" id="sendBtn">اطلب على واتساب</button>
+        <p class="err" id="err-form" hidden style="text-align:center;margin-top:10px"></p>
+      </form>
+    </div>
+  </aside>
+</div>
+
+<!-- ======================= لوحة التحكم ======================= -->
+<div id="adminView" hidden>
+  <header class="a-top">
+    <b>لوحة التحكم 🐉</b>
+    <div>
+      <a class="a-link" href="#">الموقع</a>
+      <button type="button" id="logoutBtn" class="a-btn dark" hidden>خروج</button>
+    </div>
+  </header>
+
+  <div class="a-container">
+    <p id="adminMsg" class="a-msg" role="status" aria-live="polite"></p>
+
+    <form id="loginBox" class="a-box" hidden>
+      <h3>تسجيل الدخول</h3>
+      <label class="a-label" for="loginEmail">الإيميل</label>
+      <input id="loginEmail" class="a-input" type="email" placeholder="الإيميل" autocomplete="username" required>
+      <label class="a-label" for="loginPass">الباسورد</label>
+      <input id="loginPass" class="a-input" type="password" placeholder="الباسورد" autocomplete="current-password" required>
+      <button type="submit" class="a-btn">دخول</button>
+      <p id="loginMsg" class="a-msg"></p>
+    </form>
+
+    <div id="panel" hidden>
+      <nav class="tabs" aria-label="أقسام اللوحة">
+        <button type="button" class="tab active" data-tab="settings">الإعدادات</button>
+        <button type="button" class="tab" data-tab="areas">المناطق</button>
+        <button type="button" class="tab" data-tab="menu">المنيو</button>
+      </nav>
+      <section id="tab-settings" class="tabpane"></section>
+      <section id="tab-areas" class="tabpane" hidden></section>
+      <section id="tab-menu" class="tabpane" hidden></section>
+    </div>
+  </div>
+</div>
+
+<datalist id="catList"></datalist>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- مكتبة Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================
+     1) الإعدادات الثابتة والأدوات العامة
+  ===================================================== */
+  const SUPABASE_URL = "https://jvtakduylgvawzszsrro.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_aALh830WnbZ4bdlnFVzorQ_APd4-4_m";
+  const CART_KEY = "dp_cart_v2";
+  const MENU_BUCKET = "menu"; // بتاعة صور المنيو في Supabase Storage
+
+  const $ = (id) => document.getElementById(id);
+  const sb = (window.supabase && window.supabase.createClient)
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
+
+  // حماية من حقن HTML في أي مكان نعرض فيه نص من قاعدة البيانات
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // السماح فقط بروابط http/https للصور
+  function safeUrl(url) {
+    try {
+      const u = new URL(String(url).trim());
+      return (u.protocol === "http:" || u.protocol === "https:") ? u.href : "";
+    } catch (_) { return ""; }
+  }
+
+  const digits = (s) => String(s || "").replace(/\D/g, "");
+  const fmtNum = (n) => Number(n || 0).toLocaleString("en-US");
+  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+  let CUR = "جنيه";
+  const money = (n) => fmtNum(n) + " " + CUR;
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+  }
+
+  /* =====================================================
+     2) حالة التطبيق
+  ===================================================== */
+  let SETTINGS = {};
+  let AREAS = [];          // { name, fee, minOrder }
+  let MENU = [];           // [{ category, emoji, items:[] }]
+  let ALL = [];            // كل الأصناف مسطحة
+  let cart = loadCart();
+  let sending = false;
+
+  function loadCart() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CART_KEY) || "{}");
+      return (c && typeof c === "object" && !Array.isArray(c)) ? c : {};
+    } catch (_) { return {}; }
+  }
+  function saveCart() {
+    try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch (_) {}
+  }
+
+  /* =====================================================
+     3) التوجيه بين الموقع واللوحة (#admin)
+  ===================================================== */
+  let currentAdmin = null;
+  function route() {
+    const admin = location.hash === "#admin";
+    if (admin === currentAdmin) return;
+    currentAdmin = admin;
+    $("siteView").hidden = admin;
+    $("adminView").hidden = !admin;
+    if (admin) initAdmin();
+    else loadSite(); // تحديث البيانات كل مرة نرجع منها للموقع
+  }
+  window.addEventListener("hashchange", route);
+
+  /* =====================================================
+     4) تحميل وعرض الموقع
+  ===================================================== */
+  function skeletonHTML() {
+    const card = `
+      <div class="skel-card">
+        <div class="skel skel-media"></div>
+        <div class="skel-body">
+          <div class="skel skel-line w60"></div>
+          <div class="skel skel-line w90"></div>
+          <div class="skel skel-line w40"></div>
+        </div>
+      </div>`;
+    return `<div class="grid">${card.repeat(8)}</div>`;
+  }
+
+  async function loadSite() {
+    $("menu").innerHTML = skeletonHTML();
+    if (!sb) { renderLoadError("تعذر الاتصال بمكتبة البيانات."); return; }
+
+    try {
+      const [s, a, m] = await Promise.all([
+        sb.from("settings").select("*"),
+        sb.from("areas").select("*").eq("active", true).order("id"),
+        sb.from("menu_items").select("*").eq("available", true).order("id")
+      ]);
+      if (s.error) throw s.error;
+      if (a.error) throw a.error;
+      if (m.error) throw m.error;
+
+      SETTINGS = Object.fromEntries((s.data || []).map((r) => [r.key, r.value || ""]));
+      AREAS = (a.data || []).map((x) => ({
+        name: x.name,
+        fee: Number(x.fee) || 0,
+        minOrder: Number(x.min_order) || 0
+      }));
+      MENU = groupMenu(m.data || []);
+      ALL = MENU.flatMap((c) => c.items);
+      CUR = SETTINGS.currency || "جنيه";
+
+      // نظّف السلة من أصناف لم تعد موجودة أو متاحة
+      let dirty = false;
+      for (const id of Object.keys(cart)) {
+        if (!ALL.some((i) => i.id === id) || !(cart[id] > 0)) { delete cart[id]; dirty = true; }
+      }
+      if (dirty) saveCart();
+
+      renderSite();
+      renderCart();
+    } catch (err) {
+      console.error("loadSite:", err);
+      renderLoadError("تعذر تحميل البيانات، تأكد من الاتصال بالإنترنت.");
+    }
+  }
+
+  function renderLoadError(msg) {
+    $("menu").innerHTML = `
+      <div class="errorbox">
+        <b>حصلت مشكلة 😕</b>
+        <span>${esc(msg)}</span><br>
+        <button type="button" data-action="retry">إعادة المحاولة</button>
+      </div>`;
+  }
+
+  function groupMenu(rows) {
+    const map = new Map();
+    rows.forEach((r) => {
+      const cat = r.category || "أخرى";
+      if (!map.has(cat)) map.set(cat, { category: cat, emoji: r.emoji || "🍽️", items: [] });
+      map.get(cat).items.push({
+        id: String(r.id),
+        name: r.name,
+        desc: r.description || "",
+        price: Number(r.price) || 0,
+        image: safeUrl(r.image || "")
+      });
+    });
+    return [...map.values()];
+  }
+
+  const isOpen = () => SETTINGS.isOpen !== "no";
+  const showPickup = () => SETTINGS.showPickup === "yes";
+  const getItem = (id) => ALL.find((i) => i.id === id);
+
+  function renderSite() {
+    const open = isOpen();
+    const name = SETTINGS.restaurantName || "المطعم";
+
+    document.title = name;
+    $("brandName").textContent = name;
+    $("heroName").textContent = name;
+    $("footName").textContent = name;
+    $("heroTagline").textContent = SETTINGS.tagline || "";
+    $("heroHours").textContent = SETTINGS.openingHours ? "🕒 " + SETTINGS.openingHours : "";
+    $("footAddress").textContent = SETTINGS.address || "";
+
+    const phone = digits(SETTINGS.phoneDisplay);
+    $("footPhone").textContent = SETTINGS.phoneDisplay || "";
+    $("footPhone").href = phone ? "tel:+" + phone.replace(/^00/, "") : "#";
+
+    const badge = $("statusBadge");
+    badge.textContent = open ? "مفتوح" : "مقفول";
+    badge.className = "status " + (open ? "open" : "closed");
+
+    const banner = $("closedBanner");
+    banner.hidden = open;
+    banner.textContent = SETTINGS.closedMessage || "المطعم مقفول دلوقتي";
+
+    $("orderType").innerHTML =
+      `<option value="delivery">توصيل</option>` +
+      (showPickup() ? `<option value="pickup">استلام من الفرع</option>` : "");
+
+    $("area").innerHTML = AREAS.map((a, i) =>
+      `<option value="${i}">${esc(a.name)} — ${fmtNum(a.fee)} ${esc(CUR)}</option>`).join("");
+
+    $("catnav").innerHTML = MENU.map((c, i) =>
+      `<a href="#cat-${i}">${esc(c.emoji)} ${esc(c.category)}</a>`).join("");
+
+    $("catList").innerHTML = MENU.map((c) => `<option value="${esc(c.category)}">`).join("");
+
+    $("menu").innerHTML = MENU.length ? MENU.map((cat, ci) => `
+      <section class="cat" id="cat-${ci}">
+        <h2 class="cat-title">${esc(cat.emoji)} ${esc(cat.category)}</h2>
+        <div class="grid">
+          ${cat.items.map((p) => `
+            <article class="card">
+              <div class="media">
+                ${p.image
+                  ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" decoding="async" data-emoji="${esc(cat.emoji)}">`
+                  : `<span aria-hidden="true">${esc(cat.emoji)}</span>`}
+              </div>
+              <div class="card-body">
+                <h3>${esc(p.name)}</h3>
+                <p>${esc(p.desc)}</p>
+                <div class="card-foot">
+                  <span class="price">${money(p.price)}</span>
+                  <span class="ctrl" data-ctrl="${p.id}">${ctrlHTML(p.id)}</span>
+                </div>
+              </div>
+            </article>`).join("")}
+        </div>
+      </section>`).join("")
+      : `<p class="loading">المنيو بيتجهز حالًا… ارجع بعد شوية 👨‍🍳</p>`;
+
+    setupScrollSpy();
+    onTypeChange();
+  }
+
+  function ctrlHTML(id) {
+    const q = Number(cart[id]) || 0;
+    if (q <= 0) {
+      return `<button type="button" class="add" data-action="add" data-id="${id}">أضف +</button>`;
+    }
+    return `
+      <span class="stepper">
+        <button type="button" data-action="minus" data-id="${id}" aria-label="إنقاص الكمية">−</button>
+        <span aria-live="polite">${q}</span>
+        <button type="button" data-action="plus" data-id="${id}" aria-label="زيادة الكمية">+</button>
+      </span>`;
+  }
+
+  function updateCardControl(id) {
+    const el = document.querySelector(`[data-ctrl="${id}"]`);
+    if (el) el.innerHTML = ctrlHTML(id);
+  }
+
+  // تمييز القسم الحالي أثناء التمرير
+  let spyObserver = null;
+  function setupScrollSpy() {
+    if (spyObserver) spyObserver.disconnect();
+    if (!("IntersectionObserver" in window)) return;
+    spyObserver = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const href = "#" + en.target.id;
+        $("catnav").querySelectorAll("a").forEach((a) =>
+          a.classList.toggle("active", a.getAttribute("href") === href));
+      });
+    }, { rootMargin: "-140px 0px -55% 0px", threshold: 0 });
+    document.querySelectorAll(".cat").forEach((s) => spyObserver.observe(s));
+  }
+
+  // صورة معطلة → نعرض الإيموجي بدل مربع فاضي
+  $("menu").addEventListener("error", (e) => {
+    const img = e.target;
+    if (img.tagName !== "IMG") return;
+    const span = document.createElement("span");
+    span.setAttribute("aria-hidden", "true");
+    span.textContent = img.dataset.emoji || "🍽️";
+    img.replaceWith(span);
+  }, true);
+
+  /* =====================================================
+     5) السلة: الإضافة والحسابات
+  ===================================================== */
+  const cartEntries = () =>
+    Object.entries(cart)
+      .map(([id, qty]) => ({ item: getItem(id), qty: Number(qty) }))
+      .filter((x) => x.item && x.qty > 0);
+
+  const cartCount = () => cartEntries().reduce((s, x) => s + x.qty, 0);
+  const cartSubtotal = () => cartEntries().reduce((s, x) => s + x.item.price * x.qty, 0);
+
+  const isDelivery = () => $("orderType").value !== "pickup";
+  function currentArea() {
+    if (!isDelivery()) return null;
+    return AREAS[Number($("area").value)] || null;
+  }
+
+  function setQty(id, qty) {
+    qty = clamp(Math.round(qty) || 0, 0, 99);
+    if (qty === 0) delete cart[id];
+    else cart[id] = qty;
+    saveCart();
+    updateCardControl(id);
+    renderCart();
+  }
+
+  function renderCart() {
+    const entries = cartEntries();
+
+    // عناصر السلة
+    $("cartList").innerHTML = entries.length
+      ? entries.map(({ item, qty }) => `
+          <div class="line">
+            <div class="line-info">
+              <b>${esc(item.name)}</b>
+              <small>${money(item.price)} × ${qty}</small>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span class="line-total">${money(item.price * qty)}</span>
+              <span class="stepper sm">
+                <button type="button" data-action="minus" data-id="${item.id}" aria-label="إنقاص ${esc(item.name)}">−</button>
+                <span>${qty}</span>
+                <button type="button" data-action="plus" data-id="${item.id}" aria-label="زيادة ${esc(item.name)}">+</button>
+              </span>
+            </div>
+          </div>`).join("")
+      : `<p class="empty">سلتك فاضية 🛒<br><small>أضف أصناف من المنيو الأول</small></p>`;
+
+    updateSummary();
+    renderFab();
+  }
+
+  function renderFab() {
+    const n = cartCount();
+    $("fab").classList.toggle("show", n > 0);
+    $("fabCount").textContent = n;
+    $("fabTotal").textContent = money(cartSubtotal());
+  }
+
+  function onTypeChange() {
+    const delivery = isDelivery();
+    $("deliveryGroup").hidden = !delivery;
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const delivery = isDelivery();
+    const area = currentArea();
+    const sub = cartSubtotal();
+    const fee = delivery && area ? area.fee : 0;
+    const grand = sub + fee;
+
+    $("subTxt").textContent = money(sub);
+    $("feeRow").hidden = !delivery;
+    $("feeTxt").textContent = money(fee);
+    $("grandTxt").textContent = money(grand);
+
+    // الحد الأدنى للطلب
+    const minWarn = $("minWarn");
+    let minOk = true;
+    if (delivery && area && area.minOrder > 0 && sub < area.minOrder) {
+      minOk = false;
+      minWarn.hidden = false;
+      minWarn.textContent = `⚠️ الحد الأدنى لطلب التوصيل في ${area.name}: ${money(area.minOrder)}`;
+    } else {
+      minWarn.hidden = true;
+    }
+
+    refreshSendState(minOk);
+  }
+
+  function refreshSendState(minOk) {
+    const closed = !isOpen();
+    const hasItems = cartCount() > 0;
+    $("sendBtn").disabled = sending || closed || !hasItems || !minOk;
+  }
+
+  /* =====================================================
+     6) فتح/غلق الدرج والتركيز
+  ===================================================== */
+  let lastFocused = null;
+
+  function openCart() {
+    lastFocused = document.activeElement;
+    $("overlay").classList.add("show");
+    $("drawer").classList.add("open");
+    document.body.style.overflow = "hidden";
+    $("closeCartBtn").focus();
+  }
+
+  function closeCart() {
+    $("overlay").classList.remove("show");
+    $("drawer").classList.remove("open");
+    document.body.style.overflow = "";
+    if (lastFocused && lastFocused.focus) lastFocused.focus();
+  }
+
+  const drawerOpen = () => $("drawer").classList.contains("open");
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && drawerOpen()) { closeCart(); return; }
+    // حصر التركيز داخل الدرج أثناء فتحه
+    if (e.key === "Tab" && drawerOpen()) {
+      const list = [...$("drawer").querySelectorAll('button, [href], input, select, textarea')]
+        .filter((el) => !el.disabled && el.offsetParent !== null);
+      if (!list.length) return;
+      const first = list[0], last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* =====================================================
+     7) التحقق من البيانات وإرسال الطلب
+  ===================================================== */
+  function setFieldError(field, msg) {
+    const input = $(field);
+    const err = $("err-" + field);
+    if (input) input.classList.toggle("invalid", !!msg);
+    if (err) { err.textContent = msg || ""; err.hidden = !msg; }
+  }
+
+  function clearErrors() {
+    ["name", "phone", "address"].forEach((f) => setFieldError(f, ""));
+    $("err-form").hidden = true;
+    $("err-form").textContent = "";
+  }
+
+  // جمع المشاكل بدون عرضها (لتعطيل زر الإرسال)
+  function collectIssues() {
+    const issues = [];
+    if (cartCount() === 0) issues.push({ field: "form", msg: "السلة فاضية — أضف أصناف الأول." });
+    if (!isOpen()) issues.push({ field: "form", msg: "المطعم مقفول حاليًا، جرّب تاني وقت العمل." });
+    if ($("name").value.trim().length < 2) issues.push({ field: "name", msg: "اكتب اسمك (حرفين على الأقل)." });
+    const phone = digits($("phone").value);
+    if (phone.length < 8 || phone.length > 15) issues.push({ field: "phone", msg: "رقم موبايل غير صحيح." });
+    if (isDelivery()) {
+      if ($("address").value.trim().length < 5) issues.push({ field: "address", msg: "اكتب العنوان بالتفصيل." });
+      const area = currentArea();
+      if (area && area.minOrder > 0 && cartSubtotal() < area.minOrder) {
+        issues.push({ field: "form", msg: `الحد الأدنى للطلب ${money(area.minOrder)}.` });
+      }
+    }
+    return issues;
+  }
+
+  function validate() {
+    clearErrors();
+    const issues = collectIssues();
+    if (!issues.length) return true;
+    issues.forEach((i) => {
+      if (i.field === "form") {
+        $("err-form").textContent = i.msg;
+        $("err-form").hidden = false;
+      } else setFieldError(i.field, i.msg);
+    });
+    const first = issues.find((i) => i.field !== "form");
+    if (first) $(first.field).focus();
+    else toast(issues[0].msg);
+    return false;
+  }
+
+  // تحويل رقم موبايل مصري لصيغة دولية تقبلها واتساب
+  function waNumber() {
+    let n = digits(SETTINGS.whatsapp || SETTINGS.phoneDisplay || "");
+    if (!n) return "";
+    if (n.startsWith("00")) n = n.slice(2);
+    if (n.startsWith("0")) n = "20" + n.slice(1); // مصر: 01… ← 201…
+    return n;
+  }
+
+  function buildOrderMessage() {
+    const delivery = isDelivery();
+    const area = currentArea();
+    const sub = cartSubtotal();
+    const fee = delivery && area ? area.fee : 0;
+    const name = SETTINGS.restaurantName || "المطعم";
+
+    const lines = [
+      `*طلب جديد من ${name}* 🐉`,
+      "────────────────",
+      ...cartEntries().map(({ item, qty }) =>
+        `${qty}× ${item.name} — ${money(item.price * qty)}`),
+      "────────────────",
+      `المجموع: ${money(sub)}`
+    ];
+    if (delivery) lines.push(`رسوم التوصيل: ${money(fee)}`);
+    lines.push(`*الإجمالي: ${money(sub + fee)}*`);
+    lines.push("");
+    lines.push(`👤 الاسم: ${$("name").value.trim()}`);
+    lines.push(`📱 التليفون: ${$("phone").value.trim()}`);
+    lines.push(`📦 نوع الطلب: ${delivery ? "توصيل" : "استلام من الفرع"}`);
+    if (delivery) {
+      if (area) lines.push(`📍 المنطقة: ${area.name}`);
+      lines.push(`🏠 العنوان: ${$("address").value.trim()}`);
+    }
+    const notes = $("notes").value.trim();
+    if (notes) lines.push(`📝 ملاحظات: ${notes}`);
+    lines.push("💵 الدفع: كاش عند الاستلام");
+    return lines.join("\n");
+  }
+
+  async function sendOrder() {
+    if (sending) return;
+    if (!validate()) return;
+
+    const wa = waNumber();
+    if (!wa) { toast("رقم الواتساب غير مضبوط من اللوحة."); return; }
+
+    sending = true;
+    const btn = $("sendBtn");
+    const oldText = btn.textContent;
+    btn.textContent = "جاري التحضير…";
+    refreshSendState(true);
+
+    try {
+      const url = `https://wa.me/${wa}?text=${encodeURIComponent(buildOrderMessage())}`;
+      const win = window.open(url, "_blank", "noopener");
+      if (!win) toast("افتح النوافذ المنبثقة عشان نكمل الطلب.");
+      else toast("تم تجهيز طلبك ✅");
+    } catch (err) {
+      console.error(err);
+      toast("حصلت مشكلة في إرسال الطلب، جرّب تاني.");
+    } finally {
+      sending = false;
+      btn.textContent = oldText;
+      refreshSendState(!collectIssues().some((i) => i.field === "form"));
+    }
+  }
+
+  /* =====================================================
+     8) الأحداث العامة (تفويض بدل الـ onclick)
+  ===================================================== */
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-action]");
+    if (!el) return;
+    const { action, id } = el.dataset;
+
+    switch (action) {
+      case "add": setQty(id, 1); toast("اتضاف للسلة 🛒"); break;
+      case "plus": setQty(id, (Number(cart[id]) || 0) + 1); break;
+      case "minus": setQty(id, (Number(cart[id]) || 0) - 1); break;
+      case "retry": loadSite(); break;
+      case "open-cart": openCart(); break;
+      case "close-cart": closeCart(); break;
+      case "show-tab": showTab(el.dataset.tab); break;
+      case "save-settings": saveSettings(); break;
+      case "add-area": addArea(); break;
+      case "save-area": saveArea(el.dataset.id); break;
+      case "del-area": deleteArea(el.dataset.id); break;
+      case "add-item": addMenuItem(); break;
+      case "save-item": saveMenuItem(el.dataset.id); break;
+      case "del-item": deleteMenuItem(el.dataset.id); break;
+      case "logout": logout(); break;
+    }
+  });
+
+  document.addEventListener("submit", (e) => {
+    const form = e.target;
+    if (form.id === "orderForm") { e.preventDefault(); sendOrder(); }
+    else if (form.id === "loginBox") { e.preventDefault(); login(); }
+  });
+
+  // تعطيل إرسال النموذج بالـ Enter في الحقول غير المكتملة
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches("#drawer input")) e.preventDefault();
+  });
+
+  $("fab").addEventListener("click", openCart);
+  $("closeCartBtn").addEventListener("click", closeCart);
+  $("overlay").addEventListener("click", closeCart);
+  $("orderType").addEventListener("change", onTypeChange);
+  $("area").addEventListener("change", updateSummary);
+
+  // تحديث حالة الإرسال أثناء الكتابة (بدون عرض أخطاء مزعجة)
+  ["name", "phone", "address"].forEach((f) => {
+    $(f).addEventListener("input", () => {
+      if ($(f).classList.contains("invalid")) setFieldError(f, "");
+      updateSummary();
+    });
+  });
+  $("cartList").addEventListener("input", updateSummary);
+
+  // رفع صورة من الموبايل لأي صنف موجود → تحفظ نفسها في قاعدة البيانات
+  document.addEventListener("change", async (e) => {
+    const input = e.target.closest("[data-upload]");
+    if (!input || !input.files || !input.files[0]) return;
+    const id = input.dataset.upload;
+    const file = input.files[0];
+    adminMsg("جاري رفع الصورة…");
+    try {
+      const url = await uploadImage(file);
+      const { error } = await sb.from("menu_items").update({ image: url }).eq("id", id);
+      if (error) throw error;
+      adminMsg("الصورة اترفعت واتحفظت ✅", true);
+      renderMenuTab();
+    } catch (err) {
+      console.error(err);
+      adminMsg(storageErrHelp(err));
+    }
+  });
+
+  /* =====================================================
+     9) لوحة التحكم: المصادقة
+  ===================================================== */
+  let adminReady = false;
+  let adminUser = null;
+
+  function showLogin(msg) {
+    $("loginBox").hidden = false;
+    $("panel").hidden = true;
+    $("logoutBtn").hidden = true;
+    $("loginMsg").textContent = msg || "";
+  }
+
+  async function initAdmin() {
+    if (!sb) { showLogin("تعذر الاتصال بمكتبة البيانات."); return; }
+    if (adminReady) { refreshAuthUI(); return; }
+    adminReady = true;
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      adminUser = session ? session.user : null;
+      refreshAuthUI();
+    });
+
+    try {
+      const { data } = await sb.auth.getSession();
+      adminUser = data.session ? data.session.user : null;
+      refreshAuthUI();
+    } catch (err) {
+      console.error(err);
+      showLogin("تعذر قراءة الجلسة، سجّل دخول تاني.");
+    }
+  }
+
+  function refreshAuthUI() {
+    const inPanel = !!adminUser;
+    $("loginBox").hidden = inPanel;
+    $("panel").hidden = !inPanel;
+    $("logoutBtn").hidden = !inPanel;
+    if (inPanel) showTab(currentTab || "settings");
+  }
+
+  async function login() {
+    const email = $("loginEmail").value.trim();
+    const pass = $("loginPass").value;
+    const msg = $("loginMsg");
+    msg.textContent = "";
+    if (!email || !pass) { msg.textContent = "اكتب الإيميل والباسورد."; return; }
+
+    const btn = $("loginBox").querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) throw error;
+      msg.textContent = "";
+      $("loginPass").value = "";
+    } catch (err) {
+      msg.textContent = "بيانات الدخول غير صحيحة.";
+      console.error(err);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function logout() {
+    try { await sb.auth.signOut(); } catch (_) {}
+    adminUser = null;
+    refreshAuthUI();
+  }
+
+  let msgTimer = null;
+  function adminMsg(text, ok) {
+    const el = $("adminMsg");
+    el.textContent = text;
+    el.classList.toggle("ok", !!ok);
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => { el.textContent = ""; }, 3200);
+  }
+
+  /* =====================================================
+     10) لوحة التحكم: التبويبات والإعدادات
+  ===================================================== */
+  let currentTab = null;
+
+  function showTab(name) {
+    currentTab = name;
+    document.querySelectorAll(".tab").forEach((t) =>
+      t.classList.toggle("active", t.dataset.tab === name));
+    ["settings", "areas", "menu"].forEach((t) => {
+      $("tab-" + t).hidden = t !== name;
+    });
+    if (name === "settings") renderSettingsTab();
+    else if (name === "areas") renderAreasTab();
+    else if (name === "menu") renderMenuTab();
+  }
+
+  const SETTING_FIELDS = [
+    { key: "restaurantName", label: "اسم المطعم", placeholder: "بيتزا التنين" },
+    { key: "tagline", label: "الجملة التعريفية", placeholder: "أطيب بيتزا في المدينة" },
+    { key: "phoneDisplay", label: "رقم التليفون (للعرض)", placeholder: "01000000000", type: "tel" },
+    { key: "whatsapp", label: "رقم واتساب للطلبات (دولي بدون +)", placeholder: "201000000000", type: "tel", hint: "لو فاضي هيستخدم رقم التليفون." },
+    { key: "address", label: "العنوان", placeholder: "الشارع، الحي، المدينة" },
+    { key: "openingHours", label: "مواعيد العمل", placeholder: "يوميًا 12 ظهرًا – 2 فجرًا" },
+    { key: "currency", label: "العملة", placeholder: "جنيه" },
+    { key: "closedMessage", label: "رسالة الإغلاق", placeholder: "المطعم مقفول دلوقتي" }
+  ];
+
+  function renderSettingsTab() {
+    const textFields = SETTING_FIELDS.map((f) => `
+      <label class="a-label" for="set-${f.key}">${esc(f.label)}</label>
+      <input class="a-input" id="set-${f.key}" data-key="${f.key}"
+             type="${f.type || "text"}" placeholder="${esc(f.placeholder || "")}"
+             value="${esc(SETTINGS[f.key] || "")}">
+      ${f.hint ? `<p class="hint">${esc(f.hint)}</p>` : ""}`).join("");
+
+    $("tab-settings").innerHTML = `
+      <div class="a-box">
+        <h3>إعدادات الموقع</h3>
+        ${textFields}
+        <div class="a-row">
+          <div>
+            <label class="a-label" for="set-isOpen">حالة المطعم</label>
+            <select class="a-input" id="set-isOpen" data-key="isOpen">
+              <option value="yes"${SETTINGS.isOpen !== "no" ? " selected" : ""}>مفتوح</option>
+              <option value="no"${SETTINGS.isOpen === "no" ? " selected" : ""}>مقفول</option>
+            </select>
+          </div>
+          <div>
+            <label class="a-label" for="set-showPickup">خيار الاستلام من الفرع</label>
+            <select class="a-input" id="set-showPickup" data-key="showPickup">
+              <option value="yes"${SETTINGS.showPickup === "yes" ? " selected" : ""}>ظاهر</option>
+              <option value="no"${SETTINGS.showPickup !== "yes" ? " selected" : ""}>مخفي</option>
+            </select>
+          </div>
+        </div>
+        <div class="a-btns">
+          <button type="button" class="a-btn" data-action="save-settings">حفظ الإعدادات</button>
+        </div>
+      </div>`;
+  }
+
+  async function saveSettings() {
+    const rows = [...$("tab-settings").querySelectorAll("[data-key]")].map((el) => ({
+      key: el.dataset.key,
+      value: String(el.value || "").trim()
+    }));
+    if (!rows.some((r) => r.key === "restaurantName" && r.value)) {
+      adminMsg("اكتب اسم المطعم الأول.");
+      return;
+    }
+    try {
+      const { error } = await sb.from("settings").upsert(rows, { onConflict: "key" });
+      if (error) throw error;
+      rows.forEach((r) => { SETTINGS[r.key] = r.value; });
+      CUR = SETTINGS.currency || "جنيه";
+      adminMsg("تم حفظ الإعدادات ✅", true);
+    } catch (err) {
+      console.error(err);
+      adminMsg("تعذر الحفظ — تأكد من وجود عمود primary key اسمه key في جدول settings.");
+    }
+  }
+
+  /* =====================================================
+     11) لوحة التحكم: المناطق
+  ===================================================== */
+  async function renderAreasTab() {
+    $("tab-areas").innerHTML = `
+      <div class="a-box">
+        <h3>إضافة منطقة جديدة</h3>
+        <div class="a-row">
+          <input class="a-input" id="newAreaName" placeholder="اسم المنطقة (مثال: مدينة نصر)">
+          <input class="a-input" id="newAreaFee" type="number" inputmode="decimal" min="0" step="any" placeholder="رسوم التوصيل">
+          <input class="a-input" id="newAreaMin" type="number" inputmode="decimal" min="0" step="any" placeholder="الحد الأدنى للطلب">
+        </div>
+        <div class="a-btns"><button type="button" class="a-btn" data-action="add-area">إضافة المنطقة</button></div>
+      </div>
+      <div class="a-box"><h3>المناطق الحالية</h3><div id="areasList"><p class="hint">جاري التحميل…</p></div></div>`;
+
+    try {
+      const { data, error } = await sb.from("areas").select("*").order("id");
+      if (error) throw error;
+      $("areasList").innerHTML = (data || []).length ? data.map((a) => `
+        <div class="m-item${a.active ? "" : " off"}" data-area="${a.id}">
+          <div class="m-head">
+            <b>${esc(a.name)}</b>
+            <span class="pill ${a.active ? "on" : "off"}">${a.active ? "نشطة" : "موقوفة"}</span>
+          </div>
+          <div class="a-row">
+            <input class="a-input" data-f="name" value="${esc(a.name)}" placeholder="الاسم">
+            <input class="a-input" data-f="fee" type="number" inputmode="decimal" min="0" step="any" value="${Number(a.fee) || 0}" placeholder="التوصيل">
+            <input class="a-input" data-f="min_order" type="number" inputmode="decimal" min="0" step="any" value="${Number(a.min_order) || 0}" placeholder="الحد الأدنى">
+          </div>
+          <label class="a-check"><input type="checkbox" data-f="active" ${a.active ? "checked" : ""}> نشطة (تظهر للعملاء)</label>
+          <div class="a-btns">
+            <button type="button" class="a-btn" data-action="save-area" data-id="${a.id}">حفظ</button>
+            <button type="button" class="del-btn" data-action="del-area" data-id="${a.id}">حذف</button>
+          </div>
+        </div>`).join("")
+        : `<p class="hint">مفيش مناطق لسه — أضف أول منطقة من فوق.</p>`;
+    } catch (err) {
+      console.error(err);
+      $("areasList").innerHTML = `<p class="hint">تعذر تحميل المناطق.</p>`;
+    }
+  }
+
+  async function addArea() {
+    const name = $("newAreaName").value.trim();
+    const fee = Number($("newAreaFee").value) || 0;
+    const min = Number($("newAreaMin").value) || 0;
+    if (!name) { adminMsg("اكتب اسم المنطقة."); return; }
+    try {
+      const { error } = await sb.from("areas").insert({ name, fee, min_order: min, active: true });
+      if (error) throw error;
+      adminMsg("تمت إضافة المنطقة ✅", true);
+      renderAreasTab();
+    } catch (err) { console.error(err); adminMsg("تعذر إضافة المنطقة."); }
+  }
+
+  async function saveArea(id) {
+    const box = document.querySelector(`[data-area="${id}"]`);
+    if (!box) return;
+    const val = (f) => box.querySelector(`[data-f="${f}"]`);
+    try {
+      const { error } = await sb.from("areas").update({
+        name: val("name").value.trim(),
+        fee: Number(val("fee").value) || 0,
+        min_order: Number(val("min_order").value) || 0,
+        active: val("active").checked
+      }).eq("id", id);
+      if (error) throw error;
+      adminMsg("تم حفظ المنطقة ✅", true);
+      renderAreasTab();
+    } catch (err) { console.error(err); adminMsg("تعذر حفظ المنطقة."); }
+  }
+
+  async function deleteArea(id) {
+    if (!confirm("حذف المنطقة دي نهائيًا؟")) return;
+    try {
+      const { error } = await sb.from("areas").delete().eq("id", id);
+      if (error) throw error;
+      adminMsg("تم الحذف ✅", true);
+      renderAreasTab();
+    } catch (err) { console.error(err); adminMsg("تعذر الحذف."); }
+  }
+
+  /* =====================================================
+     12) لوحة التحكم: المنيو + رفع الصور من الموبايل
+  ===================================================== */
+  function storageErrHelp(err) {
+    const m = String((err && err.message) || "");
+    if (/bucket/i.test(m)) return "الـ bucket مش موجود — اعمل bucket اسمه menu (واضح Public) من قسم Storage في Supabase.";
+    if (/row-level security|policy|permission/i.test(m)) return "الصلاحيات بترفض الرفع — شغّل الـ SQL اللي اديتلك إياه من SQL Editor في Supabase.";
+    return "فشل رفع الصورة — جرّب تاني.";
+  }
+
+  // تصغير الصورة قبل الرفع (أسرع وأخف للعملاء)
+  async function compressImage(file, maxW = 1000, quality = 0.82) {
+    if (!file.type || !file.type.startsWith("image/")) return file;
+    if (file.size < 150 * 1024) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, maxW / bmp.width);
+      const w = Math.max(1, Math.round(bmp.width * scale));
+      const h = Math.max(1, Math.round(bmp.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(bmp, 0, 0, w, h);
+      if (bmp.close) bmp.close();
+      const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", quality));
+      if (blob && blob.size > 0) return blob;
+      return file;
+    } catch (_) { return file; }
+  }
+
+  // رفع الصورة لـ Supabase Storage وإرجاع الرابط العام
+  async function uploadImage(file) {
+    const src = await compressImage(file);
+    const extRaw = (src.type && src.type.split("/")[1]) || (file.type && file.type.split("/")[1]) || "jpg";
+    const ext = extRaw.replace(/[^a-z0-9]/gi, "").slice(0, 8) || "jpg";
+    const path = `img-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from(MENU_BUCKET).upload(path, src, {
+      contentType: src.type || "image/jpeg",
+      upsert: false
+    });
+    if (error) throw error;
+    const { data } = sb.storage.from(MENU_BUCKET).getPublicUrl(path);
+    if (!data || !data.publicUrl) throw new Error("public url failed");
+    return data.publicUrl;
+  }
+
+  async function renderMenuTab() {
+    $("tab-menu").innerHTML = `
+      <div class="a-box">
+        <h3>إضافة صنف جديد</h3>
+        <div class="a-row">
+          <input class="a-input" id="newItemName" placeholder="اسم الصنف">
+          <input class="a-input" id="newItemPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="السعر">
+          <input class="a-input" id="newItemCat" list="catList" placeholder="القسم">
+          <input class="a-input" id="newItemEmoji" placeholder="إيموجي (اختياري)" style="max-width:110px">
+        </div>
+        <input class="a-input" id="newItemDesc" placeholder="الوصف (اختياري)">
+        <label class="a-label" for="newItemImageFile">📱 ارفع صورة من الموبايل (أو اترك الرابط تحت)</label>
+        <input class="a-input" id="newItemImageFile" type="file" accept="image/*">
+        <input class="a-input" id="newItemImage" type="url" inputmode="url" placeholder="أو رابط صورة https://… (اختياري)">
+        <div class="a-btns"><button type="button" class="a-btn" data-action="add-item">إضافة الصنف</button></div>
+      </div>
+      <div class="a-box"><h3>أصناف المنيو</h3><div id="menuAdminList"><p class="hint">جاري التحميل…</p></div></div>`;
+
+    try {
+      const { data, error } = await sb.from("menu_items").select("*").order("id");
+      if (error) throw error;
+      renderMenuAdminList(data || []);
+    } catch (err) {
+      console.error(err);
+      $("menuAdminList").innerHTML = `<p class="hint">تعذر تحميل الأصناف.</p>`;
+    }
+  }
+
+  function renderMenuAdminList(rows) {
+    const box = $("menuAdminList");
+    if (!box) return;
+    if (!rows.length) { box.innerHTML = `<p class="hint">مفيش أصناف لسه.</p>`; return; }
+
+    // تجميع حسب القسم
+    const groups = new Map();
+    rows.forEach((r) => {
+      const cat = r.category || "أخرى";
+      if (!groups.has(cat)) groups.set(cat, []);
+      groups.get(cat).push(r);
+    });
+
+    box.innerHTML = [...groups.entries()].map(([cat, items]) => `
+      <h4 class="a-cat">${esc(cat)}</h4>
+      ${items.map((r) => `
+        <div class="m-item${r.available ? "" : " off"}" data-item="${r.id}">
+          <div class="m-head">
+            <span class="m-emoji">${esc(r.emoji || "🍽️")}</span>
+            <b>${esc(r.name)}</b>
+            <span class="pill ${r.available ? "on" : "off"}">${r.available ? "متاح" : "مخفي"}</span>
+          </div>
+          ${r.image && safeUrl(r.image) ? `<img class="thumb" src="${esc(safeUrl(r.image))}" alt="" loading="lazy">` : ""}
+          <div class="a-row">
+            <input class="a-input" data-f="name" value="${esc(r.name)}" placeholder="الاسم">
+            <input class="a-input" data-f="price" type="number" inputmode="decimal" min="0" step="any" value="${Number(r.price) || 0}" placeholder="السعر">
+            <input class="a-input" data-f="category" list="catList" value="${esc(r.category || "")}" placeholder="القسم">
+            <input class="a-input" data-f="emoji" value="${esc(r.emoji || "")}" placeholder="إيموجي" style="max-width:90px">
+          </div>
+          <input class="a-input" data-f="description" value="${esc(r.description || "")}" placeholder="الوصف">
+          <input class="a-input" data-f="image" type="url" value="${esc(r.image || "")}" placeholder="رابط الصورة">
+          <label class="a-check">📱 صورة من الموبايل: <input type="file" accept="image/*" data-upload="${r.id}"></label>
+          <label class="a-check"><input type="checkbox" data-f="available" ${r.available ? "checked" : ""}> متاح للطلب</label>
+          <div class="a-btns">
+            <button type="button" class="a-btn" data-action="save-item" data-id="${r.id}">حفظ</button>
+            <button type="button" class="del-btn" data-action="del-item" data-id="${r.id}">حذف</button>
+          </div>
+        </div>`).join("")}`).join("");
+  }
+
+  async function addMenuItem() {
+    const name = $("newItemName").value.trim();
+    const price = Number($("newItemPrice").value);
+    const category = $("newItemCat").value.trim() || "أخرى";
+    if (!name) { adminMsg("اكتب اسم الصنف."); return; }
+    if (!(price >= 0)) { adminMsg("اكتب سعر صحيح."); return; }
+
+    // الصورة: ملف مرفوع من الموبايل أولًا، أو رابط، أو الإيموجي
+    let image = $("newItemImage").value.trim();
+    const file = $("newItemImageFile").files && $("newItemImageFile").files[0];
+    if (file) {
+      adminMsg("جاري رفع الصورة…");
+      try { image = await uploadImage(file); }
+      catch (err) { console.error(err); adminMsg(storageErrHelp(err)); return; }
+    }
+
+    try {
+      const { error } = await sb.from("menu_items").insert({
+        name, price, category,
+        description: $("newItemDesc").value.trim(),
+        image,
+        emoji: $("newItemEmoji").value.trim() || "🍕",
+        available: true
+      });
+      if (error) throw error;
+      adminMsg("تمت إضافة الصنف" + (file ? " مع الصورة" : "") + " ✅", true);
+      renderMenuTab();
+    } catch (err) { console.error(err); adminMsg("تعذر إضافة الصنف."); }
+  }
+
+  async function saveMenuItem(id) {
+    const box = document.querySelector(`[data-item="${id}"]`);
+    if (!box) return;
+    const val = (f) => box.querySelector(`[data-f="${f}"]`);
+    const name = val("name").value.trim();
+    if (!name) { adminMsg("اسم الصنف فاضي."); return; }
+    try {
+      const { error } = await sb.from("menu_items").update({
+        name,
+        price: Number(val("price").value) || 0,
+        category: val("category").value.trim() || "أخرى",
+        emoji: val("emoji").value.trim(),
+        description: val("description").value.trim(),
+        image: val("image").value.trim(),
+        available: val("available").checked
+      }).eq("id", id);
+      if (error) throw error;
+      adminMsg("تم حفظ الصنف ✅", true);
+      renderMenuTab();
+    } catch (err) { console.error(err); adminMsg("تعذر حفظ الصنف."); }
+  }
+
+  async function deleteMenuItem(id) {
+    if (!confirm("حذف الصنف ده نهائيًا؟")) return;
+    try {
+      const { error } = await sb.from("menu_items").delete().eq("id", id);
+      if (error) throw error;
+      adminMsg("تم الحذف ✅", true);
+      renderMenuTab();
+    } catch (err) { console.error(err); adminMsg("تعذر الحذف."); }
+  }
+
+  /* =====================================================
+     13) الإقلاع
+  ===================================================== */
+  document.querySelectorAll(".tab").forEach((t) =>
+    t.addEventListener("click", () => showTab(t.dataset.tab)));
+  $("logoutBtn").addEventListener("click", logout);
+
+  route(); // يحمّل الموقع أو اللوحة حسب الرابط الحالي
+})();
+</script>
+</body>
+</html>
