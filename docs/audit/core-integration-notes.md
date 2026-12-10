@@ -402,3 +402,73 @@ markup. What was kept inviolate:
 
 Net: 4 views changed, +374/−20, of which 44 lines are markup additions (three
 alert banners and one inline field message).
+
+---
+
+## 8. Six follow-ups after the live Core run
+
+The gateway was proven against real Core (login → session → orders → customer →
+booking → payment → complete → availability, 181ms). These items were the gap
+between "the layer works" and "the site works".
+
+### 8.1 «قيد التنفيذ» was a dead button
+
+`STATUS_TO_CALL` had no `in_progress` key and `handleUpdateStatus` did
+`if (!call) return;` — the click was swallowed with no message.
+
+- Core has **no** transition to IN_PROGRESS; the booking enters it on its own
+  when work starts. So in http mode the button is not rendered at all.
+- Every remaining unmatched action now produces a visible message. There is no
+  silent `return` left in the handler.
+- The rules moved to `src/core/gateway/bookingUiPolicy.ts` so they are testable
+  without React and cannot drift from the component.
+
+### 8.2 local mode kept its buttons
+
+My transition filter was applied in both modes, which removed buttons local mode
+always had. Fixed: `statusButtonsFor({mode:'local'})` returns the historical four
+unconditionally; only `'http'` filters.
+
+### 8.3 Rejection was unreachable
+
+`rejected` existed in the call map with no button. Added:
+
+- a «رفض» action offered **only** for a SUBMITTED booking (after acceptance Core
+  answers 409 `booking_state`);
+- a reason picker over Core's six codes — `DATE_UNAVAILABLE`, `PRICE_MISMATCH`,
+  `OUT_OF_CAPACITY`, `LOGISTICAL_CONFLICT`, `CUSTOMER_REQUEST`, `OTHER` — instead
+  of hard-coding `OTHER`;
+- free text goes in `details`, never `reasonDetails`.
+
+### 8.4 Four fabricated values removed
+
+| Defect | Was | Now |
+|---|---|---|
+| Transfer reference | `'INSTA-' + Math.random()` | empty; only what the user typed from a statement |
+| Deposit method | always `electronic_wallet` / InstaPay | chosen in the form, default `cash` |
+| Employee id | hard-coded `usr_owner_1` | `currentUser.id`; Core takes identity from the session |
+| Expected total | `calculatedTotal || 25000` | Core's `price-preview` gross, or «—» for an empty basket |
+
+The same fabricated reference existed in two more places — the payments screen
+pre-filled `'TRX-EG-' + Math.random()` into the form, and the quick-payment bar
+generated `'QUICK-INSTA-…'` for local storage. Both removed: a generated
+reference is stored by Core as a genuine transfer id, and keeping one in local
+mode teaches users that references are invented.
+
+`BookingsView` asks Core for a price whenever the basket changes, and refuses to
+submit in http mode if a basket exists but no price was obtained.
+
+### 8.5 The lockfile conflict was real
+
+`vite@8.4.x` peer-requires `esbuild ^0.27 || ^0.28`, but devDependencies pinned
+`^0.25.0`, so a fresh clone hit `ERESOLVE`. Fixed at the source by moving esbuild
+to `^0.27.0` — not by documenting `--legacy-peer-deps`. Verified by deleting
+`node_modules` and running `npm ci` with no flags.
+
+### 8.6 Tests added
+
+147 total (was 129). New: local/http button parity with a before/after snapshot,
+in_progress absence in http and presence in local, reject visibility restricted
+to pending with the exact reason/`details` payload, payment bodies free of
+generated references with the form's method forwarded, and pricing showing Core's
+gross or «—» — with 25,000 asserted absent in http mode.

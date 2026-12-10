@@ -56,9 +56,13 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
   const [customerId, setCustomerId] = useState(customers[0]?.id || '');
   const [invoiceId, setInvoiceId] = useState(invoices[0]?.id || '');
   const [amount, setAmount] = useState('10000');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('electronic_wallet');
-  const [paymentProviderName, setPaymentProviderName] = useState('إنستاباي InstaPay');
-  const [transactionRef, setTransactionRef] = useState('TRX-EG-' + Math.floor(10000 + Math.random() * 90000));
+  // Cash is the default: most counter receipts are cash, and defaulting to a
+  // wallet made electronic transfers appear in the books by inertia.
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [paymentProviderName, setPaymentProviderName] = useState('');
+  // Empty: the form must never pre-fill a reference the user did not read off a
+  // real statement. A generated ref is stored by Core as a genuine transfer id.
+  const [transactionRef, setTransactionRef] = useState('');
   const [notes, setNotes] = useState('دفعة تأكيد حجز الزفاف');
 
   const reloadData = () => {
@@ -94,8 +98,10 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
           amount: parseFloat(amount) || 0,
           paymentMethod,
           paymentProviderName,
-          transactionRef,
-          recordedByEmployeeId: currentUser?.id || 'usr_owner_1',
+          // Only what the user actually typed.
+          transactionRef: transactionRef.trim() || undefined,
+          // Identity comes from the session; Core ignores a client-sent id.
+          recordedByEmployeeId: currentUser?.id || '',
           notes,
         },
         UuidUtils.generate()
