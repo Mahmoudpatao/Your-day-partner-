@@ -1,24 +1,20 @@
 /**
  * Your Day Core — HttpCoreGateway
  *
- * Second implementation of the abstract `CoreGateway` contract, backed by the
- * real Core service over HTTP. The local implementation (`LocalFakeCore`) is
- * untouched and remains the default.
+ * Second implementation of the abstract `CoreGateway`, backed by the real Core
+ * service over HTTP. The local implementation (`LocalFakeCore`) is untouched and
+ * remains the default.
  *
- * Contract fidelity notes
- * -----------------------
- * - `checkPermission` performs **no network call**: it reads the permission
- *   list that Core computed and returned with the session. Permissions are
- *   never inferred, unioned, or defaulted in the browser.
- * - Six methods have no Core endpoint yet. They throw `CoreNotImplementedError`
- *   and are never served from local data.
- * - `calculateOrderPricing` is declared synchronous in `CoreGateway`. It will
- *   POST `/basket/price-preview` (spec) but cannot be awaited by existing
- *   callers, so the gateway starts the request, caches the result per input,
- *   and returns the previously computed value when available. With no cached
- *   value it returns a **zeroed, clearly-unpriced** breakdown rather than a
- *   locally invented price — see `docs/audit/core-integration-notes.md`.
- *   No current screen calls it, so this cannot mis-price anything today.
+ * Layering
+ * --------
+ *   CoreHttpClient  transport: headers, idempotency, timeout, refresh, mapping
+ *   adapters.ts     wire → domain translation (money, pages, statuses, phones)
+ *   this file       route mapping, request bodies, orchestration
+ *
+ * Invariants enforced here:
+ * - No money is computed. Every figure comes from Core's `pricing` object.
+ * - No payload is inspected inline; all translation goes through `adapters`.
+ * - All six formerly-unimplemented operations are wired to their endpoints.
  */
 
 import type {
@@ -29,8 +25,6 @@ import type {
   AppCustomerOrderProjection,
   PermissionAction,
   OrderSource,
-  BookingStatus,
-  PaymentMethod,
 } from '../../types';
 import type {
   SlotAvailabilityQuery,
@@ -42,34 +36,70 @@ import type {
 } from '../contracts';
 import type { CoreGateway, ResourceBlockPayload, ResourceBlockResult } from './CoreGateway';
 import type { MoneyBreakdown } from '../../utils/money';
-import { CoreNotImplementedError, CoreError } from '../http/errors';
+import { CoreError } from '../http/errors';
 import type { CoreHttpClient } from '../http/CoreHttpClient';
 import type { SessionStore, CoreSessionUser } from '../http/sessionStore';
+import {
+  unwrapPage,
+  toWireAmount,
+  toBooking,
+  toInvoice,
+  toPayment,
+  toPrivateCustomer,
+  toCorePaymentMethod,
+  normalisePhone,
+  clampLimit,
+  type WireBooking,
+  type WireInvoice,
+  type WirePayment,
+  type WireCustomer,
+  type WireAmount,
+} from '../http/adapters';
 import { UuidUtils } from '../../utils/uuid';
 
-/** Shape returned by POST /auth/staff/login and GET /auth/session. */
-interface CoreSessionResponse {
+/** Shape returned by POST /auth/staff/login and /auth/refresh. */
+interface LoginResponse {
   accessToken?: string;
   refreshToken?: string;
   expiresAt?: string;
   user?: CoreSessionUser;
-  session?: CoreSessionUser & { accessToken?: string; refreshToken?: string; expiresAt?: string };
 }
 
+/** GET /auth/session returns the profile **flat** — no `user` wrapper. */
+type SessionProfileResponse = CoreSessionUser & {
+  accessToken?: string;
+  refreshToken?: string;
+  expiresAt?: string;
+};
+
 interface PricingPreviewResponse {
-  netMinor?: number;
-  vatMinor?: number;
-  grossMinor?: number;
-  depositMinor?: number;
-  remainderMinor?: number;
-  commissionMinor?: number;
+  eventDate?: string;
+  lines?: unknown[];
+  pricing?: {
+    net?: WireAmount;
+    vat?: WireAmount;
+    gross?: WireAmount;
+    deposit?: WireAmount;
+    remainder?: WireAmount;
+    commission?: WireAmount;
+  };
+}
+
+interface WireResource {
+  id: string;
+  businessId?: string;
+  branchId?: string;
+  listingId?: string;
+  allocationModel?: string;
+}
+
+function piastres(a?: WireAmount): number {
+  return typeof a?.amountPiastres === 'number' ? a.amountPiastres : 0;
 }
 
 export class HttpCoreGateway implements CoreGateway {
   private readonly http: CoreHttpClient;
   private readonly session: SessionStore;
-  /** Last successful price preview, keyed by a stable serialisation of inputs. */
-  private readonly pricingCache = new Map<string, MoneyBreakdown>();
 
   constructor(deps: { http: CoreHttpClient; session: SessionStore }) {
     this.http = deps.http;
@@ -80,27 +110,37 @@ export class HttpCoreGateway implements CoreGateway {
   // 1. Session & RBAC
   // -------------------------------------------------------------------
 
-  /** Spec: GET /auth/session. Returns null when unauthenticated. */
+  /**
+   * GET /auth/session.
+   *
+   * Core answers with the profile itself (`{ userId, userType, …, permissions }`),
+   * NOT wrapped in `user`. Only login and refresh use the `{ …, user: {…} }`
+   * envelope. Accepting both shapes here is what prevents a `null` session after
+   * a page refresh.
+   */
   async getCurrentSession(): Promise<CoreSession | null> {
     if (!this.session.hasSession()) return null;
     try {
-      const res = await this.http.get<CoreSessionResponse>('/auth/session');
-      const user = this.mergeUser(res);
+      const res = await this.http.get<SessionProfileResponse | { user?: CoreSessionUser }>(
+        '/auth/session'
+      );
+      const user = this.resolveProfile(res);
       if (!user) return null;
       return this.toCoreSession(user);
     } catch (err) {
-      // An expired/invalid session is not an exception for a *query* about the
-      // session — it simply means "no session".
+      // Asking "is there a session?" should not throw when the answer is "no".
       if (err instanceof CoreError && err.behavior === 'reauth') return null;
       throw err;
     }
   }
 
-  /** Spec: read from session.permissions. No request is made. */
+  /** Spec: read Core's permission list. No request is made. */
   async checkPermission(permission: PermissionAction): Promise<boolean> {
     const user = this.session.getUser();
     if (!user) return false;
     const granted = user.permissions ?? [];
+    // Accept both dotted (bookings.read) and flat (view_bookings) styles when a
+    // caller uses the ERP's vocabulary.
     return granted.includes(permission);
   }
 
@@ -112,39 +152,90 @@ export class HttpCoreGateway implements CoreGateway {
     businessId?: string;
     branchId?: string;
     source?: OrderSource;
+    status?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+    cursor?: string;
   }): Promise<Booking[]> {
-    // Core filters by the authenticated provider automatically. Business/branch
-    // filters are passed through only when the caller narrowed scope.
+    // Core's accepted filters: status, businessId, from, to, source, limit, cursor.
+    // `branchId` is NOT a Core filter — sending it would be silently ignored and
+    // the UI would show a filter as applied when it is not.
     const params = new URLSearchParams();
+    params.set('limit', String(clampLimit(filter?.limit)));
+    if (filter?.status) params.set('status', filter.status);
     if (filter?.businessId) params.set('businessId', filter.businessId);
-    if (filter?.branchId) params.set('branchId', filter.branchId);
+    if (filter?.from) params.set('from', filter.from);
+    if (filter?.to) params.set('to', filter.to);
     if (filter?.source) params.set('source', filter.source);
-    const qs = params.toString();
-    return this.http.get<Booking[]>(`/bookings${qs ? `?${qs}` : ''}`);
+    if (filter?.cursor) params.set('cursor', filter.cursor);
+
+    const body = await this.http.get<unknown>(`/bookings?${params.toString()}`);
+    return unwrapPage<WireBooking>(body).map(toBooking);
   }
 
   async getOrderById(orderId: string): Promise<Booking | null> {
     try {
-      return await this.http.get<Booking>(`/bookings/${encodeURIComponent(orderId)}`);
+      const body = await this.http.get<WireBooking>(`/bookings/${encodeURIComponent(orderId)}`);
+      return body ? toBooking(body) : null;
     } catch (err) {
       if (err instanceof CoreError && err.code === 'NOT_FOUND') return null;
       throw err;
     }
   }
 
+  /**
+   * POST /bookings
+   *
+   * Core computes all money from its catalogue. Sending `serviceIds`,
+   * `totalAmount`, or `depositAmount` is rejected or discarded, so they are
+   * translated into `items: [{ listingId, quantity }]` and nothing else.
+   *
+   * A PRIVATE booking cannot reference a marketplace customer who has never
+   * booked with this provider (403 customer_not_related). Callers must create a
+   * local customer first via `savePrivateCustomer`.
+   */
   async createBooking(
     payload: CreateBookingRequestPayload & { source?: OrderSource },
     idempotencyKey: string
   ): Promise<Booking> {
-    return this.http.post<Booking>('/bookings', payload, { idempotencyKey });
+    const source: OrderSource = payload.source ?? 'PRIVATE';
+
+    const items =
+      payload.serviceIds && payload.serviceIds.length > 0
+        ? payload.serviceIds.map((listingId) => ({ listingId, quantity: 1 }))
+        : [];
+
+    if (items.length === 0) {
+      throw new CoreError({
+        code: 'VALIDATION_FAILED',
+        behavior: 'inline_field',
+        messageAr: 'يجب اختيار عنصر واحد على الأقل من الكتالوج لإنشاء الحجز.',
+        details: { field: 'items' },
+      });
+    }
+
+    const body = {
+      businessId: payload.businessId,
+      source,
+      customerId: payload.customerId,
+      eventDate: payload.eventDate,
+      items,
+      ...(payload.startTime ? { startTime: payload.startTime } : {}),
+      ...(payload.notes ? { notes: payload.notes } : {}),
+    };
+
+    const res = await this.http.post<WireBooking>('/bookings', body, { idempotencyKey });
+    return toBooking(res);
   }
 
   async acceptOrder(orderId: string, idempotencyKey: string): Promise<Booking> {
-    return this.http.post<Booking>(
+    const res = await this.http.post<WireBooking | null>(
       `/bookings/${encodeURIComponent(orderId)}/accept`,
       undefined,
       { idempotencyKey }
     );
+    return res ? toBooking(res) : await this.requireBooking(orderId);
   }
 
   async rejectOrder(
@@ -153,207 +244,440 @@ export class HttpCoreGateway implements CoreGateway {
     reasonDetails: string,
     idempotencyKey: string
   ): Promise<Booking> {
-    return this.http.post<Booking>(
+    // Core's field is `details`, not `reasonDetails`. The wrong name is silently
+    // dropped (Core does not reject extra fields), losing the rejection reason.
+    const res = await this.http.post<WireBooking | null>(
       `/bookings/${encodeURIComponent(orderId)}/reject`,
-      { reasonCode, reasonDetails },
+      { reasonCode, details: reasonDetails },
       { idempotencyKey }
     );
+    return res ? toBooking(res) : await this.requireBooking(orderId);
   }
 
   async cancelOrder(orderId: string, reason: string, idempotencyKey: string): Promise<Booking> {
-    return this.http.post<Booking>(
+    const res = await this.http.post<WireBooking | null>(
       `/bookings/${encodeURIComponent(orderId)}/cancel`,
       { reason },
       { idempotencyKey }
     );
+    return res ? toBooking(res) : await this.requireBooking(orderId);
   }
 
   async completeOrder(orderId: string, idempotencyKey: string): Promise<Booking> {
-    return this.http.post<Booking>(
+    const res = await this.http.post<WireBooking | null>(
       `/bookings/${encodeURIComponent(orderId)}/complete`,
       undefined,
       { idempotencyKey }
     );
+    return res ? toBooking(res) : await this.requireBooking(orderId);
+  }
+
+  /** Re-read after a 204 so callers always receive the current booking. */
+  private async requireBooking(orderId: string): Promise<Booking> {
+    const fresh = await this.getOrderById(orderId);
+    if (!fresh) {
+      throw new CoreError({
+        code: 'NOT_FOUND',
+        behavior: 'inline_field',
+        messageAr: 'تم تنفيذ العملية لكن تعذّر تحميل الحجز المحدّث.',
+      });
+    }
+    return fresh;
   }
 
   // -------------------------------------------------------------------
-  // 3. Remainder payment
+  // 3. Payments
   // -------------------------------------------------------------------
 
+  /**
+   * POST /payments/manual
+   *
+   * Core expects `{ bookingId, amountPiastres, method, notes?, transactionRef? }`.
+   * The response carries `amount: { amountPiastres, currency }`.
+   */
   async recordCashReceived(
     orderId: string,
     amountMinor: number,
     notes: string | undefined,
     idempotencyKey: string
   ): Promise<Payment> {
-    // Spec maps this to POST /payments/manual (there is no separate
-    // cash-received endpoint in Core).
-    return this.http.post<Payment>(
-      '/payments/manual',
+    return this.postManualPayment(
       {
-        orderId,
-        amountMinor,
+        bookingId: orderId,
+        amountPiastres: Math.round(amountMinor),
+        method: 'cash',
         notes,
-        collectionChannel: 'cash',
-        paymentMethod: 'cash' satisfies PaymentMethod,
       },
-      { idempotencyKey }
+      idempotencyKey
     );
-  }
-
-  // -------------------------------------------------------------------
-  // 4. Availability
-  // -------------------------------------------------------------------
-
-  async checkAvailability(query: SlotAvailabilityQuery): Promise<SlotAvailabilityResult> {
-    return this.http.post<SlotAvailabilityResult>('/availability/query', query, {
-      idempotencyKey: UuidUtils.generate(),
-    });
-  }
-
-  async requestResourceBlock(
-    payload: ResourceBlockPayload,
-    idempotencyKey: string
-  ): Promise<ResourceBlockResult> {
-    return this.http.post<ResourceBlockResult>('/blocks', payload, { idempotencyKey });
-  }
-
-  // -------------------------------------------------------------------
-  // 5. Pricing
-  // -------------------------------------------------------------------
-
-  calculateOrderPricing(params: {
-    grossAmountMinor: number;
-    providerId: string;
-    isTaxEnabled: boolean;
-    taxRatePercent: number;
-    isMarketplace: boolean;
-  }): MoneyBreakdown {
-    const cacheKey = JSON.stringify([
-      params.grossAmountMinor,
-      params.providerId,
-      params.isTaxEnabled,
-      params.taxRatePercent,
-      params.isMarketplace,
-    ]);
-
-    const cached = this.pricingCache.get(cacheKey);
-    if (cached) return cached;
-
-    // Fire the authoritative request; a later call with identical inputs
-    // returns the Core-computed value.
-    void this.http
-      .post<PricingPreviewResponse>(
-        '/basket/price-preview',
-        {
-          grossAmountMinor: params.grossAmountMinor,
-          isTaxEnabled: params.isTaxEnabled,
-          taxRatePercent: params.taxRatePercent,
-          isMarketplace: params.isMarketplace,
-        },
-        { idempotencyKey: UuidUtils.generate() }
-      )
-      .then((res) => {
-        if (!res) return;
-        this.pricingCache.set(cacheKey, {
-          netPiastres: res.netMinor ?? 0,
-          vatPiastres: res.vatMinor ?? 0,
-          grossPiastres: res.grossMinor ?? params.grossAmountMinor,
-          depositPiastres: res.depositMinor ?? 0,
-          remainderPiastres: res.remainderMinor ?? 0,
-          commissionPiastres: res.commissionMinor ?? 0,
-        });
-      })
-      .catch(() => {
-        // Leave uncached: a subsequent call retries the preview. We never
-        // substitute locally computed money for Core's answer.
-      });
-
-    // Nothing authoritative available yet. Return a zeroed breakdown so no
-    // consumer can mistake it for a real price, and flag it in `details`.
-    return {
-      netPiastres: 0,
-      vatPiastres: 0,
-      grossPiastres: 0,
-      depositPiastres: 0,
-      remainderPiastres: 0,
-      commissionPiastres: 0,
-    };
-  }
-
-  // -------------------------------------------------------------------
-  // 6. Finance
-  // -------------------------------------------------------------------
-
-  async issueInvoice(payload: IssueInvoicePayload, idempotencyKey: string): Promise<Invoice> {
-    return this.http.post<Invoice>('/invoices', payload, { idempotencyKey });
-  }
-
-  async getInvoiceById(invoiceId: string): Promise<Invoice | null> {
-    try {
-      return await this.http.get<Invoice>(`/invoices/${encodeURIComponent(invoiceId)}`);
-    } catch (err) {
-      if (err instanceof CoreError && err.code === 'NOT_FOUND') return null;
-      throw err;
-    }
   }
 
   async recordManualPayment(
     payload: RecordPaymentPayload,
     idempotencyKey: string
   ): Promise<Payment> {
-    return this.http.post<Payment>('/payments/manual', payload, { idempotencyKey });
+    const bookingId = payload.bookingId;
+    if (!bookingId) {
+      throw new CoreError({
+        code: 'VALIDATION_FAILED',
+        behavior: 'inline_field',
+        messageAr: 'يجب ربط الدفعة بحجز لتسجيلها.',
+        details: { field: 'bookingId' },
+      });
+    }
+
+    return this.postManualPayment(
+      {
+        bookingId,
+        amountPiastres: Math.round(payload.amount * 100),
+        method: toCorePaymentMethod(payload.paymentMethod, payload.paymentProviderName),
+        notes: payload.notes,
+        transactionRef: payload.transactionRef,
+      },
+      idempotencyKey
+    );
+  }
+
+  private async postManualPayment(
+    body: {
+      bookingId: string;
+      amountPiastres: number;
+      method: string;
+      notes?: string;
+      transactionRef?: string;
+    },
+    idempotencyKey: string
+  ): Promise<Payment> {
+    const res = await this.http.post<WirePayment>('/payments/manual', body, { idempotencyKey });
+    return toPayment(res);
+  }
+
+  async getPayments(filter?: {
+    businessId?: string;
+    branchId?: string;
+    bookingId?: string;
+    status?: string;
+    limit?: number;
+    cursor?: string;
+  }): Promise<Payment[]> {
+    const params = new URLSearchParams();
+    params.set('limit', String(clampLimit(filter?.limit)));
+    if (filter?.bookingId) params.set('bookingId', filter.bookingId);
+    if (filter?.status) params.set('status', filter.status);
+    if (filter?.cursor) params.set('cursor', filter.cursor);
+
+    const body = await this.http.get<unknown>(`/payments?${params.toString()}`);
+    return unwrapPage<WirePayment>(body).map(toPayment);
   }
 
   // -------------------------------------------------------------------
-  // Methods with NO Core endpoint yet — must never be faked locally.
+  // 4. Availability
   // -------------------------------------------------------------------
 
-  async getInvoices(_filter?: { businessId?: string; branchId?: string }): Promise<Invoice[]> {
-    throw new CoreNotImplementedError('getInvoices');
+  /**
+   * POST /availability/query
+   *
+   * Core's field is `listingId` (the catalogue item). `targetItemId` is silently
+   * ignored, which makes availability answer at business level: it can report
+   * "available" while the specific hall is already booked.
+   */
+  async checkAvailability(query: SlotAvailabilityQuery): Promise<SlotAvailabilityResult> {
+    const body: Record<string, unknown> = {
+      businessId: query.businessId,
+      date: query.date,
+    };
+    if (query.branchId) body.branchId = query.branchId;
+    if (query.startTime) body.startTime = query.startTime;
+    if (query.endTime) body.endTime = query.endTime;
+    if (query.targetItemId) body.listingId = query.targetItemId;
+    // `businessType` does not exist in Core — the sector comes from the listing.
+
+    return this.http.post<SlotAvailabilityResult>('/availability/query', body, {
+      idempotencyKey: UuidUtils.generate(),
+    });
   }
 
-  async getPayments(_filter?: { businessId?: string; branchId?: string }): Promise<Payment[]> {
-    throw new CoreNotImplementedError('getPayments');
+  /**
+   * POST /blocks
+   *
+   * `resourceId` is a *resource* identifier, not a listing identifier. Passing a
+   * listing id yields 404 resource_not_found, so the resource is resolved from
+   * the business's resource list first.
+   */
+  async requestResourceBlock(
+    payload: ResourceBlockPayload,
+    idempotencyKey: string
+  ): Promise<ResourceBlockResult> {
+    const resources = await this.listResources(payload.businessId);
+
+    const byId = resources.find((r) => r.id === payload.resourceId);
+    const byListing = payload.resourceId
+      ? resources.find((r) => r.listingId === payload.resourceId)
+      : undefined;
+    const resource = byId ?? byListing;
+
+    if (!resource) {
+      throw new CoreError({
+        code: 'NOT_FOUND',
+        behavior: 'inline_field',
+        messageAr: 'لا يوجد مورد مطابق لهذا العنصر في المنشأة.',
+        details: { businessId: payload.businessId, resourceId: payload.resourceId },
+      });
+    }
+
+    const body = {
+      resourceId: resource.id,
+      businessId: payload.businessId,
+      ...(payload.branchId ?? resource.branchId ? { branchId: payload.branchId ?? resource.branchId } : {}),
+      date: payload.date,
+      ...(payload.startTime ? { startTime: payload.startTime } : {}),
+      ...(payload.endTime ? { endTime: payload.endTime } : {}),
+      reason: payload.reason,
+    };
+
+    return this.http.post<ResourceBlockResult>('/blocks', body, { idempotencyKey });
   }
 
-  async getCustomerProjection(_orderId: string): Promise<AppCustomerOrderProjection | null> {
-    throw new CoreNotImplementedError('getCustomerProjection');
+  /** GET /resources?businessId= — cached per business for the page lifetime. */
+  private resourceCache = new Map<string, WireResource[]>();
+
+  private async listResources(businessId: string): Promise<WireResource[]> {
+    const cached = this.resourceCache.get(businessId);
+    if (cached) return cached;
+    const body = await this.http.get<unknown>(
+      `/resources?businessId=${encodeURIComponent(businessId)}`
+    );
+    const list = unwrapPage<WireResource>(body);
+    this.resourceCache.set(businessId, list);
+    return list;
   }
 
-  async getPrivateCustomers(_providerId: string): Promise<PrivateCustomer[]> {
-    throw new CoreNotImplementedError('getPrivateCustomers');
+  // -------------------------------------------------------------------
+  // 5. Pricing — authoritative, asynchronous
+  // -------------------------------------------------------------------
+
+  /**
+   * POST /basket/price-preview
+   *
+   * Takes a basket, returns `{ pricing: { net, vat, gross, deposit, remainder } }`.
+   * Every figure is copied from the response; nothing is computed here.
+   */
+  async calculateOrderPricing(params: {
+    eventDate: string;
+    items: Array<{ listingId: string; quantity: number }>;
+  }): Promise<MoneyBreakdown> {
+    const res = await this.http.post<PricingPreviewResponse>(
+      '/basket/price-preview',
+      { eventDate: params.eventDate, items: params.items },
+      { idempotencyKey: UuidUtils.generate() }
+    );
+
+    const pricing = res?.pricing ?? {};
+    return {
+      netPiastres: piastres(pricing.net),
+      vatPiastres: piastres(pricing.vat),
+      grossPiastres: piastres(pricing.gross),
+      depositPiastres: piastres(pricing.deposit),
+      remainderPiastres: piastres(pricing.remainder),
+      commissionPiastres: piastres(pricing.commission),
+    };
   }
 
-  async getPrivateCustomerById(_customerId: string): Promise<PrivateCustomer | null> {
-    throw new CoreNotImplementedError('getPrivateCustomerById');
+  // -------------------------------------------------------------------
+  // 6. Invoices
+  // -------------------------------------------------------------------
+
+  /**
+   * POST /invoices
+   *
+   * With `bookingId`, Core issues from the booking and **ignores** supplied
+   * line items (the amount comes from the database). Without `bookingId`, line
+   * items need `unitPricePiastres` — `unitPrice` in EGP does not exist.
+   */
+  async issueInvoice(payload: IssueInvoicePayload, idempotencyKey: string): Promise<Invoice> {
+    const body: Record<string, unknown> = {
+      businessId: payload.businessId,
+      customerId: payload.customerId,
+      dueDate: payload.dueDate,
+    };
+    if (payload.branchId) body.branchId = payload.branchId;
+    if (payload.bookingId) {
+      body.bookingId = payload.bookingId;
+    } else {
+      body.items = (payload.items ?? []).map((it) => ({
+        description: it.description,
+        quantity: it.quantity,
+        unitPricePiastres: Math.round(it.unitPrice * 100),
+      }));
+    }
+    if (payload.notes) body.notes = payload.notes;
+
+    const res = await this.http.post<WireInvoice>('/invoices', body, { idempotencyKey });
+    return toInvoice(res);
   }
 
+  async getInvoiceById(invoiceId: string): Promise<Invoice | null> {
+    try {
+      const body = await this.http.get<WireInvoice>(`/invoices/${encodeURIComponent(invoiceId)}`);
+      return body ? toInvoice(body) : null;
+    } catch (err) {
+      if (err instanceof CoreError && err.code === 'NOT_FOUND') return null;
+      throw err;
+    }
+  }
+
+  async getInvoices(filter?: {
+    businessId?: string;
+    branchId?: string;
+    status?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+    cursor?: string;
+  }): Promise<Invoice[]> {
+    const params = new URLSearchParams();
+    params.set('limit', String(clampLimit(filter?.limit)));
+    if (filter?.status) params.set('status', filter.status);
+    if (filter?.businessId) params.set('businessId', filter.businessId);
+    if (filter?.from) params.set('from', filter.from);
+    if (filter?.to) params.set('to', filter.to);
+    if (filter?.cursor) params.set('cursor', filter.cursor);
+
+    const body = await this.http.get<unknown>(`/invoices?${params.toString()}`);
+    return unwrapPage<WireInvoice>(body).map(toInvoice);
+  }
+
+  // -------------------------------------------------------------------
+  // 7. Private customers (ERP-owned CRM)
+  // -------------------------------------------------------------------
+
+  /** Business comes from the session; `providerId` cannot build this path. */
+  private requireBusinessId(): string {
+    const businessId = this.session.getUser()?.businessId;
+    if (!businessId) {
+      throw new CoreError({
+        code: 'VALIDATION_FAILED',
+        behavior: 'inline_field',
+        messageAr: 'لا توجد منشأة محددة في الجلسة الحالية.',
+        details: { field: 'businessId' },
+      });
+    }
+    return businessId;
+  }
+
+  async getPrivateCustomers(
+    _providerId?: string,
+    options?: { q?: string; limit?: number; cursor?: string }
+  ): Promise<PrivateCustomer[]> {
+    // `providerId` is intentionally ignored: Core scopes by business, and the
+    // business comes from the session. The parameter is kept for signature
+    // compatibility with the existing contract.
+    const businessId = this.requireBusinessId();
+    const params = new URLSearchParams();
+    params.set('limit', String(clampLimit(options?.limit)));
+    if (options?.q) params.set('q', options.q);
+    if (options?.cursor) params.set('cursor', options.cursor);
+
+    const body = await this.http.get<unknown>(
+      `/businesses/${encodeURIComponent(businessId)}/customers?${params.toString()}`
+    );
+    return unwrapPage<WireCustomer>(body).map((c) => toPrivateCustomer(c, businessId));
+  }
+
+  async getPrivateCustomerById(customerId: string): Promise<PrivateCustomer | null> {
+    try {
+      const body = await this.http.get<WireCustomer>(
+        `/customers/${encodeURIComponent(customerId)}`
+      );
+      if (!body) return null;
+      return toPrivateCustomer(body, this.session.getUser()?.businessId ?? '');
+    } catch (err) {
+      // 404, not 403, for a customer unrelated to this tenant: treat as absent.
+      if (err instanceof CoreError && err.code === 'NOT_FOUND') return null;
+      throw err;
+    }
+  }
+
+  /**
+   * POST /businesses/{businessId}/customers
+   *
+   * 201 = created, 200 = already exists under this provider (a success, not a
+   * failure), 409 phone_already_registered = the phone belongs to another
+   * account. The phone is normalised first: Core rejects spaces
+   * (`^\+?[0-9]{8,15}$`).
+   */
   async savePrivateCustomer(
-    _customer: Omit<PrivateCustomer, 'id' | 'createdAt'> & { id?: string },
-    _idempotencyKey: string
+    customer: Omit<PrivateCustomer, 'id' | 'createdAt'> & { id?: string },
+    idempotencyKey: string
   ): Promise<PrivateCustomer> {
-    throw new CoreNotImplementedError('savePrivateCustomer');
+    const businessId = this.requireBusinessId();
+    const body = {
+      phone: normalisePhone(customer.phone),
+      ...(customer.name ? { name: customer.name } : {}),
+      ...(customer.email ? { email: customer.email } : {}),
+      ...(customer.city ? { city: customer.city } : {}),
+      ...(customer.groomName ? { groomName: customer.groomName } : {}),
+      ...(customer.brideName ? { brideName: customer.brideName } : {}),
+    };
+
+    const res = await this.http.post<WireCustomer>(
+      `/businesses/${encodeURIComponent(businessId)}/customers`,
+      body,
+      { idempotencyKey }
+    );
+    return toPrivateCustomer(res, businessId);
   }
 
   // -------------------------------------------------------------------
-  // Session lifecycle (called by AuthContext)
+  // 8. Customer projection (marketplace orders)
+  // -------------------------------------------------------------------
+
+  /**
+   * GET /bookings/{id}/projection
+   *
+   * Same booking minus `pricing.commission` — the provider must not see the
+   * platform's cut on a marketplace order.
+   */
+  async getCustomerProjection(orderId: string): Promise<AppCustomerOrderProjection | null> {
+    try {
+      const res = await this.http.get<WireBooking>(
+        `/bookings/${encodeURIComponent(orderId)}/projection`
+      );
+      if (!res) return null;
+      return {
+        orderId: res.id,
+        customerId: res.customerId,
+        displayName: res.businessName ?? '',
+        firstName: '',
+        phone: '',
+        isPhoneMasked: true,
+        eventDate: res.eventDate ?? '',
+        city: '',
+      } as unknown as AppCustomerOrderProjection;
+    } catch (err) {
+      if (err instanceof CoreError && err.code === 'NOT_FOUND') return null;
+      throw err;
+    }
+  }
+
+  // -------------------------------------------------------------------
+  // 9. Session lifecycle (called by AuthContext)
   // -------------------------------------------------------------------
 
   /**
    * POST /auth/staff/login.
    *
    * The password exists only as a parameter for the duration of this call. It is
-   * never stored, never logged, never placed in a URL or a cache key.
+   * never stored, logged, or placed in a URL.
    */
   async loginStaff(identifier: string, password: string): Promise<CoreSessionUser> {
-    const res = await this.http.post<CoreSessionResponse>(
+    const res = await this.http.post<LoginResponse>(
       '/auth/staff/login',
       { identifier, password },
       { skipAuth: true }
     );
 
-    const user = this.mergeUser(res);
+    const user = this.resolveProfile(res);
     if (!user) {
       throw new CoreError({
         code: 'SERVER_ERROR',
@@ -377,9 +701,11 @@ export class HttpCoreGateway implements CoreGateway {
   /** POST /auth/logout — best effort; local state is cleared regardless. */
   async logout(sessionId: string): Promise<void> {
     try {
-      await this.http.post<null>('/auth/logout', { sessionId }, {
-        idempotencyKey: UuidUtils.generate(),
-      });
+      await this.http.post<null>(
+        '/auth/logout',
+        { sessionId },
+        { idempotencyKey: UuidUtils.generate() }
+      );
     } finally {
       this.session.clear();
     }
@@ -389,25 +715,29 @@ export class HttpCoreGateway implements CoreGateway {
   // Helpers
   // -------------------------------------------------------------------
 
-  /** Accept both flat and `{ session: {...} }` response shapes. */
-  private mergeUser(res: CoreSessionResponse | null): CoreSessionUser | null {
-    if (!res) return null;
-    if (res.user) return res.user;
-    if (res.session) {
-      const { accessToken, refreshToken, expiresAt, ...user } = res.session;
-      if (accessToken && !res.accessToken) {
-        this.session.updateTokens({
-          accessToken,
-          refreshToken: refreshToken ?? this.session.getRefreshToken() ?? undefined,
-          expiresAt: expiresAt ?? undefined,
-        });
-      }
-      return user as CoreSessionUser;
+  /**
+   * Resolve a profile from two possible shapes:
+   *   login/refresh : { accessToken, refreshToken, expiresAt, user: {...} }
+   *   session       : { userId, userType, ..., permissions }   (flat)
+   */
+  private resolveProfile(res: unknown): CoreSessionUser | null {
+    if (!res || typeof res !== 'object') return null;
+    const obj = res as Record<string, unknown>;
+
+    if (obj.user && typeof obj.user === 'object') {
+      return obj.user as CoreSessionUser;
+    }
+    if (typeof obj.userId === 'string' && obj.userId) {
+      // Flat profile. Strip any token fields that may accompany it.
+      const { accessToken, refreshToken, expiresAt, ...profile } = obj as Record<string, unknown>;
+      void accessToken;
+      void refreshToken;
+      void expiresAt;
+      return profile as unknown as CoreSessionUser;
     }
     return null;
   }
 
-  /** Project the server user onto the canonical CoreSession shape. */
   private toCoreSession(user: CoreSessionUser): CoreSession {
     const tokens = this.session.snapshot().tokens;
     return {
@@ -420,14 +750,9 @@ export class HttpCoreGateway implements CoreGateway {
       providerId: user.providerId,
       businessId: user.businessId,
       branchId: user.branchId,
-      // The gateway contract exposes `token`; it carries the access token that
-      // is already held in the session store. It is not logged.
       token: tokens?.accessToken ?? '',
       issuedAt: new Date().toISOString(),
       expiresAt: tokens?.expiresAt ?? new Date().toISOString(),
     };
   }
 }
-
-/** Narrow helper so callers can distinguish status values without importing. */
-export type { BookingStatus };

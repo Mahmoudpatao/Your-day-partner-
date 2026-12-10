@@ -218,3 +218,81 @@ Core expects `amountMinor` vs `amount` on `/payments/manual`.
    `CoreNotImplementedError` sites are the only places to change.
 5. **CORS** — Core must allow `http://localhost:3000` in development; the client
    never works around CORS.
+
+---
+
+## 6. Translation layer (post-review correction)
+
+The first HTTP delivery got the *transport* right and the *model translation* wrong.
+Most writes returned 400, and two reads returned a shape screens could not consume.
+The fix consolidates all wire↔domain knowledge into one module.
+
+### 6.1 New module: `src/core/http/adapters.ts`
+
+| Concern | Core wire format | Domain shape | Adapter |
+|---|---|---|---|
+| Lists | `{ items, nextCursor }` | `T[]` | `unwrapPage` / `unwrapCursor` |
+| Money | `{ amountPiastres, currency }` | `number` (EGP) + `*Minor` | `toPiastres` / `toEgp` |
+| Booking | nested `pricing`, `items[]` | flat `Booking` | `toBooking` |
+| Invoice | `pricing`, `items[].unitPrice` | `Invoice` | `toInvoice` |
+| Payment | `amount` object, snake method | `Payment` | `toPayment` |
+| Customer | `originProviderId` | `PrivateCustomer` | `toPrivateCustomer` |
+| Phones | `^\+?[0-9]{8,15}$` | any user input | `normalisePhone` |
+| Method | `instapay`/`fawry`/… | `electronic_wallet` | `toCorePaymentMethod` |
+
+**Rule:** no arithmetic on money in this module. Amounts only change
+representation; tax, deposit, and commission are copied from Core's `pricing`.
+
+The previous code called `.map` directly on the list envelope, which threw on
+every list screen. `unwrapPage` also tolerates a bare array, so a future contract
+change degrades to an empty list rather than a crash.
+
+### 6.2 `GET /auth/session` is flat
+
+Only login and refresh return `{ …, user: {…} }`. The session endpoint returns the
+profile itself. `resolveProfile` accepts both, keyed on the presence of `userId`,
+and strips any token fields that accompany the flat profile. This is the defect
+that produced a `null` session after every page refresh.
+
+### 6.3 Contract corrections (names Core actually reads)
+
+| Was sent | Now sent | Consequence of the old name |
+|---|---|---|
+| `reasonDetails` | `details` | rejection reason silently lost |
+| `targetItemId` | `listingId` | availability answered at business level |
+| `businessType` | *(removed)* | field does not exist; sector comes from the listing |
+| `branchId` (bookings filter) | *(removed)* | filter appeared applied, did nothing |
+| `resourceId` = listing id | resource id via `GET /resources` | `404 resource_not_found` |
+| `unitPrice` (EGP) | `unitPricePiastres` | invoice line rejected |
+| `{ orderId, amountMinor, paymentMethod, collectionChannel }` | `{ bookingId, amountPiastres, method, notes?, transactionRef? }` | every manual payment 400 |
+| `{ serviceIds, totalAmount, depositAmount }` | `{ …, items: [{ listingId, quantity }] }` | booking 400 |
+
+Core ignores unknown fields rather than rejecting them, which is why several of
+these failed *silently*: the request succeeded, the intent did not.
+
+### 6.4 Pricing is asynchronous
+
+`calculateOrderPricing` now returns `Promise<MoneyBreakdown>` and calls
+`POST /basket/price-preview` with the basket. The synchronous signature could not
+carry a network result, and the proposed "fire the request and return zeros"
+fallback was rejected: a zeroed breakdown renders "0 EGP" and nobody notices.
+
+Local mode prices from its stored catalogue and throws on an unknown listing —
+there is no zero-returning path in either implementation.
+
+### 6.5 409 is not always a slot conflict
+
+Mapping every 409 to `SLOT_CONFLICT` + `reload_availability` made "this phone
+number is already registered" appear as "a conflict occurred, data refreshed",
+and could reload the screen and discard the user's input. The catalogue now
+resolves the specific code first (`phone_already_registered`, `booking_state`,
+`allocation_conflict`, `hold_expired`, `financial_immutable`, …), and the
+unrecognised-409 fallback is `inline_field` — never `reload_availability`.
+
+### 6.6 Verification
+
+102 unit/shape tests over the recorded payloads, including a full
+session → private customer → booking → cash payment → payments-list walk that
+asserts no request body ever carries a browser-computed financial number.
+`tsc --noEmit` clean, both build modes OK, all 12 legacy audit suites 0 failures,
+and `git diff src/components/` is empty.

@@ -78,10 +78,16 @@ function entryForStatus(status: number): CatalogEntry {
     };
   }
   if (status === 409) {
+    // Generic fallback only. A 409 is NOT necessarily a booking conflict: it may
+    // be a duplicate phone number, an immutable financial document, or a state
+    // machine violation. Those need `inline_field` (keep the user's input), so
+    // the safe default is inline — never reload_availability, which would
+    // discard what they typed. Known codes are resolved by the catalog before
+    // this fallback is reached.
     return {
-      code: 'SLOT_CONFLICT',
-      behavior: 'reload_availability',
-      messageAr: 'يوجد تعارض. تم تحديث البيانات، يرجى المحاولة مرة أخرى.',
+      code: 'VALIDATION_FAILED',
+      behavior: 'inline_field',
+      messageAr: 'تعذّر تنفيذ العملية بسبب تعارض في البيانات. يرجى مراجعة المدخلات.',
       retryable: false,
     };
   }

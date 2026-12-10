@@ -115,6 +115,116 @@ const CATALOG: Record<string, CatalogEntry> = {
     retryable: false,
   },
 
+  // ---- Registration & customer linkage ---------------------------------
+  phone_already_registered: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'الرقم مسجَّل عندنا بحساب آخر — سجّل الدخول بالرمز.',
+    retryable: false,
+  },
+  customer_not_registered: {
+    code: 'NOT_FOUND',
+    behavior: 'inline_field',
+    messageAr: 'لا يوجد عميل بهذا المعرّف في خدمة العملاء.',
+    retryable: false,
+  },
+  customer_not_related: {
+    // 403: a marketplace customer who has never booked with this provider.
+    code: 'FORBIDDEN',
+    behavior: 'inline_field',
+    messageAr: 'العميل من السوق ولم يحجز عندك. أنشئ عميلًا خاصًا.',
+    retryable: false,
+  },
+  cross_tenant_access: {
+    code: 'FORBIDDEN',
+    behavior: 'inline_field',
+    messageAr: 'هذه البيانات لا تخص منشأتك.',
+    retryable: false,
+  },
+
+  // ---- State / allocation conflicts ------------------------------------
+  // NOTE: 409 is NOT always a slot conflict. Mapping every 409 to
+  // SLOT_CONFLICT/reload_availability made "phone already registered" render as
+  // "conflict, data refreshed" and could reload the screen under the user.
+  booking_state: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'reload_availability',
+    messageAr: 'الحالة تغيّرت. حدّث الصفحة.',
+    retryable: false,
+  },
+  allocation_state: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'reload_availability',
+    messageAr: 'تغيّرت حالة تخصيص المورد. حدّث الصفحة.',
+    retryable: false,
+  },
+  allocation_conflict: {
+    code: 'SLOT_CONFLICT',
+    behavior: 'reload_availability',
+    messageAr: 'يوجد تعارض في التخصيص. تم تحديث الإتاحة، يرجى اختيار موعد آخر.',
+    retryable: false,
+  },
+  hold_expired: {
+    code: 'SLOT_CONFLICT',
+    behavior: 'reload_availability',
+    messageAr: 'انتهت مهلة حجز الموعد مؤقتًا. يرجى اختيار الموعد من جديد.',
+    retryable: false,
+  },
+  not_replaceable: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'لا يمكن استبدال هذا العنصر في حالته الحالية.',
+    retryable: false,
+  },
+  not_acceptable: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'لا يمكن قبول هذا الطلب في حالته الحالية.',
+    retryable: false,
+  },
+  financial_immutable: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'هذا المستند المالي صادر ولا يمكن تعديله. استخدم إشعارًا دائنًا.',
+    retryable: false,
+  },
+  invoice_on_closed_booking: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'لا يمكن إصدار فاتورة لحجز مغلق.',
+    retryable: false,
+  },
+  customer_origin_immutable: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'لا يمكن تغيير مصدر العميل بعد إنشائه.',
+    retryable: false,
+  },
+  no_subscription_plan: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'لا توجد باقة اشتراك مفعّلة لهذه المنشأة.',
+    retryable: false,
+  },
+  refund_not_allowed: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'لا يمكن تنفيذ استرداد لهذه الدفعة.',
+    retryable: false,
+  },
+  resource_not_found: {
+    code: 'NOT_FOUND',
+    behavior: 'inline_field',
+    messageAr: 'المورد المطلوب غير موجود لهذه المنشأة.',
+    retryable: false,
+  },
+  invalid_request: {
+    code: 'VALIDATION_FAILED',
+    behavior: 'inline_field',
+    messageAr: 'بيانات الطلب لا تطابق العقد. يرجى مراجعة الحقول.',
+    retryable: false,
+  },
+
   // ---- Infrastructure --------------------------------------------------
   rate_limited: {
     code: 'RATE_LIMITED',

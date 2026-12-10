@@ -222,13 +222,13 @@ describe('8. http mode without a base URL throws at startup', () => {
 });
 
 // ---------------------------------------------------------------- 9
-describe('9. the six missing operations throw CoreNotImplementedError with no request', () => {
-  const cases: Array<[string, () => Promise<unknown>]> = [];
-
+describe('9. the six methods are wired to Core (superseded NOT_IMPLEMENTED)', () => {
+  // Previously these threw CoreNotImplementedError. Core now exposes the
+  // endpoints, so they must issue a request. Detailed body/route assertions
+  // live in src/core/gateway/HttpCoreGateway.test.ts; this checks the wiring.
   function build() {
     const { client, session, requests } = seeded([]);
-    const gw = new HttpCoreGateway({ http: client, session });
-    return { gw, requests };
+    return { gw: new HttpCoreGateway({ http: client, session }), requests };
   }
 
   it.each([
@@ -238,13 +238,14 @@ describe('9. the six missing operations throw CoreNotImplementedError with no re
     ['getPrivateCustomers', (gw: HttpCoreGateway) => gw.getPrivateCustomers('p1')],
     ['getPrivateCustomerById', (gw: HttpCoreGateway) => gw.getPrivateCustomerById('c1')],
     ['savePrivateCustomer', (gw: HttpCoreGateway) => gw.savePrivateCustomer({} as never, 'k')],
-  ])('%s throws without touching the network', async (_name, call) => {
+  ])('%s issues a request instead of throwing', async (_name, call) => {
     const { gw, requests } = build();
-    await expect(call(gw)).rejects.toBeInstanceOf(CoreNotImplementedError);
-    expect(requests).toHaveLength(0);
+    // No handler is queued, so the fake fetch throws; the point is that a
+    // request was attempted at all (previously zero requests and a hard throw).
+    const err = await call(gw).catch((e) => e);
+    expect(err).not.toBeInstanceOf(CoreNotImplementedError);
+    expect(requests.length).toBeGreaterThan(0);
   });
-
-  void cases;
 });
 
 // ------------------------------------------------- extra gateway coverage

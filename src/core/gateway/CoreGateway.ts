@@ -83,13 +83,21 @@ export interface CoreGateway {
   ): Promise<ResourceBlockResult>;
 
   // 5. Financial, VAT, Pricing, Invoices, and Payments
+  /**
+   * Authoritative pricing.
+   *
+   * Asynchronous because Core computes it from its own catalogue and tax policy
+   * (`POST /basket/price-preview`). A synchronous signature cannot carry a
+   * network result, and returning a locally computed or zeroed breakdown would
+   * display a price the server never quoted.
+   *
+   * `pricing` is the only source of tax, deposit, and commission. Clients must
+   * not recompute them.
+   */
   calculateOrderPricing(params: {
-    grossAmountMinor: number;
-    providerId: string;
-    isTaxEnabled: boolean;
-    taxRatePercent: number;
-    isMarketplace: boolean;
-  }): MoneyBreakdown;
+    eventDate: string;
+    items: Array<{ listingId: string; quantity: number }>;
+  }): Promise<MoneyBreakdown>;
   issueInvoice(payload: IssueInvoicePayload, idempotencyKey: string): Promise<Invoice>;
   getInvoices(filter?: { businessId?: string; branchId?: string }): Promise<Invoice[]>;
   getInvoiceById(invoiceId: string): Promise<Invoice | null>;
