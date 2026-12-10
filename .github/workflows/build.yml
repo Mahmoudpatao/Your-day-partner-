@@ -1,0 +1,48 @@
+name: build
+
+# Mirrors a Cloudflare Pages build literally: Node 22, `npm ci`, `npm run build`
+# with CF_PAGES=1 and the Core origin supplied.
+#
+# Why this exists: a Pages build is only observable on Cloudflare's side. If this
+# job is green and Pages is red, the difference is panel configuration — not the
+# repository.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Test
+        run: npx vitest run
+
+      # CF_PAGES=1 makes the build enforce the deployment guard, exactly as it
+      # does on Cloudflare. A missing Core origin fails here, not in production.
+      - name: Build (Cloudflare-equivalent)
+        run: npm run build
+        env:
+          CF_PAGES: '1'
+          VITE_CORE_MODE: http
+          VITE_CORE_BASE_URL: https://api.yourdaypartner.com
+
+      - name: Verify output
+        run: |
+          test -f dist/index.html
+          test -f dist/_redirects
+          du -sh dist
+          find dist -type f | wc -l
