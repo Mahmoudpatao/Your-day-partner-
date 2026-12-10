@@ -15,6 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import { coreGateway } from '../../core';
 import { isHttpMode } from '../../core/http/config';
 import { UuidUtils } from '../../utils/uuid';
+import { toCustomerRow } from '../../core/http/adapters';
 import { mapCoreError } from '../../core/sync/coreDataSync';
 import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
@@ -90,30 +91,6 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     };
   }, [currentProvider?.id]);
 
-  /** Project a Core private customer onto the ERP's `Customer` row shape. */
-  const toCustomerRow = (pc: {
-    id: string;
-    name: string;
-    phone: string;
-    email?: string;
-    city?: string;
-    groomName?: string;
-    brideName?: string;
-    createdAt: string;
-    providerId: string;
-  }): Customer => ({
-    id: pc.id,
-    providerId: pc.providerId,
-    name: pc.name,
-    phone: pc.phone,
-    email: pc.email,
-    city: pc.city ?? '',
-    totalBookings: 0,
-    totalSpent: 0,
-    groomName: pc.groomName,
-    brideName: pc.brideName,
-    createdAt: pc.createdAt,
-  });
 
   const handleAddCustomer = async (e: React.FormEvent) => {
     e.preventDefault();

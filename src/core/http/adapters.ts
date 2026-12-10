@@ -20,7 +20,7 @@
  * read from Core's `pricing` object.
  */
 
-import type { Booking, Invoice, Payment, PrivateCustomer, PaymentMethod, BookingStatus, PaymentStatus, InvoiceStatus } from '../../types';
+import type { Booking, Customer, Invoice, Payment, PrivateCustomer, PaymentMethod, BookingStatus, PaymentStatus, InvoiceStatus } from '../../types';
 
 // ---------------------------------------------------------------------------
 // Primitives
@@ -520,5 +520,38 @@ export function toPrivateCustomer(w: WireCustomer, providerId: string): PrivateC
     totalBookings: 0,
     totalSpent: 0,
     createdAt: w.createdAt ?? '',
+  };
+}
+
+/**
+ * Project a Core private customer onto the ERP's `Customer` row.
+ *
+ * Shared by the sync layer and the customers screen so both see identical rows.
+ * The id is Core's UUID — the seeded browser ids (`cust_1`) are rejected by Core
+ * when used as `customerId` on an invoice or booking.
+ */
+export function toCustomerRow(pc: {
+  id: string;
+  providerId?: string;
+  name?: string;
+  phone: string;
+  email?: string;
+  city?: string;
+  groomName?: string;
+  brideName?: string;
+  createdAt?: string;
+}): Customer {
+  return {
+    id: pc.id,
+    providerId: pc.providerId ?? '',
+    name: pc.name ?? '',
+    phone: pc.phone,
+    email: pc.email,
+    city: pc.city ?? '',
+    totalBookings: 0,
+    totalSpent: 0,
+    groomName: pc.groomName,
+    brideName: pc.brideName,
+    createdAt: pc.createdAt ?? '',
   };
 }

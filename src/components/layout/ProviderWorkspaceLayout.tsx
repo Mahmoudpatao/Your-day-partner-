@@ -174,9 +174,13 @@ import { Modal } from '../common/Modal';
 import { Input, Select } from '../common/FormInputs';
 import { Button } from '../common/Button';
 import { storage } from '../../services/storage';
+import { coreGateway } from '../../core';
+import { isHttpMode } from '../../core/http/config';
+import { UuidUtils } from '../../utils/uuid';
+import { syncFromCore, mapCoreError, onCoreSynced } from '../../core/sync/coreDataSync';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { Customer, Wedding, Invoice, Payment, PaymentMethod, PermissionAction } from '../../types';
+import { Booking, Customer, Wedding, Invoice, Payment, PaymentMethod, PermissionAction } from '../../types';
 
 const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   dashboard: 'view_dashboard',
@@ -349,20 +353,78 @@ export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = (
   // Quick Payment state
   const [quickPayCustomerId, setQuickPayCustomerId] = useState('');
   const [quickPayAmount, setQuickPayAmount] = useState('5000');
-  const [quickPayMethod, setQuickPayMethod] = useState<PaymentMethod>('electronic_wallet');
-  const [quickPayProviderName, setQuickPayProviderName] = useState('إنستاباي InstaPay');
+  /** Core records a payment against a booking; there is no booking-less receipt. */
+  const [quickPayBookingId, setQuickPayBookingId] = useState('');
+  // Cash by default, matching the payments screen.
+  const [quickPayMethod, setQuickPayMethod] = useState<PaymentMethod>('cash');
+  const [quickPayProviderName, setQuickPayProviderName] = useState('');
+  /** Only a reference the user typed from a real statement. */
+  const [quickPayRef, setQuickPayRef] = useState('');
+  /** Set when Core rejects a quick action; never swallowed. */
+  const [quickActionError, setQuickActionError] = useState<string | null>(null);
+  const [isQuickSaving, setIsQuickSaving] = useState(false);
 
   // Quick Invoice state
   const [quickInvCustomerId, setQuickInvCustomerId] = useState('');
   const [quickInvAmount, setQuickInvAmount] = useState('20000');
   const [quickInvDesc, setQuickInvDesc] = useState('فاتورة باقة حجز مناسبة زفاف');
 
-  const customers = storage.getCustomers(currentProvider?.id);
+  /**
+   * Customers and bookings read from the Core snapshot in http mode, so the
+   * quick forms offer UUIDs Core accepts. local mode reads the seeded rows.
+   */
+  const [customers, setCustomers] = useState<Customer[]>(() =>
+    storage.getCustomers(currentProvider?.id)
+  );
+  const [quickPayBookings, setQuickPayBookings] = useState<Booking[]>(() =>
+    storage.getBookings(currentBusiness?.id)
+  );
+
+  React.useEffect(() => {
+    const read = () => {
+      setCustomers(storage.getCustomers(currentProvider?.id));
+      setQuickPayBookings(storage.getBookings(currentBusiness?.id));
+    };
+    read();
+    return onCoreSynced(read);
+  }, [currentProvider?.id, currentBusiness?.id]);
   const branches = storage.getBranches(currentBusiness?.id);
 
-  const handleQuickCustomerSubmit = (e: React.FormEvent) => {
+  const handleQuickCustomerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickCustName || !quickCustPhone) return;
+
+    // http mode: the customer must exist on Core with a real UUID. A local
+    // `cust_${Date.now()}` id was later rejected by Core when issuing an invoice.
+    if (isHttpMode()) {
+      try {
+        setIsQuickSaving(true);
+        setQuickActionError(null);
+        const saved = await coreGateway.savePrivateCustomer(
+          {
+            providerId: currentProvider?.id || '',
+            name: quickCustName,
+            phone: quickCustPhone,
+            city: 'القاهرة',
+            groomName: quickGroomName,
+            brideName: quickBrideName,
+          } as never,
+          UuidUtils.generate()
+        );
+        await syncFromCore();
+        setQuickCustomerOpen(false);
+        setQuickCustName('');
+        setQuickCustPhone('');
+        // Use Core's id, never a generated one.
+        setQuickPayCustomerId(saved.id);
+        refreshState();
+      } catch (err) {
+        setQuickActionError(mapCoreError(err));
+      } finally {
+        setIsQuickSaving(false);
+      }
+      return;
+    }
 
     const id = 'cust_' + Date.now();
     const cust: Customer = {
@@ -404,10 +466,49 @@ export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = (
     refreshState();
   };
 
-  const handleQuickPaymentSubmit = (e: React.FormEvent) => {
+  const handleQuickPaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const targetCustId = quickPayCustomerId || customers[0]?.id;
     if (!targetCustId) return;
+
+    // http mode: the receipt must exist on Core. Writing only to storage showed a
+    // successful receipt that the next sync then erased.
+    if (isHttpMode()) {
+      const bookingId = quickPayBookingId || undefined;
+      if (!bookingId) {
+        setQuickActionError('اختر الحجز المرتبط بالسند — Core لا يقبل سندًا بلا حجز.');
+        return;
+      }
+      try {
+        setIsQuickSaving(true);
+        setQuickActionError(null);
+        await coreGateway.recordManualPayment(
+          {
+            providerId: currentProvider?.id || '',
+            businessId: currentBusiness?.id || '',
+            branchId: branches[0]?.id || '',
+            bookingId,
+            customerId: targetCustId,
+            amount: parseFloat(quickPayAmount) || 0,
+            paymentMethod: quickPayMethod,
+            paymentProviderName:
+              quickPayMethod === 'electronic_wallet' ? quickPayProviderName : undefined,
+            transactionRef: quickPayRef.trim() || undefined,
+            recordedByEmployeeId: currentUser?.id || '',
+            notes: 'سند قبض سريع عبر الشريط العلوي',
+          },
+          UuidUtils.generate()
+        );
+        await syncFromCore();
+        setQuickPaymentOpen(false);
+        refreshState();
+      } catch (err) {
+        setQuickActionError(mapCoreError(err));
+      } finally {
+        setIsQuickSaving(false);
+      }
+      return;
+    }
 
     const payment: Payment = {
       id: 'pay_' + Date.now(),
@@ -1169,6 +1270,14 @@ export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = (
         subtitle={`إصدار فاتورة ضريبية لـ ${currentBusiness?.name}`}
       >
         <form onSubmit={handleQuickInvoiceSubmit} className="space-y-3.5">
+          {quickActionError && (
+            <div
+              role="alert"
+              className="p-2.5 bg-red-50 border border-red-200 rounded-[10px] text-[11px] font-semibold text-red-800"
+            >
+              {quickActionError}
+            </div>
+          )}
           <Select
             label="العميل *"
             value={quickInvCustomerId}
@@ -1191,8 +1300,8 @@ export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = (
             <Button type="button" variant="outline" onClick={() => setQuickInvoiceOpen(false)}>
               إلغاء
             </Button>
-            <Button type="submit" variant="primary">
-              إصدار الفاتورة
+            <Button type="submit" variant="primary" disabled={isQuickSaving}>
+              {isQuickSaving ? 'جارٍ الإصدار...' : 'إصدار الفاتورة'}
             </Button>
           </div>
         </form>
@@ -1206,11 +1315,32 @@ export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = (
         subtitle={`تسجيل دفعة واردة لصالح ${currentBusiness?.name}`}
       >
         <form onSubmit={handleQuickPaymentSubmit} className="space-y-3.5">
+          {quickActionError && (
+            <div
+              role="alert"
+              className="p-2.5 bg-red-50 border border-red-200 rounded-[10px] text-[11px] font-semibold text-red-800"
+            >
+              {quickActionError}
+            </div>
+          )}
           <Select
             label="العميل المستلم منه *"
             value={quickPayCustomerId}
             onChange={(e) => setQuickPayCustomerId(e.target.value)}
             options={customers.map((c) => ({ value: c.id, label: c.name }))}
+          />
+          {/* Core scopes every manual payment to a booking. */}
+          <Select
+            label="الحجز المرتبط *"
+            value={quickPayBookingId}
+            onChange={(e) => setQuickPayBookingId(e.target.value)}
+            options={[
+              { value: '', label: '— اختر الحجز —' },
+              ...quickPayBookings.map((b) => ({
+                value: b.id,
+                label: `${b.bookingNumber} — ${b.eventDate}`,
+              })),
+            ]}
           />
           <div className="grid grid-cols-2 gap-3">
             <Input

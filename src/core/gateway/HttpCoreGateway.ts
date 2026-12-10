@@ -540,8 +540,12 @@ export class HttpCoreGateway implements CoreGateway {
     if (payload.bookingId) {
       body.bookingId = payload.bookingId;
     } else {
+      // Core requires `type` on every line item: without it the whole invoice is
+      // rejected with "/items/0: must have required property 'type'". The screen
+      // does not know the contract, so the default is applied here.
       body.items = (payload.items ?? []).map((it) => ({
         description: it.description,
+        type: it.type === 'product' || it.type === 'custom' ? it.type : 'service',
         quantity: it.quantity,
         unitPricePiastres: Math.round(it.unitPrice * 100),
       }));

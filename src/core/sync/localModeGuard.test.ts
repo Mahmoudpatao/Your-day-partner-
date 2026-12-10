@@ -21,10 +21,12 @@ describe('local mode is inert', () => {
     const getOrders = vi.fn();
     const getInvoices = vi.fn();
     const getPayments = vi.fn();
+    const getPrivateCustomers = vi.fn();
     vi.spyOn(indexModule, 'coreGateway', 'get').mockReturnValue({
       getOrders,
       getInvoices,
       getPayments,
+      getPrivateCustomers,
     } as never);
 
     const result = await syncFromCore();
@@ -33,6 +35,7 @@ describe('local mode is inert', () => {
     expect(getOrders).not.toHaveBeenCalled();
     expect(getInvoices).not.toHaveBeenCalled();
     expect(getPayments).not.toHaveBeenCalled();
+    expect(getPrivateCustomers).not.toHaveBeenCalled();
   });
 
   it('does not rewrite the seeded snapshot', async () => {

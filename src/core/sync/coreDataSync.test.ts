@@ -12,7 +12,7 @@ import { syncFromCore, CoreSyncError, CORE_SYNC_EVENT, onCoreSynced } from './co
 import { storage } from '../../services/storage';
 import * as configModule from '../http/config';
 import * as indexModule from '../index';
-import { BOOKINGS_PAGE, INVOICES_PAGE, PAYMENTS_PAGE } from '../http/__fixtures__/coreResponses';
+import { BOOKINGS_PAGE, INVOICES_PAGE, PAYMENTS_PAGE, CUSTOMERS_PAGE } from '../http/__fixtures__/coreResponses';
 
 /**
  * Minimal DOM surface. The sync layer only dispatches a CustomEvent; stubbing
@@ -35,10 +35,12 @@ describe('syncFromCore', () => {
     const getOrders = vi.fn();
     const getInvoices = vi.fn();
     const getPayments = vi.fn();
+    const getPrivateCustomers = vi.fn();
     vi.spyOn(indexModule, 'coreGateway', 'get').mockReturnValue({
       getOrders,
       getInvoices,
       getPayments,
+      getPrivateCustomers,
     } as never);
 
     const result = await syncFromCore();
@@ -47,17 +49,20 @@ describe('syncFromCore', () => {
     expect(getOrders).not.toHaveBeenCalled();
     expect(getInvoices).not.toHaveBeenCalled();
     expect(getPayments).not.toHaveBeenCalled();
+    expect(getPrivateCustomers).not.toHaveBeenCalled();
   });
 
-  it('http mode: fetches all three lists at limit 100 and replaces the snapshot', async () => {
+  it('http mode: fetches all four lists at limit 100 and replaces the snapshot', async () => {
     vi.spyOn(configModule, 'isHttpMode').mockReturnValue(true);
     const getOrders = vi.fn().mockResolvedValue(BOOKINGS_PAGE.items);
     const getInvoices = vi.fn().mockResolvedValue(INVOICES_PAGE.items);
     const getPayments = vi.fn().mockResolvedValue(PAYMENTS_PAGE.items);
+    const getPrivateCustomers = vi.fn().mockResolvedValue(CUSTOMERS_PAGE.items);
     vi.spyOn(indexModule, 'coreGateway', 'get').mockReturnValue({
       getOrders,
       getInvoices,
       getPayments,
+      getPrivateCustomers,
     } as never);
 
     const replace = vi.spyOn(storage, 'replaceCoreSnapshot');
@@ -69,7 +74,7 @@ describe('syncFromCore', () => {
     expect(getPayments).toHaveBeenCalledWith({ limit: 100 });
 
     expect(replace).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ bookings: 1, invoices: 1, payments: 1 });
+    expect(result).toEqual({ bookings: 1, invoices: 1, payments: 1, customers: 1 });
   });
 
   it('http mode: a failure never writes and surfaces as CoreSyncError', async () => {
@@ -78,6 +83,7 @@ describe('syncFromCore', () => {
       getOrders: vi.fn().mockRejectedValue(new Error('boom')),
       getInvoices: vi.fn().mockResolvedValue([]),
       getPayments: vi.fn().mockResolvedValue([]),
+      getPrivateCustomers: vi.fn().mockResolvedValue([]),
     } as never);
 
     const replace = vi.spyOn(storage, 'replaceCoreSnapshot');
@@ -93,6 +99,7 @@ describe('syncFromCore', () => {
       getOrders: vi.fn().mockResolvedValue([]),
       getInvoices: vi.fn().mockResolvedValue([]),
       getPayments: vi.fn().mockResolvedValue([]),
+      getPrivateCustomers: vi.fn().mockResolvedValue([]),
     } as never);
     vi.spyOn(storage, 'replaceCoreSnapshot').mockImplementation(() => {});
 

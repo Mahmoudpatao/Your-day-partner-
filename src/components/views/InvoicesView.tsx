@@ -15,8 +15,9 @@ import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
 import { coreGateway } from '../../core';
 import { syncFromCore, mapCoreError, onCoreSynced } from '../../core/sync/coreDataSync';
+import { INVOICE_AMOUNT_DEFAULT, parseInvoiceAmount } from '../../core/gateway/bookingUiPolicy';
 import { UuidUtils } from '../../utils/uuid';
-import { Invoice, InvoiceStatus, InvoiceItem } from '../../types';
+import { Invoice, InvoiceStatus, InvoiceItem, Customer } from '../../types';
 import { DataTable, Column } from '../common/DataTable';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
@@ -54,14 +55,29 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
     }
   };
 
-  const customers = storage.getCustomers(currentProvider?.id);
+  /**
+   * Customer options.
+   *
+   * In http mode this must be Core's customers (UUID ids, written into storage by
+   * syncFromCore). The seeded browser rows (`cust_1`) are not UUIDs, and sending
+   * one as `customerId` is a 400. local mode keeps the seeded list.
+   */
+  const [customers, setCustomers] = useState<Customer[]>(() =>
+    storage.getCustomers(currentProvider?.id)
+  );
+  React.useEffect(() => {
+    const read = () => setCustomers(storage.getCustomers(currentProvider?.id));
+    read();
+    return onCoreSynced(read);
+  }, [currentProvider?.id]);
   const branches = storage.getBranches(currentBusiness?.id);
 
   // Form state
   const [customerId, setCustomerId] = useState(customers[0]?.id || '');
   const [branchId, setBranchId] = useState(branches[0]?.id || '');
   const [itemDescription, setItemDescription] = useState('باقة تنظيم وحجز مناسبة الزفاف');
-  const [itemAmount, setItemAmount] = useState('25000');
+  // Empty by default: a pre-filled 25,000 issued a real invoice if untouched.
+  const [itemAmount, setItemAmount] = useState(INVOICE_AMOUNT_DEFAULT);
   const [dueDate, setDueDate] = useState('');
 
   const appliedTaxRate = isTaxEnabled ? taxRate : 0;
@@ -79,9 +95,10 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
 
   const handleCreateInvoice = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerId || !itemAmount) return;
-
-    const total = parseFloat(itemAmount) || 0;
+    // An empty amount must not silently become 0 — refuse instead of issuing a
+    // zero-value tax invoice.
+    const total = parseInvoiceAmount(itemAmount);
+    if (!customerId || total === null) return;
 
     try {
       await coreGateway.issueInvoice(
@@ -104,7 +121,7 @@ export const InvoicesView: React.FC<InvoicesViewProps> = ({
       );
       setIsAddModalOpen(false);
       setItemDescription('باقة تنظيم وحجز مناسبة الزفاف');
-      setItemAmount('25000');
+      setItemAmount('');
       await syncFromCore();
       reloadData();
     } catch (err: any) {

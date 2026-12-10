@@ -2515,10 +2515,19 @@ class StorageService {
     bookings?: Booking[];
     invoices?: Invoice[];
     payments?: Payment[];
+    /**
+     * Core-owned private customers.
+     *
+     * They MUST come from Core: the invoice and booking forms pick a customer
+     * from this list, and the seeded browser rows have ids like `cust_1` that are
+     * not UUIDs — sending one to Core is a 400.
+     */
+    customers?: Customer[];
   }): void {
     if (snapshot.bookings) this.set(STORAGE_KEYS.BOOKINGS, snapshot.bookings);
     if (snapshot.invoices) this.set(STORAGE_KEYS.INVOICES, snapshot.invoices);
     if (snapshot.payments) this.set(STORAGE_KEYS.PAYMENTS, snapshot.payments);
+    if (snapshot.customers) this.set(STORAGE_KEYS.CUSTOMERS, snapshot.customers);
   }
 
   // Payments
