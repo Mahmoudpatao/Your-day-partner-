@@ -76,9 +76,27 @@ export function resolveCoreConfig(
     refreshMarginMs: number;
   }>
 ): CoreClientConfig {
-  const rawMode = (overrides?.mode ?? readEnv('VITE_CORE_MODE') ?? 'local')
-    .trim()
-    .toLowerCase();
+  return buildCoreConfig({
+    mode: overrides?.mode ?? readEnv('VITE_CORE_MODE'),
+    baseUrl: overrides?.baseUrl ?? readEnv('VITE_CORE_BASE_URL'),
+    timeoutMs: overrides?.timeoutMs,
+    refreshMarginMs: overrides?.refreshMarginMs,
+  });
+}
+
+/**
+ * Pure configuration builder.
+ *
+ * Takes already-read values so the same logic can be exercised by the build-time
+ * deployment check without touching `import.meta.env`.
+ */
+export function buildCoreConfig(input: {
+  mode?: string;
+  baseUrl?: string;
+  timeoutMs?: number;
+  refreshMarginMs?: number;
+}): CoreClientConfig {
+  const rawMode = (input.mode ?? 'local').trim().toLowerCase();
 
   if (rawMode !== 'local' && rawMode !== 'http') {
     throw new CoreConfigError(
@@ -87,7 +105,7 @@ export function resolveCoreConfig(
   }
   const mode = rawMode as CoreMode;
 
-  const rawBase = overrides?.baseUrl ?? readEnv('VITE_CORE_BASE_URL');
+  const rawBase = input.baseUrl;
 
   if (mode === 'http') {
     if (!rawBase) {
@@ -107,8 +125,8 @@ export function resolveCoreConfig(
   return {
     mode,
     baseUrl: rawBase ? normaliseBaseUrl(rawBase) : '',
-    timeoutMs: overrides?.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-    refreshMarginMs: overrides?.refreshMarginMs ?? DEFAULT_REFRESH_MARGIN_MS,
+    timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+    refreshMarginMs: input.refreshMarginMs ?? DEFAULT_REFRESH_MARGIN_MS,
   };
 }
 
@@ -144,3 +162,41 @@ export function resetHttpModeCache(): void {
   modeCache = null;
 }
 
+
+/**
+ * Deployment guard: refuse to build a site that cannot reach Core.
+ *
+ * A production build must name the Core origin. Without it the bundle boots in
+ * `local` mode and serves the **seeded demo data** as if it were real provider
+ * data — a silent, plausible-looking failure. (The spec's premise is a site
+ * "looking for localhost"; the actual default is local mode, which is worse
+ * because nothing looks broken.)
+ *
+ * Cloudflare Pages sets CF_PAGES=1 during its build, so this fires there and
+ * also in CI (the workflow sets it), while a developer's local `vite build`
+ * stays untouched.
+ *
+ * @throws Error with an actionable message when the build would ship unconfigured.
+ */
+export function assertDeployableConfig(input: {
+  isDeploy: boolean;
+  mode?: string;
+  baseUrl?: string;
+}): void {
+  if (!input.isDeploy) return;
+
+  const mode = (input.mode ?? 'local').trim().toLowerCase();
+  const baseUrl = (input.baseUrl ?? '').trim();
+
+  if (mode === 'local') {
+    throw new Error(
+      'بناء النشر بلا عنوان Core: الموقع سيعمل في الوضع المحلي ويعرض بيانات تجريبية ' +
+        'كأنها بيانات المنشأة الحقيقية. اضبط VITE_CORE_MODE=http وVITE_CORE_BASE_URL.'
+    );
+  }
+  if (!baseUrl) {
+    throw new Error(
+      'VITE_CORE_BASE_URL مطلوب عند النشر. بدونه سيتصل الموقع بـlocalhost ويبدو معطلًا.'
+    );
+  }
+}

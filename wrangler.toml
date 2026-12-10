@@ -1,0 +1,11 @@
+# Cloudflare Pages configuration.
+#
+# Pages — not Workers. `wrangler.jsonc` used the Workers schema (`assets`),
+# which Pages rejects with "Wrangler configuration file ... does not appear to
+# be valid ... make sure the file is valid and contains the
+# `pages_build_output_dir` property", and the build fails with an internal error.
+#
+# Deploy command must be:  npx wrangler pages deploy dist
+# (`wrangler deploy` refuses to deploy a Pages project.)
+name = "your-day-partner"
+pages_build_output_dir = "./dist"
