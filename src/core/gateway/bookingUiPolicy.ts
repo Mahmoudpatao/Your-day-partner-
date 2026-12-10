@@ -111,3 +111,18 @@ export function expectedTotalDisplay(args: {
   if (args.grossPiastres === null || args.grossPiastres === undefined) return '—';
   return args.grossPiastres / 100;
 }
+
+/**
+ * Initial value of the invoice amount field.
+ *
+ * Deliberately empty. It used to be '25000', so opening the form and pressing
+ * submit issued a real tax invoice for a figure nobody chose.
+ */
+export const INVOICE_AMOUNT_DEFAULT = '';
+
+/** Amount to send, or null when the field is empty/invalid. */
+export function parseInvoiceAmount(raw: string): number | null {
+  if (!raw.trim()) return null;
+  const value = Number.parseFloat(raw);
+  return Number.isFinite(value) && value > 0 ? value : null;
+}

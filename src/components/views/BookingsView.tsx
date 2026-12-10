@@ -328,8 +328,9 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
           eventDate,
           startTime,
           endTime,
-          totalAmount: finalTotal,
-          depositAmount: deposit,
+          // Core prices the booking from its catalogue and rejects/rejects-on
+          // money fields. local mode keeps sending its own total.
+          ...(isHttpMode() ? {} : { totalAmount: finalTotal, depositAmount: deposit }),
           notes,
         },
         UuidUtils.generate()

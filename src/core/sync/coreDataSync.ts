@@ -18,6 +18,8 @@
 import { coreGateway } from '../index';
 import { isHttpMode } from '../http/config';
 import { storage } from '../../services/storage';
+import type { Customer } from '../../types';
+import { toCustomerRow } from '../http/adapters';
 
 /** Fired after a successful snapshot so screens can re-read storage. */
 export const CORE_SYNC_EVENT = 'ydp:core-sync';
@@ -29,6 +31,7 @@ export interface CoreSyncResult {
   bookings: number;
   invoices: number;
   payments: number;
+  customers: number;
 }
 
 export class CoreSyncError extends Error {
@@ -55,16 +58,20 @@ export async function syncFromCore(): Promise<CoreSyncResult | null> {
       coreGateway.getOrders({ limit: PAGE_LIMIT }),
       coreGateway.getInvoices({ limit: PAGE_LIMIT }),
       coreGateway.getPayments({ limit: PAGE_LIMIT }),
+      // Customers must come from Core too: the invoice and booking forms pick
+      // from this list, and the seeded browser rows (`cust_1`) are not UUIDs.
+      coreGateway.getPrivateCustomers(undefined, { limit: PAGE_LIMIT }),
     ]);
   } catch (err) {
     // Deliberately do not touch storage: a failed sync must not blank the screen.
     throw new CoreSyncError(err);
   }
 
-  const [bookings, invoices, payments] = results;
+  const [bookings, invoices, payments, coreCustomers] = results;
+  const customers: Customer[] = coreCustomers.map(toCustomerRow);
 
   // Replacement snapshot, never a merge.
-  storage.replaceCoreSnapshot({ bookings, invoices, payments });
+  storage.replaceCoreSnapshot({ bookings, invoices, payments, customers });
 
   try {
     if (typeof window !== 'undefined') {
@@ -78,6 +85,7 @@ export async function syncFromCore(): Promise<CoreSyncResult | null> {
     bookings: bookings.length,
     invoices: invoices.length,
     payments: payments.length,
+    customers: customers.length,
   };
 }
 

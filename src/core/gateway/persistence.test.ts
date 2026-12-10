@@ -65,6 +65,10 @@ function statefulCore() {
     if (method === 'GET' && url.includes('/invoices?')) {
       return json(200, { items: [], nextCursor: null });
     }
+    // syncFromCore also pulls Core's customers into the snapshot.
+    if (method === 'GET' && url.includes('/customers?')) {
+      return json(200, { items: [], nextCursor: null });
+    }
     return json(404, { code: 'not_found' });
   }) as typeof fetch;
 

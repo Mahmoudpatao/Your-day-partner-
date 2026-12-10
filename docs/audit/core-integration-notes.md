@@ -472,3 +472,64 @@ in_progress absence in http and presence in local, reject visibility restricted
 to pending with the exact reason/`details` payload, payment bodies free of
 generated references with the form's method forwarded, and pricing showing Core's
 gross or «—» — with 25,000 asserted absent in http mode.
+
+---
+
+## 9. Four follow-ups after the live gateway re-run
+
+### 9.1 A standalone invoice was rejected: missing `type`
+
+`InvoicesView` sends `{ description, quantity, unitPrice }`. Core requires a
+`type` on every line item and answers
+`"/items/0: must have required property 'type'"`. The screen should not have to
+know the wire contract, so the default is applied in `issueInvoice`:
+
+```ts
+type: it.type === 'product' || it.type === 'custom' ? it.type : 'service'
+```
+
+### 9.2 Customer ids were not Core ids
+
+The invoice form read `storage.getCustomers()`, which in http mode still held the
+seeded rows with ids like `cust_1`. Core rejects those as `customerId` — they are
+not UUIDs. Customers are now part of the sync snapshot:
+
+```ts
+const customers = await coreGateway.getPrivateCustomers(undefined, { limit: 100 });
+storage.replaceCoreSnapshot({ bookings, invoices, payments, customers });
+```
+
+`toCustomerRow` lives in `adapters.ts` and is shared by the sync layer and the
+customers screen, so both produce identical rows.
+
+### 9.3 The top bar wrote outside Core
+
+`handleQuickPaymentSubmit` and `handleQuickCustomerSubmit` called
+`storage.savePayment` / `storage.saveCustomer` in every mode. In http that meant:
+
+- a receipt appeared as successful and was erased by the next sync;
+- a customer got `cust_${Date.now()}`, which Core later rejected on the invoice.
+
+Both now branch on `isHttpMode()`: Core first, then `syncFromCore()`, and the
+quick-customer flow stores the id Core returns. `local` keeps writing to storage.
+The quick payment form also gained the booking selector Core requires — there is
+no booking-less receipt — and defaults to `cash`.
+
+### 9.4 Two last invented values
+
+- `itemAmount` started at `'25000'`, so opening the invoice form and pressing
+  submit issued a real tax invoice for a figure nobody chose. It is now empty and
+  `parseInvoiceAmount` refuses an empty or non-positive value instead of
+  substituting 0.
+- `BookingsView` still sent `totalAmount: finalTotal` (with a 25,000 fallback) to
+  Core while its own comment claimed http sends no money. Now:
+  `...(isHttpMode() ? {} : { totalAmount: finalTotal, depositAmount: deposit })`.
+
+### 9.5 Verification
+
+159 tests (was 147). New coverage: invoice items carry `type`,
+`unitPricePiastres` and no EGP `unitPrice`; the sync snapshot contains Core UUID
+customers; quick payment sends `bookingId` + the chosen method and no generated
+reference; quick customer returns Core's id; `createBooking` strips money fields
+even when a caller passes them; the invoice amount default is empty and parses to
+`null`.
