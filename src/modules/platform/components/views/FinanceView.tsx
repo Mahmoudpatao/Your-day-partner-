@@ -35,7 +35,9 @@ export const FinanceView: React.FC<FinanceViewProps> = ({ currentAdmin, onRefres
   // Payment override modal
   const [overridePayment, setOverridePayment] = useState<Payment | null>(null);
   const [payNewAmount, setPayNewAmount] = useState<string>('');
-  const [payNewStatus, setPayNewStatus] = useState<'pending' | 'successful' | 'refunded'>('successful');
+  // Widened to Core's full payment lifecycle: an admin override must be able to
+  // represent a failed or refund-pending payment without collapsing it.
+  const [payNewStatus, setPayNewStatus] = useState<Payment['status']>('successful');
   const [payOverrideReason, setPayOverrideReason] = useState<string>('');
 
   const invoices = storage.getInvoices();

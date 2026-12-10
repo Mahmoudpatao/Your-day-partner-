@@ -47,10 +47,22 @@ export interface CoreGateway {
   checkPermission(permission: PermissionAction): Promise<boolean>;
 
   // 2. Orders & Bookings (Marketplace & Private)
+  /**
+   * List bookings.
+   *
+   * `limit`/`cursor` are the pagination contract (Core caps `limit` at 100).
+   * `branchId` is carried for local-mode parity but is NOT a Core filter — the
+   * HTTP implementation drops it rather than pretending it was applied.
+   */
   getOrders(filter?: {
     businessId?: string;
     branchId?: string;
     source?: OrderSource;
+    status?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+    cursor?: string;
   }): Promise<Booking[]>;
   getOrderById(orderId: string): Promise<Booking | null>;
   createBooking(
@@ -83,22 +95,52 @@ export interface CoreGateway {
   ): Promise<ResourceBlockResult>;
 
   // 5. Financial, VAT, Pricing, Invoices, and Payments
+  /**
+   * Authoritative pricing.
+   *
+   * Asynchronous because Core computes it from its own catalogue and tax policy
+   * (`POST /basket/price-preview`). A synchronous signature cannot carry a
+   * network result, and returning a locally computed or zeroed breakdown would
+   * display a price the server never quoted.
+   *
+   * `pricing` is the only source of tax, deposit, and commission. Clients must
+   * not recompute them.
+   */
   calculateOrderPricing(params: {
-    grossAmountMinor: number;
-    providerId: string;
-    isTaxEnabled: boolean;
-    taxRatePercent: number;
-    isMarketplace: boolean;
-  }): MoneyBreakdown;
+    eventDate: string;
+    items: Array<{ listingId: string; quantity: number }>;
+  }): Promise<MoneyBreakdown>;
   issueInvoice(payload: IssueInvoicePayload, idempotencyKey: string): Promise<Invoice>;
-  getInvoices(filter?: { businessId?: string; branchId?: string }): Promise<Invoice[]>;
+  getInvoices(filter?: {
+    businessId?: string;
+    branchId?: string;
+    status?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+    cursor?: string;
+  }): Promise<Invoice[]>;
   getInvoiceById(invoiceId: string): Promise<Invoice | null>;
   recordManualPayment(payload: RecordPaymentPayload, idempotencyKey: string): Promise<Payment>;
-  getPayments(filter?: { businessId?: string; branchId?: string }): Promise<Payment[]>;
+  getPayments(filter?: {
+    businessId?: string;
+    branchId?: string;
+    bookingId?: string;
+    status?: string;
+    limit?: number;
+    cursor?: string;
+  }): Promise<Payment[]>;
 
   // 6. Two Customer Sources
   getCustomerProjection(orderId: string): Promise<AppCustomerOrderProjection | null>;
-  getPrivateCustomers(providerId: string): Promise<PrivateCustomer[]>;
+  /**
+   * `providerId` is retained for signature compatibility only — Core scopes
+   * customers by the session's business, not by provider.
+   */
+  getPrivateCustomers(
+    providerId?: string,
+    options?: { q?: string; limit?: number; cursor?: string }
+  ): Promise<PrivateCustomer[]>;
   getPrivateCustomerById(customerId: string): Promise<PrivateCustomer | null>;
   savePrivateCustomer(
     customer: Omit<PrivateCustomer, 'id' | 'createdAt'> & { id?: string },

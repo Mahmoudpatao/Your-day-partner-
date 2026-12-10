@@ -497,19 +497,44 @@ export class LocalFakeCore implements CoreGateway {
   // -----------------------------------------------------------------
   // 5. Pricing, Invoicing, and Payments
   // -----------------------------------------------------------------
-  calculateOrderPricing(params: {
-    grossAmountMinor: number;
-    providerId: string;
-    isTaxEnabled: boolean;
-    taxRatePercent: number;
-    isMarketplace: boolean;
-  }): MoneyBreakdown {
-    return Money.computeBreakdown(
-      params.grossAmountMinor,
-      params.isMarketplace,
-      params.isTaxEnabled,
-      params.taxRatePercent
-    );
+  /**
+   * Local pricing.
+   *
+   * Exposed as async to satisfy the same contract as the HTTP implementation
+   * (Core prices over the network). Behaviour of the surrounding app is
+   * unchanged: this method has no callers.
+   *
+   * Local mode prices from the stored catalogue, exactly as `createBooking`
+   * does — it never returns a zeroed breakdown. An unknown listing is an error,
+   * not a silent zero, so a missing price can never render as "0 EGP".
+   */
+  async calculateOrderPricing(params: {
+    eventDate: string;
+    items: Array<{ listingId: string; quantity: number }>;
+  }): Promise<MoneyBreakdown> {
+    const services = storage.getServices();
+    const products = storage.getProducts();
+
+    let grossPiastres = 0;
+    for (const item of params.items ?? []) {
+      const service = services.find((s) => s.id === item.listingId);
+      const product = service ? undefined : products.find((p) => p.id === item.listingId);
+      const unitEgp = service ? service.price : (product?.rentalPrice ?? product?.salePrice);
+
+      if (typeof unitEgp !== 'number') {
+        throw new Error(`العنصر (${item.listingId}) غير موجود في كتالوج المنشأة.`);
+      }
+
+      grossPiastres += Money.toPiastres(unitEgp) * (item.quantity || 1);
+    }
+
+    const provider = storage.getProviders()[0];
+    const isTaxEnabled = provider?.isTaxEnabled ?? true;
+    const taxRatePercent = provider?.taxRate ?? 14;
+
+    // Marketplace commission is applied only for MARKETPLACE-sourced orders; a
+    // direct price preview has no order source, so it is never commissionable.
+    return Money.computeBreakdown(grossPiastres, false, isTaxEnabled, taxRatePercent);
   }
 
   async issueInvoice(payload: IssueInvoicePayload, idempotencyKey: string): Promise<Invoice> {

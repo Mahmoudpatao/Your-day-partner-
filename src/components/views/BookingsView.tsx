@@ -16,9 +16,18 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
-import { coreGateway } from '../../core/gateway/LocalFakeCore';
+import { coreGateway } from '../../core';
+import { isHttpMode } from '../../core/http/config';
+import { syncFromCore, mapCoreError, onCoreSynced } from '../../core/sync/coreDataSync';
 import { UuidUtils } from '../../utils/uuid';
-import { Booking, BookingStatus, PaymentStatus, Invoice, Payment } from '../../types';
+import {
+  statusButtonsFor,
+  canReject,
+  expectedTotalDisplay,
+  REJECT_REASONS,
+  type RejectReasonCode,
+} from '../../core/gateway/bookingUiPolicy';
+import { Booking, BookingStatus, PaymentStatus, Invoice, Payment, PaymentMethod } from '../../types';
 import { DataTable, Column } from '../common/DataTable';
 import { Button } from '../common/Button';
 import { Modal } from '../common/Modal';
@@ -52,7 +61,7 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
   onOpenQuickInvoice,
   onOpenQuickPayment,
 }) => {
-  const { currentBusiness, currentBranchId, currentProvider, currency, taxRate, isTaxEnabled, hasPermission } = useAuth();
+  const { currentUser, currentBusiness, currentBranchId, currentProvider, currency, taxRate, isTaxEnabled, hasPermission } = useAuth();
   const { t } = useLanguage();
 
   const isWeddingHall = currentBusiness?.type === 'wedding_hall';
@@ -92,6 +101,35 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
     reloadData();
   }, [currentBusiness?.id, currentBranchId]);
 
+  // Re-read storage whenever a Core sync replaces the snapshot.
+  React.useEffect(() => onCoreSynced(() => reloadData()), [currentBusiness?.id, currentBranchId]);
+
+  /** Load the projection for a marketplace order when one is opened. */
+  React.useEffect(() => {
+    if (!isHttpMode() || !selectedBooking || selectedBooking.source !== 'MARKETPLACE') {
+      setProjection(null);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const p = await coreGateway.getCustomerProjection(selectedBooking.id);
+        if (!cancelled && p) {
+          setProjection({
+            displayName: p.displayName,
+            isPhoneMasked: p.isPhoneMasked,
+            phone: p.phone,
+          });
+        }
+      } catch {
+        if (!cancelled) setProjection(null);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedBooking?.id, selectedBooking?.source]);
+
   const handleCloseModal = () => {
     setIsAddModalOpen(false);
     setBookingConflictError(null);
@@ -113,6 +151,14 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
   const [depositAmount, setDepositAmount] = useState('10000');
+  /** How the deposit was actually collected. Defaults to cash — no guessing. */
+  const [depositMethod, setDepositMethod] = useState<PaymentMethod>('cash');
+  /** Transfer reference typed from a real statement. Never generated. */
+  const [depositRef, setDepositRef] = useState('');
+  /** Authoritative gross from Core's price-preview (http mode only). */
+  const [corePricing, setCorePricing] = useState<{ grossPiastres: number } | null>(null);
+  const [isPricing, setIsPricing] = useState(false);
+  const [pricingError, setPricingError] = useState<string | null>(null);
 
   const reloadData = () => {
     setBookings(storage.getBookings(currentBusiness?.id, currentBranchId));
@@ -120,11 +166,123 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
 
   const [bookingConflictError, setBookingConflictError] = useState<string | null>(null);
 
+  /**
+   * Ask Core what the basket costs.
+   *
+   * Previously the form displayed a hard-coded 25,000 EGP for any service that
+   * had no local price, and sent that same invented number to Core. Pricing is
+   * now Core's answer, and an empty basket shows nothing at all.
+   * local mode keeps its existing behaviour untouched.
+   */
+  React.useEffect(() => {
+    if (!isHttpMode()) {
+      setCorePricing(null);
+      return;
+    }
+    if (selectedServiceIds.length === 0) {
+      setCorePricing(null);
+      setPricingError(null);
+      return;
+    }
+
+    let cancelled = false;
+    setIsPricing(true);
+    (async () => {
+      try {
+        const breakdown = await coreGateway.calculateOrderPricing({
+          eventDate: eventDate || new Date().toISOString().slice(0, 10),
+          items: selectedServiceIds.map((id) => ({ listingId: id, quantity: 1 })),
+        });
+        if (cancelled) return;
+        setCorePricing({ grossPiastres: breakdown.grossPiastres });
+        setPricingError(null);
+      } catch (err) {
+        if (cancelled) return;
+        setCorePricing(null);
+        setPricingError(mapCoreError(err));
+      } finally {
+        if (!cancelled) setIsPricing(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedServiceIds.join(','), eventDate]);
+
   // Calculate total from selected services
   const calculatedTotal = selectedServiceIds.reduce((sum, sId) => {
     const s = services.find((item) => item.id === sId);
     return sum + (s?.price || 0);
   }, 0);
+
+  /**
+   * Core's status machine (from the contract, not guessed):
+   *   SUBMITTED → ACCEPTED            POST /accept
+   *   SUBMITTED → REJECTED            POST /reject { reasonCode, details? }
+   *   ACCEPTED  → COMPLETED           POST /complete
+   *   pre-COMPLETED → CANCELLED       POST /cancel { reason }
+   * ACCEPTED → REJECTED is refused with 409 booking_state, so the UI must not
+   * offer a reject action on an accepted booking.
+   */
+  /** ERP status → Core's lowercase vocabulary, in one place. */
+  const normStatus = (s: BookingStatus): string =>
+    s === 'ACCEPTED' ? 'confirmed' : s === 'SUBMITTED' ? 'pending' : String(s).toLowerCase();
+
+  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState<RejectReasonCode>('DATE_UNAVAILABLE');
+  const [rejectDetails, setRejectDetails] = useState('');
+  const [isRejecting, setIsRejecting] = useState(false);
+
+  /**
+   * Rejection needs a reason code from Core's enum; the free-text explanation
+   * goes in `details` (NOT `reasonDetails` — that name is silently dropped).
+   */
+  const handleReject = async (bookingId: string, reasonCode?: RejectReasonCode, details?: string) => {
+    if (!hasPermission('manage_bookings')) return;
+    setActionError(null);
+    setIsRejecting(true);
+    try {
+      await coreGateway.rejectOrder(
+        bookingId,
+        reasonCode ?? rejectReason,
+        (details ?? rejectDetails) || 'رفض من لوحة المزوّد',
+        UuidUtils.generate()
+      );
+      if (isHttpMode()) await syncFromCore();
+      setIsRejectModalOpen(false);
+      setRejectTarget(null);
+      setRejectDetails('');
+      setSelectedBooking(null);
+      reloadData();
+    } catch (err) {
+      setActionError(mapCoreError(err));
+    } finally {
+      setIsRejecting(false);
+    }
+  };
+
+  const openRejectModal = (bookingId: string) => {
+    setRejectTarget(bookingId);
+    setRejectReason('DATE_UNAVAILABLE');
+    setRejectDetails('');
+    setIsRejectModalOpen(true);
+  };
+
+  /**
+   * Core has no endpoint for IN_PROGRESS — the booking enters that state on its
+   * own when work starts. So in http mode the button is not offered, rather than
+   * rendering a control that silently does nothing.
+   */
+  const STATUS_TO_CALL: Record<string, (id: string) => Promise<unknown>> = {
+    confirmed: (id) => coreGateway.acceptOrder(id, UuidUtils.generate()),
+    completed: (id) => coreGateway.completeOrder(id, UuidUtils.generate()),
+    cancelled: (id) =>
+      coreGateway.cancelOrder(id, 'إلغاء من لوحة المزوّد', UuidUtils.generate()),
+    // The reject reason is chosen in the UI and passed through; see handleReject.
+    rejected: (id) => handleReject(id),
+  };
 
   const handleCreateBooking = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,8 +307,15 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
 
       const weddings = storage.getWeddings(customerId);
       const matchedWedding = weddings[0];
+      // local computes its own total as before; http sends no money at all —
+      // Core prices the booking from its catalogue.
       const finalTotal = calculatedTotal > 0 ? calculatedTotal : 25000;
       const deposit = parseFloat(depositAmount) || 0;
+
+      if (isHttpMode() && selectedServiceIds.length > 0 && !corePricing) {
+        setBookingConflictError('تعذّر حساب سعر الحجز من الخدمة. يرجى المحاولة مرة أخرى.');
+        return;
+      }
 
       const newBooking = await coreGateway.createBooking(
         {
@@ -180,10 +345,15 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
             bookingId: newBooking.id,
             customerId,
             amount: deposit,
-            paymentMethod: 'electronic_wallet',
-            paymentProviderName: 'إنستاباي InstaPay',
-            transactionRef: 'INSTA-' + Math.floor(100000 + Math.random() * 900000),
-            recordedByEmployeeId: 'usr_owner_1',
+            // The actual method, chosen by the user (default cash). Recording a
+            // cash deposit as an InstaPay transfer made the books lie.
+            paymentMethod: depositMethod,
+            paymentProviderName:
+              depositMethod === 'electronic_wallet' ? 'إنستاباي InstaPay' : undefined,
+            // Only a reference the user typed from a real statement.
+            transactionRef: depositRef.trim() || undefined,
+            // Identity comes from the session; Core ignores a client-sent id.
+            recordedByEmployeeId: currentUser?.id || '',
             notes: 'عربون تأكيد حجز عميل خاص',
           },
           UuidUtils.generate()
@@ -191,21 +361,61 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
       }
 
       handleCloseModal();
+      // Refresh the cache from Core so the new booking survives a reload.
+      await syncFromCore();
       reloadData();
     } catch (err: any) {
       console.error('Error creating booking via coreGateway:', err);
-      setBookingConflictError(err.message || 'حدث خطأ أثناء تسجيل الحجز.');
+      setBookingConflictError(mapCoreError(err));
     }
   };
 
-  const handleUpdateStatus = (bookingId: string, newStatus: BookingStatus) => {
+  const [actionError, setActionError] = useState<string | null>(null);
+  /**
+   * Customer-facing projection of the opened marketplace order. It is the same
+   * booking without `pricing.commission` — the provider must not see the
+   * platform's cut — so the drawer reads this instead of the raw booking.
+   */
+  const [projection, setProjection] = useState<{ displayName: string; isPhoneMasked: boolean; phone: string } | null>(null);
+
+  /**
+   * Status transitions go to Core **first**. Storage is only refreshed from
+   * Core's answer — never written optimistically, because a local flip would
+   * show a transition Core refused (e.g. ACCEPTED → REJECTED is a 409
+   * booking_state) and the screen would lie until the next reload.
+   */
+  const handleUpdateStatus = async (bookingId: string, newStatus: BookingStatus) => {
     if (!hasPermission('manage_bookings')) return;
-    const b = storage.getBookingById(bookingId);
-    if (b) {
-      b.status = newStatus;
-      storage.saveBooking(b);
-      setSelectedBooking({ ...b });
+    setActionError(null);
+
+    // Local mode keeps its existing storage-only behaviour.
+    if (!isHttpMode()) {
+      const b = storage.getBookingById(bookingId);
+      if (b) {
+        b.status = newStatus;
+        storage.saveBooking(b);
+        setSelectedBooking({ ...b });
+        reloadData();
+      }
+      return;
+    }
+
+    const call = STATUS_TO_CALL[newStatus];
+    if (!call) {
+      // Never silently ignore a click. This is the state Core has no transition
+      // for, so say so instead of doing nothing.
+      setActionError('«قيد التنفيذ» غير متاح من لوحة المزوّد: الحالة تنتقل تلقائيًا عند بدء التنفيذ.');
+      return;
+    }
+
+    try {
+      await call(bookingId); // Core decides
+      await syncFromCore(); // cache now mirrors Core
+      setSelectedBooking(null);
       reloadData();
+    } catch (err) {
+      // No local mutation on failure.
+      setActionError(mapCoreError(err));
     }
   };
 
@@ -233,11 +443,20 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
 
       setActionSuccessMessage(`تم إصدار الفاتورة الضريبية رقم ${invoice.invoiceNumber} بنجاح!`);
       setTimeout(() => setActionSuccessMessage(null), 3500);
+      await syncFromCore();
       reloadData();
     } catch (err: any) {
       console.error('Failed to issue invoice via coreGateway:', err);
+      setActionError(mapCoreError(err));
     }
   };
+
+  /** One source of truth for the expected-total field. */
+  const expectedTotalValue = expectedTotalDisplay({
+    mode: isHttpMode() ? 'http' : 'local',
+    grossPiastres: corePricing?.grossPiastres ?? null,
+    localTotal: calculatedTotal,
+  });
 
   // Filter bookings by status tab
   const filteredBookings = bookings.filter((b) => {
@@ -576,14 +795,40 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
             <Input
               label={`المبلغ الإجمالي المتوقع (${currency})`}
               type="number"
-              value={calculatedTotal > 0 ? calculatedTotal : 25000}
+              // http: Core's price-preview only. An empty basket shows «—».
+              value={expectedTotalValue === '—' ? '' : expectedTotalValue}
+              placeholder={isHttpMode() ? (isPricing ? 'جارٍ الحساب...' : '—') : ''}
               readOnly
+              error={isHttpMode() ? pricingError ?? undefined : undefined}
             />
             <Input
               label={`قيمة العربون / الدفعة المقدمة (${currency}) *`}
               type="number"
               value={depositAmount}
               onChange={(e) => setDepositAmount(e.target.value)}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Select
+              label="طريقة تحصيل العربون"
+              value={depositMethod}
+              onChange={(e) => setDepositMethod(e.target.value as PaymentMethod)}
+              options={[
+                { value: 'cash', label: 'نقدًا' },
+                { value: 'card', label: 'بطاقة' },
+                { value: 'bank_transfer', label: 'تحويل بنكي' },
+                { value: 'electronic_wallet', label: 'إنستاباي / محفظة' },
+              ]}
+            />
+            {/* Optional, and only ever typed from a real statement — the app
+                never generates a transfer reference. */}
+            <Input
+              label="مرجع التحويل (اختياري)"
+              value={depositRef}
+              onChange={(e) => setDepositRef(e.target.value)}
+              placeholder="من كشف الحساب"
+              dir="ltr"
             />
           </div>
 
@@ -671,6 +916,38 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                   <span>{actionSuccessMessage}</span>
                 </div>
               )}
+              {actionError && (
+                <div
+                  role="alert"
+                  className="p-3 bg-red-50 border border-red-200 rounded-[10px] text-xs font-semibold text-red-800 flex items-center justify-between gap-2"
+                >
+                  <span>{actionError}</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setActionError(null);
+                        try {
+                          await syncFromCore();
+                          reloadData();
+                        } catch (err) {
+                          setActionError(mapCoreError(err));
+                        }
+                      }}
+                      className="text-[10px] px-2 py-1 rounded border border-red-300 bg-white hover:bg-red-100 cursor-pointer"
+                    >
+                      إعادة المحاولة
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActionError(null)}
+                      className="text-[10px] px-2 py-1 rounded border border-red-300 bg-white hover:bg-red-100 cursor-pointer"
+                    >
+                      إغلاق
+                    </button>
+                  </div>
+                </div>
+              )}
               {/* Status & Quick Change */}
               <div className="p-4 rounded-[12px] bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
                 <div className="flex items-center justify-between">
@@ -681,7 +958,16 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                   <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between">
                     <span className="text-xs text-[#1E293B] font-bold">تغيير حالة الحجز:</span>
                     <div className="flex items-center gap-1">
-                      {(['confirmed', 'in_progress', 'completed', 'cancelled'] as BookingStatus[]).map((st) => (
+                      {/* Core's machine allows ACCEPTED → COMPLETED/CANCELLED but not
+                          ACCEPTED → REJECTED (409 booking_state) and not
+                          COMPLETED → anything. Offering only legal targets means
+                          the user is never shown a button that must fail. */}
+                      {/* local keeps every button it always had; only http mode
+                          filters to transitions Core will actually accept. */}
+                      {statusButtonsFor({
+                        mode: isHttpMode() ? 'http' : 'local',
+                        status: selectedBooking.status,
+                      }).map((st) => (
                         <button
                           key={st}
                           onClick={() => handleUpdateStatus(selectedBooking.id, st)}
@@ -694,6 +980,21 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
                           {st === 'confirmed' ? 'تأكيد' : st === 'in_progress' ? 'قيد التنفيذ' : st === 'completed' ? 'اكتمال' : 'إلغاء'}
                         </button>
                       ))}
+                      {/* Rejection is only legal from SUBMITTED; after acceptance
+                          Core answers 409 booking_state. A reason is required, so
+                          it opens a picker rather than firing immediately. */}
+                      {canReject({
+                        mode: isHttpMode() ? 'http' : 'local',
+                        status: selectedBooking.status,
+                      }) && (
+                        <button
+                          type="button"
+                          onClick={() => openRejectModal(selectedBooking.id)}
+                          className="text-[10px] px-2 py-1 rounded font-medium border bg-white text-red-700 border-red-300 hover:bg-red-50 cursor-pointer"
+                        >
+                          رفض
+                        </button>
+                      )}
                     </div>
                   </div>
                 )}
@@ -849,6 +1150,52 @@ export const BookingsView: React.FC<BookingsViewProps> = ({
         }}
         onSuccess={() => reloadData()}
       />
+
+      {/* Reject Booking Modal — reason code from Core's enum + free-text details */}
+      <Modal
+        isOpen={isRejectModalOpen}
+        onClose={() => {
+          setIsRejectModalOpen(false);
+          setRejectTarget(null);
+        }}
+        title="رفض الحجز"
+        maxWidth="md"
+      >
+        <div className="space-y-4">
+          <Select
+            label="سبب الرفض *"
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value as RejectReasonCode)}
+            options={REJECT_REASONS.map((r) => ({ value: r.code, label: r.label }))}
+          />
+          <Textarea
+            label="تفاصيل إضافية (اختياري)"
+            value={rejectDetails}
+            onChange={(e) => setRejectDetails(e.target.value)}
+            placeholder="يُسجَّل مع سبب الرفض ويظهر للعميل"
+          />
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsRejectModalOpen(false);
+                setRejectTarget(null);
+              }}
+            >
+              {t('btn.cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              disabled={isRejecting}
+              onClick={() => rejectTarget && handleReject(rejectTarget)}
+            >
+              {isRejecting ? 'جارٍ الرفض...' : 'تأكيد الرفض'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

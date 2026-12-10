@@ -15,6 +15,10 @@ import {
 } from '../types';
 import { storage } from '../services/storage';
 import { subscriptionStorage } from '../services/subscriptionStorage';
+import { isCoreHttpMode, coreHttpGateway, coreSessionStore } from '../core';
+import { syncFromCore } from '../core/sync/coreDataSync';
+import type { CoreSessionUser } from '../core/http/sessionStore';
+import { CoreError } from '../core/http/errors';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -41,7 +45,22 @@ interface AuthContextType {
   marketplaceStatus: MarketplaceConnectionStatus;
   updateMarketplaceConnection: (status: MarketplaceConnectionStatus) => void;
   refreshSubscription: () => void;
-  login: (email: string, password?: string) => boolean;
+  /**
+   * Authenticate. In `local` mode this resolves against the seeded browser
+   * store with no credential check (unchanged legacy behaviour). In `http`
+   * mode it performs POST /auth/staff/login against Core.
+   *
+   * The password is never retained by this context — it is passed straight to
+   * the HTTP layer and discarded.
+   */
+  login: (email: string, password?: string) => Promise<boolean>;
+  /** True when the ERP is a client of the real Core service. */
+  isCoreHttpMode: boolean;
+  /** False while the boot session restore is still running. */
+  bootResolved: boolean;
+  /** Set when the last login attempt failed, for screens to render. */
+  lastAuthError: CoreError | null;
+  clearAuthError: () => void;
   logout: () => void;
   selectBusiness: (businessId: string) => void;
   selectBranch: (branchId: string) => void;
@@ -70,6 +89,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [allUsers, setAllUsers] = useState<User[]>([]);
   const [currentSubscription, setCurrentSubscription] = useState<BusinessSubscription | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [lastAuthError, setLastAuthError] = useState<CoreError | null>(null);
+  /** False until the boot session restore has finished, so no screen paints early. */
+  const [bootResolved, setBootResolved] = useState(!isCoreHttpMode);
+  /**
+   * In http mode the authoritative identity and permission set come from Core,
+   * not from the seeded browser store. These two hold that Core-derived state.
+   */
+  const [injectedUser, setInjectedUser] = useState<User | null>(null);
+  const [injectedPermissions, setInjectedPermissions] = useState<string[]>([]);
 
   const refreshState = () => {
     setRefreshTrigger((prev) => prev + 1);
@@ -83,6 +111,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
+    // In http mode identity comes from Core (see applyCoreSession); the seeded
+    // browser store must not override it.
+    if (isCoreHttpMode) {
+      if (!injectedUser) {
+        setCurrentUser(null);
+        setCurrentProvider(null);
+        setCurrentBusiness(null);
+        setCurrentSubscription(null);
+        setUserBusinesses([]);
+        setUserBranches([]);
+        setCurrentBranchIdState('all');
+      }
+      return;
+    }
+
     const users = storage.getUsers();
     setAllUsers(users);
 
@@ -157,7 +200,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserBranches([]);
       setCurrentBranchIdState('all');
     }
-  }, [refreshTrigger]);
+  }, [refreshTrigger, injectedUser]);
 
   const selectBusiness = (businessId: string) => {
     if (
@@ -241,7 +284,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshState();
   };
 
-  const login = (email: string): boolean => {
+  /**
+   * Local (legacy) login: resolves an email against the seeded browser store.
+   * Deliberately unchanged so existing behaviour and tests hold.
+   */
+  const loginLocal = (email: string): boolean => {
     const users = storage.getUsers();
     const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
     if (found) {
@@ -252,16 +299,151 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return false;
   };
 
+  const clearAuthError = () => setLastAuthError(null);
+
+  /**
+   * Project a Core session user onto the ERP's local `User` shape so that the
+   * ~15 screens consuming `currentUser` keep working untouched.
+   *
+   * Only fields the ERP actually reads are derived. Permissions come from Core
+   * and are surfaced through `hasPermission` via `corePermissions`.
+   */
+  const applyCoreSession = (user: CoreSessionUser) => {
+    const providerId = user.providerId ?? '';
+    const businessId = user.businessId;
+    const branches = providerId ? storage.getBranches(businessId ?? '') : [];
+
+    const projected: User = {
+      id: user.userId,
+      name: user.displayName,
+      email: '',
+      phone: user.phone,
+      role: user.primaryRole as UserRole,
+      providerId,
+      accessibleBusinessIds: businessId ? [businessId] : [],
+      accessibleBranchIds: user.branchId ? [user.branchId] : branches.map((b) => b.id),
+      createdAt: new Date().toISOString(),
+    };
+
+    // Business/branch scoping is driven by Core's answer, not the seeded store.
+    if (businessId) storage.setCurrentBusinessId(businessId);
+    if (user.branchId) storage.setCurrentBranchId(user.branchId);
+    storage.setCurrentUserId(user.userId);
+
+    setInjectedUser(projected);
+    setInjectedPermissions(user.permissions ?? []);
+    refreshState();
+  };
+
+  /**
+   * Boot: restore a session from the tab-scoped refresh token, then fill the
+   * cache from Core.
+   *
+   * Runs once. Without this a page refresh drops the in-memory access token and
+   * the user lands on the login screen with every list empty — which is exactly
+   * the "booking disappears after reload" symptom.
+   */
+  useEffect(() => {
+    if (!isCoreHttpMode || !coreHttpGateway) return;
+    let cancelled = false;
+
+    (async () => {
+      const user = await coreHttpGateway.restoreSession();
+      if (cancelled) return;
+
+      if (user) {
+        applyCoreSession(user);
+        try {
+          await syncFromCore();
+        } catch (err) {
+          // Session is valid; only the snapshot failed. Screens surface their
+          // own retry state, and the cache is intentionally left as-is.
+          console.warn('[core-sync] boot sync failed', err);
+        }
+      }
+      setBootResolved(true);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+
+  const login = async (email: string, password?: string): Promise<boolean> => {
+    setLastAuthError(null);
+
+    if (!isCoreHttpMode) {
+      // Unchanged local behaviour. No credential is checked here because this
+      // mode has no server; it is a development/demo store.
+      return loginLocal(email);
+    }
+
+    if (!coreHttpGateway) {
+      setLastAuthError(
+        new CoreError({
+          code: 'CONFIG_ERROR',
+          behavior: 'fatal',
+          messageAr: 'لم يتم تهيئة اتصال خدمة Core بشكل صحيح.',
+        })
+      );
+      return false;
+    }
+
+    try {
+      // `password` is forwarded and immediately dropped. It is never stored in
+      // state, never logged, and never placed in a URL.
+      const user = await coreHttpGateway.loginStaff(email, password ?? '');
+      applyCoreSession(user);
+
+      // Populate the cache from Core before the first list render, so screens
+      // never paint the seeded browser store as if it were Core's data. A sync
+      // failure must not fail the login: the user is authenticated, and the
+      // screens will show their "could not refresh" state instead.
+      try {
+        await syncFromCore();
+      } catch (syncErr) {
+        console.warn('[core-sync] initial sync after login failed', syncErr);
+      }
+      return true;
+    } catch (err) {
+      const classified =
+        err instanceof CoreError
+          ? err
+          : new CoreError({
+              code: 'SERVER_ERROR',
+              behavior: 'retry_same_key',
+              messageAr: 'تعذّر إكمال تسجيل الدخول. يرجى المحاولة مرة أخرى.',
+              retryable: true,
+            });
+      setLastAuthError(classified);
+      return false;
+    }
+  };
+
   const logout = () => {
     setCurrentUser(null);
+    setInjectedUser(null);
+    setInjectedPermissions([]);
+    setLastAuthError(null);
+    coreSessionStore?.clear();
     storage.setCurrentUserId('');
   };
 
   const hasPermission = (action: PermissionAction): boolean => {
+    // http mode: Core computed the effective permission set; read it verbatim.
+    // Never union with ROLE_PERMISSIONS here — that would grant access the
+    // server did not grant.
+    if (isCoreHttpMode) return injectedPermissions.includes(action);
+
     if (!currentUser) return false;
     const permissions = ROLE_PERMISSIONS[currentUser.role] || [];
     return permissions.includes(action);
   };
+
+  // Effective identity exposed to every consumer. In http mode this is the
+  // Core-derived user; in local mode it is the state set by the effect above.
+  const effectiveUser = isCoreHttpMode ? injectedUser : currentUser;
 
   const currentBranch =
     currentBranchId !== 'all'
@@ -305,7 +487,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   return (
     <AuthContext.Provider
       value={{
-        currentUser,
+        currentUser: effectiveUser,
+        isCoreHttpMode,
+        bootResolved,
+        lastAuthError,
+        clearAuthError,
         currentProvider,
         currentBusiness,
         currentBranchId,
@@ -313,7 +499,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userBusinesses,
         userBranches,
         allUsers,
-        isAuthenticated: !!currentUser,
+        isAuthenticated: !!effectiveUser,
         currency,
         taxRate,
         isTaxEnabled,

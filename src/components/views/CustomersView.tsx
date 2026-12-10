@@ -12,6 +12,10 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { coreGateway } from '../../core';
+import { isHttpMode } from '../../core/http/config';
+import { UuidUtils } from '../../utils/uuid';
+import { mapCoreError } from '../../core/sync/coreDataSync';
 import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
 import { Customer, Wedding, Booking, Invoice } from '../../types';
@@ -39,6 +43,13 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
   );
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  /** In http mode the customer list and new-customer form belong to Core. */
+  const [coreCustomers, setCoreCustomers] = useState<Customer[]>([]);
+  /** Inline validation/conflict message shown next to the form, not a toast. */
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  /** Set when Core answers 404 for the opened customer in http mode. */
+  const [drawerNotFound, setDrawerNotFound] = useState(false);
 
   // Form state for new customer & wedding
   const [formData, setFormData] = useState({
@@ -59,9 +70,90 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     setCustomers(storage.getCustomers(currentProvider?.id));
   };
 
-  const handleAddCustomer = (e: React.FormEvent) => {
+  /**
+   * Core is the CRM source of truth in http mode. `providerId` is not used to
+   * build the request: Core scopes customers by the session's business.
+   */
+  React.useEffect(() => {
+    if (!isHttpMode()) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await coreGateway.getPrivateCustomers(undefined, { limit: 100 });
+        if (!cancelled) setCoreCustomers(list.map(toCustomerRow));
+      } catch (err) {
+        if (!cancelled) setFormError(mapCoreError(err));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentProvider?.id]);
+
+  /** Project a Core private customer onto the ERP's `Customer` row shape. */
+  const toCustomerRow = (pc: {
+    id: string;
+    name: string;
+    phone: string;
+    email?: string;
+    city?: string;
+    groomName?: string;
+    brideName?: string;
+    createdAt: string;
+    providerId: string;
+  }): Customer => ({
+    id: pc.id,
+    providerId: pc.providerId,
+    name: pc.name,
+    phone: pc.phone,
+    email: pc.email,
+    city: pc.city ?? '',
+    totalBookings: 0,
+    totalSpent: 0,
+    groomName: pc.groomName,
+    brideName: pc.brideName,
+    createdAt: pc.createdAt,
+  });
+
+  const handleAddCustomer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.phone) return;
+    setFormError(null);
+
+    // http mode: Core owns the record. 201 = created, 200 = already yours,
+    // 409 phone_already_registered = the number belongs to another account.
+    if (isHttpMode()) {
+      setIsSaving(true);
+      try {
+        const saved = await coreGateway.savePrivateCustomer(
+          {
+            providerId: currentProvider?.id || '',
+            name: formData.name,
+            // Normalised inside the gateway: Core rejects spaces and dashes.
+            phone: formData.phone,
+            email: formData.email,
+            city: formData.city,
+            groomName: formData.groomName,
+            brideName: formData.brideName,
+          } as never,
+          UuidUtils.generate()
+        );
+
+        setCoreCustomers((prev) => {
+          const row = toCustomerRow(saved);
+          const without = prev.filter((c) => c.id !== row.id);
+          return [row, ...without];
+        });
+        setIsAddModalOpen(false);
+        setFormError(null);
+      } catch (err) {
+        // Stays next to the field; no local row is created on failure.
+        setFormError(mapCoreError(err));
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
 
     const newCustomerId = 'cust_' + Date.now();
     const newCustomer: Customer = {
@@ -118,6 +210,33 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     });
     reloadData();
   };
+
+  /**
+   * Re-read one customer from Core when the drawer opens.
+   *
+   * An unrelated customer answers **404, not 403** — that means "not visible to
+   * this provider", so the drawer reports "not found" instead of showing a
+   * stale row from the list.
+   */
+  React.useEffect(() => {
+    if (!isHttpMode() || !selectedCustomer) {
+      setDrawerNotFound(false);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const fresh = await coreGateway.getPrivateCustomerById(selectedCustomer.id);
+        if (cancelled) return;
+        setDrawerNotFound(!fresh);
+      } catch {
+        if (!cancelled) setDrawerNotFound(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCustomer?.id]);
 
   const columns: Column<Customer>[] = [
     {
@@ -231,7 +350,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
       {/* Data Table */}
       <DataTable
         columns={columns}
-        data={customers}
+        data={isHttpMode() ? coreCustomers : customers}
         keyExtractor={(c) => c.id}
         searchPlaceholder="البحث بالاسم أو رقم الجوال أو المدينة..."
         searchFilter={(c, q) =>
@@ -268,14 +387,23 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="مثال: يوسف شريف الدسوقي"
             />
-            <Input
-              label="رقم الهاتف المحمول *"
-              required
-              value={formData.phone}
-              onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              placeholder="+20 100 000 0000"
-              dir="ltr"
-            />
+            <div>
+              <Input
+                label="رقم الهاتف المحمول *"
+                required
+                value={formData.phone}
+                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                placeholder="+20 100 000 0000"
+                dir="ltr"
+              />
+              {/* 409 phone_already_registered is an inline field problem, not a
+                  generic failure: say so beside the field and create nothing. */}
+              {formError && (
+                <p className="mt-1 text-[11px] font-semibold text-red-700" role="alert">
+                  {formError}
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -358,8 +486,8 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
             >
               {t('btn.cancel')}
             </Button>
-            <Button type="submit" variant="primary">
-              {t('btn.save')}
+            <Button type="submit" variant="primary" disabled={isSaving}>
+              {isSaving ? 'جارٍ الحفظ...' : t('btn.save')}
             </Button>
           </div>
         </form>
@@ -373,6 +501,14 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         subtitle={`عميل مسجل لدى ${currentProvider?.name}`}
         width="lg"
       >
+        {selectedCustomer && drawerNotFound && (
+          <div
+            role="alert"
+            className="p-3 bg-amber-50 border border-amber-200 rounded-[10px] text-xs font-semibold text-amber-900"
+          >
+            هذا العميل غير موجود ضمن عملاء منشأتك.
+          </div>
+        )}
         {selectedCustomer && (
           <div className="space-y-6">
             {/* Contact Card */}

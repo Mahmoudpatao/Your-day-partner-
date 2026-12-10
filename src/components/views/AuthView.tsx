@@ -93,7 +93,7 @@ const WEDDING_SECTORS: SectorCardInfo[] = [
 ];
 
 export const AuthView: React.FC = () => {
-  const { login, switchUser, selectBusiness } = useAuth();
+  const { login, switchUser, selectBusiness, lastAuthError, isCoreHttpMode } = useAuth();
   const { lang, toggleLang } = useLanguage();
 
   // Tabs: 'register' | 'login'
@@ -116,16 +116,31 @@ export const AuthView: React.FC = () => {
   const [regError, setRegError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    const success = login(email);
-    if (!success) {
-      setErrorMsg('البريد الإلكتروني غير مسجل في المنظومة. يمكنك استخدام الحسابات التجريبية أدناه.');
+    setIsSubmitting(true);
+    try {
+      // In http mode the password is sent to Core and discarded; in local mode
+      // it is ignored by the contract (no credential is checked locally).
+      const success = await login(email, password);
+      if (!success) {
+        // Prefer the classified Arabic message from the error catalog; never
+        // render raw server text.
+        setErrorMsg(
+          lastAuthError?.messageAr ||
+            'البريد الإلكتروني غير مسجل في المنظومة. يمكنك استخدام الحسابات التجريبية أدناه.'
+        );
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleQuickLogin = (userId: string) => {
+    // The development identity switcher only exists in local mode. In http mode
+    // identity comes from Core and cannot be assumed.
+    if (isCoreHttpMode) return;
     switchUser(userId);
   };
 
@@ -153,7 +168,7 @@ export const AuthView: React.FC = () => {
     setIsSubmitting(true);
     // Preserving 100% of the canonical registration submission contract
     setTimeout(() => {
-      login('ahmed@laylatelomr.eg');
+      void login('ahmed@laylatelomr.eg');
       const allBiz = storage.getBusinesses('prov_egypt_1');
       const matching = allBiz.find((b) => b.type === regBusinessType);
       if (matching) {

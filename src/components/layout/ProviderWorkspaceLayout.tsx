@@ -420,9 +420,11 @@ export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = (
       currency: currency,
       paymentMethod: quickPayMethod,
       paymentProviderName: quickPayProviderName,
-      transactionRef: 'QUICK-INSTA-' + Math.floor(10000 + Math.random() * 90000),
+      // No fabricated reference: local storage must not carry a fake transfer id
+      // either, or switching modes teaches users that refs are invented.
+      transactionRef: undefined,
       paymentDate: new Date().toISOString().split('T')[0],
-      recordedByEmployeeId: 'usr_owner_1',
+      recordedByEmployeeId: currentUser?.id || '',
       notes: 'سند قبض سريع عبر الشريط العلوي',
       status: 'successful',
     };
