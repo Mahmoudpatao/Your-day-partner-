@@ -16,7 +16,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
-import { coreGateway } from '../../core/gateway/LocalFakeCore';
+import { coreGateway } from '../../core';
 import { UuidUtils } from '../../utils/uuid';
 import { Booking, BookingStatus, PaymentStatus, Invoice, Payment } from '../../types';
 import { DataTable, Column } from '../common/DataTable';
