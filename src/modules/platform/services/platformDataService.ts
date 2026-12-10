@@ -92,7 +92,7 @@ class PlatformDataService {
    */
   public overridePayment(
     paymentId: string,
-    updates: { amount?: number; status?: 'pending' | 'successful' | 'refunded' },
+    updates: { amount?: number; status?: Payment['status'] },
     actor: { id: string; role: UserRole; name?: string },
     reason: string
   ): Payment {

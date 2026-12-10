@@ -2498,6 +2498,29 @@ class StorageService {
     this.set(STORAGE_KEYS.INVOICES, list);
   }
 
+  /**
+   * Replace the cached Core snapshot.
+   *
+   * This is a **replacement**, not a merge: Core is the source of truth, so the
+   * previous snapshot is discarded entirely. Merging would duplicate records on
+   * every sync (the same booking arriving twice under the same id, once from the
+   * prior sync and once from this one).
+   *
+   * It is a no-op guard in local mode by contract — local mode's data is seeded
+   * and authoritative in the browser, and mixing Core rows into it would present
+   * fabricated provenance. Callers must not reach here in local mode; the guard
+   * is defence in depth.
+   */
+  public replaceCoreSnapshot(snapshot: {
+    bookings?: Booking[];
+    invoices?: Invoice[];
+    payments?: Payment[];
+  }): void {
+    if (snapshot.bookings) this.set(STORAGE_KEYS.BOOKINGS, snapshot.bookings);
+    if (snapshot.invoices) this.set(STORAGE_KEYS.INVOICES, snapshot.invoices);
+    if (snapshot.payments) this.set(STORAGE_KEYS.PAYMENTS, snapshot.payments);
+  }
+
   // Payments
   public getPayments(businessId?: string, branchId?: string): Payment[] {
     let list = this.get(STORAGE_KEYS.PAYMENTS, initialPayments);

@@ -12,6 +12,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { storage } from '../../services/storage';
 import { Payment, PaymentMethod } from '../../types';
 import { coreGateway } from '../../core';
+import { syncFromCore, mapCoreError, onCoreSynced } from '../../core/sync/coreDataSync';
 import { UuidUtils } from '../../utils/uuid';
 import { DataTable, Column } from '../common/DataTable';
 import { Button } from '../common/Button';
@@ -33,6 +34,19 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
     storage.getPayments(currentBusiness?.id, currentBranchId)
   );
   const [isAddModalOpen, setIsAddModalOpen] = useState(initialOpenModal);
+  // Surfaced when Core rejects the write, so a failure is never silent.
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  /** Re-run the Core sync and re-read storage on demand. */
+  const retrySync = async () => {
+    setActionError(null);
+    try {
+      await syncFromCore();
+      reloadData();
+    } catch (err) {
+      setActionError(mapCoreError(err));
+    }
+  };
 
   const customers = storage.getCustomers(currentProvider?.id);
   const invoices = storage.getInvoices(currentBusiness?.id, currentBranchId);
@@ -54,6 +68,9 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
   React.useEffect(() => {
     reloadData();
   }, [currentBusiness?.id, currentBranchId]);
+
+  // Re-read storage whenever a Core sync replaces the snapshot.
+  React.useEffect(() => onCoreSynced(() => reloadData()), [currentBusiness?.id, currentBranchId]);
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -85,9 +102,13 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
       );
 
       setIsAddModalOpen(false);
+      // Re-read from Core so the receipt is visible after a refresh and the
+      // booking's paid total reflects Core's arithmetic, not ours.
+      await syncFromCore();
       reloadData();
     } catch (err: any) {
       console.error('Failed to record payment via coreGateway:', err);
+      setActionError(mapCoreError(err));
     }
   };
 
@@ -185,6 +206,36 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
           </Button>
         )}
       </div>
+
+      {/* A Core rejection is surfaced here rather than dropped to the console:
+          the list still shows the last known Core state, so an unshown error
+          would read as success. */}
+      {actionError && (
+        <div
+          role="alert"
+          className="p-3 bg-red-50 border border-red-200 rounded-[10px] text-xs font-semibold text-red-800 flex items-center justify-between gap-2"
+        >
+          <span>{actionError}</span>
+          <div className="flex items-center gap-1">
+            {/* A failed sync keeps the last known Core state on screen, so the
+                only honest exit is an explicit retry. */}
+            <button
+              type="button"
+              onClick={retrySync}
+              className="text-[10px] px-2 py-1 rounded border border-red-300 bg-white hover:bg-red-100 cursor-pointer"
+            >
+              إعادة المحاولة
+            </button>
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="text-[10px] px-2 py-1 rounded border border-red-300 bg-white hover:bg-red-100 cursor-pointer"
+            >
+              إغلاق
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Table */}
       <DataTable

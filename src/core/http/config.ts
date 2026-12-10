@@ -116,3 +116,31 @@ export const CORE_CLIENT_DEFAULTS = {
   timeoutMs: DEFAULT_TIMEOUT_MS,
   refreshMarginMs: DEFAULT_REFRESH_MARGIN_MS,
 } as const;
+
+/**
+ * Is the ERP configured as a client of the real Core service?
+ *
+ * Exposed as a **function** on purpose. A module-level boolean invites
+ * `if (isHttpMode)` to be written where `if (isHttpMode())` was meant — which is
+ * always truthy and silently runs Core-only code in local mode. Calling it makes
+ * the check explicit and testable.
+ */
+let modeCache: boolean | null = null;
+export function isHttpMode(): boolean {
+  if (modeCache === null) {
+    try {
+      modeCache = resolveCoreConfig().mode === 'http';
+    } catch {
+      // A broken http configuration must not be mistaken for local mode at the
+      // guard; treat it as http so no local data is presented as Core's.
+      modeCache = true;
+    }
+  }
+  return modeCache;
+}
+
+/** Test seam: forget the resolved mode. */
+export function resetHttpModeCache(): void {
+  modeCache = null;
+}
+

@@ -165,12 +165,102 @@ export function fromCorePaymentMethod(method: string): PaymentMethod {
 // Status normalisation
 // ---------------------------------------------------------------------------
 
+/**
+ * Core's booking status is uppercase; the ERP's `BookingStatus` is lowercase.
+ *
+ * This matters beyond cosmetics: DashboardView counts active bookings with
+ * `status === 'confirmed' || status === 'in_progress'`. Returning 'ACCEPTED'
+ * made that counter read zero even though the booking existed and was accepted.
+ */
+const BOOKING_STATUS_MAP: Record<string, BookingStatus> = {
+  SUBMITTED: 'pending',
+  PENDING: 'pending',
+  ACCEPTED: 'confirmed',
+  CONFIRMED: 'confirmed',
+  IN_PROGRESS: 'in_progress',
+  REJECTED: 'rejected',
+  COMPLETED: 'completed',
+  CANCELLED: 'cancelled',
+};
+
 export function toBookingStatus(status: unknown): BookingStatus {
-  return String(status ?? 'SUBMITTED').toUpperCase() as BookingStatus;
+  const key = String(status ?? 'SUBMITTED').toUpperCase();
+  return BOOKING_STATUS_MAP[key] ?? 'pending';
 }
 
-export function toPaymentStatus(status: unknown): PaymentStatus {
-  return String(status ?? 'UNPAID').toUpperCase() as PaymentStatus;
+/** Inverse, for requests that carry a status to Core. */
+export function fromBookingStatus(status: BookingStatus): string {
+  switch (status) {
+    case 'confirmed':
+      return 'ACCEPTED';
+    case 'in_progress':
+      return 'IN_PROGRESS';
+    case 'rejected':
+      return 'REJECTED';
+    case 'completed':
+      return 'COMPLETED';
+    case 'cancelled':
+      return 'CANCELLED';
+    default:
+      return 'SUBMITTED';
+  }
+}
+
+/**
+ * Core's payment status → the ERP's `PaymentStatus`.
+ *
+ * The previous mapping collapsed everything that was not 'refunded'/'pending'
+ * into 'successful', so a **failed** payment counted as revenue in DashboardView
+ * (which sums `status === 'successful'`). Each Core state now maps to itself.
+ */
+/**
+ * Booking-level settlement state (`Booking.paymentStatus`), which is a different
+ * union from `Payment.status`: it describes the booking, not one receipt.
+ */
+export function toBookingPaymentStatus(status: unknown): PaymentStatus {
+  switch (String(status ?? '').toLowerCase()) {
+    case 'unpaid':
+      return 'unpaid';
+    case 'partially_paid':
+    case 'partial':
+      return 'partially_paid';
+    case 'fully_paid':
+    case 'paid':
+      return 'paid';
+    case 'authorized':
+      return 'authorized';
+    case 'refund_pending':
+      return 'refund_pending';
+    case 'refunded':
+      return 'refunded';
+    case 'failed':
+      return 'failed';
+    default:
+      return 'unpaid';
+  }
+}
+
+/** Receipt-level state (`Payment.status`). */
+export function toPaymentStatus(status: unknown): Payment['status'] {
+  switch (String(status ?? '').toLowerCase()) {
+    case 'succeeded':
+    case 'successful':
+      return 'successful';
+    case 'pending':
+      return 'pending';
+    case 'refund_pending':
+      return 'refund_pending';
+    case 'refunded':
+      return 'refunded';
+    case 'failed':
+      return 'failed';
+    case 'unpaid':
+      // A payment record is never "unpaid"; that describes the booking. If Core
+      // sends it here, the record exists but is not settled.
+      return 'pending';
+    default:
+      return 'pending';
+  }
 }
 
 export function toInvoiceStatus(status: unknown): InvoiceStatus {
@@ -259,7 +349,7 @@ export function toBooking(w: WireBooking): Booking {
     depositAmountMinor: depositMinor,
     paidAmountMinor: paidMinor,
     status: toBookingStatus(w.status),
-    paymentStatus: toPaymentStatus(w.paymentStatus),
+    paymentStatus: toBookingPaymentStatus(w.paymentStatus),
     pricingBreakdown: {
       netMinor: toPiastres(pricing.net),
       vatMinor: toPiastres(pricing.vat),
@@ -382,7 +472,7 @@ export function toPayment(w: WirePayment): Payment {
     paymentDate: w.paidAt ?? '',
     recordedByEmployeeId: w.recordedByEmployeeId ?? '',
     notes: w.notes,
-    status: w.status === 'refunded' ? 'refunded' : w.status === 'pending' ? 'pending' : 'successful',
+    status: toPaymentStatus(w.status),
   } as Payment & { _amountMinor: number };
 }
 

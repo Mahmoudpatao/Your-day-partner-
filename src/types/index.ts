@@ -1913,7 +1913,9 @@ export interface Payment {
   paymentDate: string;
   recordedByEmployeeId: string;
   notes?: string;
-  status: 'successful' | 'pending' | 'refunded';
+  // Core's full payment lifecycle. `failed` and `refund_pending` were previously
+  // absent, which forced them to be reported as 'successful' and counted as revenue.
+  status: 'successful' | 'pending' | 'refunded' | 'refund_pending' | 'failed';
 }
 
 export interface Message {

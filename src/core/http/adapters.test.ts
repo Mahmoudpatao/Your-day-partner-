@@ -96,8 +96,10 @@ describe('toBooking maps the real booking payload', () => {
   it('maps identity and status fields', () => {
     expect(booking.id).toBe(BOOKINGS_PAGE.items[0].id);
     expect(booking.source).toBe('PRIVATE');
-    expect(booking.status).toBe('ACCEPTED');
-    expect(booking.paymentStatus).toBe('UNPAID');
+    // Lowercase ERP vocabulary — 'ACCEPTED' made DashboardView's active
+    // counter read zero.
+    expect(booking.status).toBe('confirmed');
+    expect(booking.paymentStatus).toBe('unpaid');
     expect(booking.eventDate).toBe('2027-05-04');
   });
 

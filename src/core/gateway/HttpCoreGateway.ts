@@ -85,6 +85,14 @@ interface PricingPreviewResponse {
   };
 }
 
+interface WireAvailability {
+  isAvailable?: boolean;
+  conflictReason?: string;
+  conflictingBookingId?: string;
+  /** Core's name for the fallback slots. */
+  alternatives?: Array<{ date?: string; startTime?: string; endTime?: string }>;
+}
+
 interface WireResource {
   id: string;
   businessId?: string;
@@ -171,13 +179,13 @@ export class HttpCoreGateway implements CoreGateway {
     if (filter?.cursor) params.set('cursor', filter.cursor);
 
     const body = await this.http.get<unknown>(`/bookings?${params.toString()}`);
-    return unwrapPage<WireBooking>(body).map(toBooking);
+    return unwrapPage<WireBooking>(body).map((b) => this.withBusiness(toBooking(b)));
   }
 
   async getOrderById(orderId: string): Promise<Booking | null> {
     try {
       const body = await this.http.get<WireBooking>(`/bookings/${encodeURIComponent(orderId)}`);
-      return body ? toBooking(body) : null;
+      return body ? this.withBusiness(toBooking(body)) : null;
     } catch (err) {
       if (err instanceof CoreError && err.code === 'NOT_FOUND') return null;
       throw err;
@@ -221,12 +229,16 @@ export class HttpCoreGateway implements CoreGateway {
       customerId: payload.customerId,
       eventDate: payload.eventDate,
       items,
+      // Both were present in the payload but never forwarded, so the event's
+      // end time and wedding linkage were lost on Core-side creation.
+      ...(payload.weddingId ? { weddingId: payload.weddingId } : {}),
       ...(payload.startTime ? { startTime: payload.startTime } : {}),
+      ...(payload.endTime ? { endTime: payload.endTime } : {}),
       ...(payload.notes ? { notes: payload.notes } : {}),
     };
 
     const res = await this.http.post<WireBooking>('/bookings', body, { idempotencyKey });
-    return toBooking(res);
+    return this.withBusiness(toBooking(res));
   }
 
   async acceptOrder(orderId: string, idempotencyKey: string): Promise<Booking> {
@@ -349,7 +361,7 @@ export class HttpCoreGateway implements CoreGateway {
     idempotencyKey: string
   ): Promise<Payment> {
     const res = await this.http.post<WirePayment>('/payments/manual', body, { idempotencyKey });
-    return toPayment(res);
+    return this.withBusiness(toPayment(res));
   }
 
   async getPayments(filter?: {
@@ -367,7 +379,7 @@ export class HttpCoreGateway implements CoreGateway {
     if (filter?.cursor) params.set('cursor', filter.cursor);
 
     const body = await this.http.get<unknown>(`/payments?${params.toString()}`);
-    return unwrapPage<WirePayment>(body).map(toPayment);
+    return unwrapPage<WirePayment>(body).map((p) => this.withBusiness(toPayment(p)));
   }
 
   // -------------------------------------------------------------------
@@ -392,9 +404,33 @@ export class HttpCoreGateway implements CoreGateway {
     if (query.targetItemId) body.listingId = query.targetItemId;
     // `businessType` does not exist in Core — the sector comes from the listing.
 
-    return this.http.post<SlotAvailabilityResult>('/availability/query', body, {
+    const res = await this.http.post<WireAvailability>('/availability/query', body, {
       idempotencyKey: UuidUtils.generate(),
     });
+
+    // Core names the fallback list `alternatives` and does not echo a business
+    // type. Returning the body as-is under a different declared type meant
+    // callers read `alternativeSlots` and always got `undefined`.
+    return {
+      isAvailable: Boolean(res?.isAvailable),
+      businessId: query.businessId,
+      businessType: query.businessType,
+      date: query.date,
+      ...(query.startTime && query.endTime
+        ? { timeSlot: { startTime: query.startTime, endTime: query.endTime } }
+        : {}),
+      ...(res?.conflictReason ? { conflictReason: res.conflictReason } : {}),
+      ...(res?.conflictingBookingId ? { conflictingBookingId: res.conflictingBookingId } : {}),
+      ...(Array.isArray(res?.alternatives) && res.alternatives.length > 0
+        ? {
+            alternativeSlots: res.alternatives.map((a) => ({
+              date: a.date ?? query.date,
+              startTime: a.startTime ?? '',
+              endTime: a.endTime ?? '',
+            })),
+          }
+        : {}),
+    };
   }
 
   /**
@@ -513,13 +549,13 @@ export class HttpCoreGateway implements CoreGateway {
     if (payload.notes) body.notes = payload.notes;
 
     const res = await this.http.post<WireInvoice>('/invoices', body, { idempotencyKey });
-    return toInvoice(res);
+    return this.withBusiness(toInvoice(res));
   }
 
   async getInvoiceById(invoiceId: string): Promise<Invoice | null> {
     try {
       const body = await this.http.get<WireInvoice>(`/invoices/${encodeURIComponent(invoiceId)}`);
-      return body ? toInvoice(body) : null;
+      return body ? this.withBusiness(toInvoice(body)) : null;
     } catch (err) {
       if (err instanceof CoreError && err.code === 'NOT_FOUND') return null;
       throw err;
@@ -544,12 +580,26 @@ export class HttpCoreGateway implements CoreGateway {
     if (filter?.cursor) params.set('cursor', filter.cursor);
 
     const body = await this.http.get<unknown>(`/invoices?${params.toString()}`);
-    return unwrapPage<WireInvoice>(body).map(toInvoice);
+    return unwrapPage<WireInvoice>(body).map((i) => this.withBusiness(toInvoice(i)));
   }
 
   // -------------------------------------------------------------------
   // 7. Private customers (ERP-owned CRM)
   // -------------------------------------------------------------------
+
+  /**
+   * Stamp the session's business onto records Core returned without one.
+   *
+   * The query was already scoped to that business server-side, so this is not a
+   * guess — and without it a record whose `businessId` Core omitted is filtered
+   * out of every business-scoped screen (`storage.getBookings(businessId)`),
+   * making a successfully fetched receipt or booking invisible.
+   */
+  private withBusiness<T extends { businessId?: string }>(record: T): T {
+    if (record.businessId) return record;
+    const businessId = this.session.getUser()?.businessId;
+    return businessId ? { ...record, businessId } : record;
+  }
 
   /** Business comes from the session; `providerId` cannot build this path. */
   private requireBusinessId(): string {
@@ -696,6 +746,66 @@ export class HttpCoreGateway implements CoreGateway {
       user
     );
     return user;
+  }
+
+  /**
+   * Re-establish a session after a page refresh.
+   *
+   * Tokens are tab-scoped, so on boot only the refresh token is available. This
+   * exchanges it for an access token, then reads the flat profile from
+   * GET /auth/session and caches it. Returns null when there is nothing to
+   * restore or the refresh token is no longer accepted — a stale tab simply
+   * shows the login screen.
+   */
+  async restoreSession(): Promise<CoreSessionUser | null> {
+    const refreshToken =
+      this.session.getRefreshToken() ?? this.session.readPersistedRefreshToken();
+
+    if (!refreshToken) return null;
+
+    // Seed the refresh token so the client's own refresh path can use it.
+    this.session.setRefreshToken(refreshToken);
+
+    try {
+      const res = await this.http.post<LoginResponse>(
+        '/auth/refresh',
+        { refreshToken },
+        { skipAuth: true }
+      );
+
+      if (!res?.accessToken) return null;
+
+      const user = this.resolveProfile(res);
+      if (user) {
+        this.session.setSession(
+          {
+            accessToken: res.accessToken,
+            refreshToken: res.refreshToken ?? refreshToken,
+            expiresAt: res.expiresAt,
+          },
+          user
+        );
+        return user;
+      }
+
+      // Some deployments refresh tokens only and expect a follow-up profile read.
+      this.session.updateTokens({
+        accessToken: res.accessToken,
+        refreshToken: res.refreshToken ?? refreshToken,
+        expiresAt: res.expiresAt,
+      });
+      const profile = await this.http.get<SessionProfileResponse | { user?: CoreSessionUser }>(
+        '/auth/session'
+      );
+      const resolved = this.resolveProfile(profile);
+      if (resolved) this.session.setUser(resolved);
+      return resolved;
+    } catch {
+      // Expired/revoked refresh token: not an error the user needs to see, the
+      // login form is the correct destination.
+      this.session.clear();
+      return null;
+    }
   }
 
   /** POST /auth/logout — best effort; local state is cleared regardless. */

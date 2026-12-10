@@ -70,6 +70,23 @@ export class SessionStore {
     return this.tokens?.accessToken ?? null;
   }
 
+  /**
+   * Seed a refresh token without an access token, so the client's refresh path
+   * can run. Used on boot to restore a tab-scoped session.
+   */
+  setRefreshToken(refreshToken: string): void {
+    this.tokens = {
+      accessToken: this.tokens?.accessToken ?? '',
+      refreshToken,
+      expiresAt: this.tokens?.expiresAt,
+    };
+    if (this.persist) this.safeSessionWrite(refreshToken);
+  }
+
+  setUser(user: CoreSessionUser): void {
+    this.user = user;
+  }
+
   getRefreshToken(): string | null {
     return this.tokens?.refreshToken ?? null;
   }
@@ -96,6 +113,22 @@ export class SessionStore {
     const exp = this.expiresAtMs();
     if (exp === null) return false;
     return exp - nowMs <= marginMs;
+  }
+
+  /**
+   * The refresh token persisted for this tab, if any.
+   *
+   * Used on boot to re-establish a session after a page refresh. It is a
+   * refresh token in sessionStorage — never the password, never in localStorage,
+   * and it disappears when the tab closes.
+   */
+  readPersistedRefreshToken(): string | null {
+    try {
+      if (typeof sessionStorage === 'undefined') return null;
+      return sessionStorage.getItem(SESSION_STORAGE_KEY);
+    } catch {
+      return null;
+    }
   }
 
   hasSession(): boolean {

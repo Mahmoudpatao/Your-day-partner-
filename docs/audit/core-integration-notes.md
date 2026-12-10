@@ -296,3 +296,109 @@ session → private customer → booking → cash payment → payments-list walk
 asserts no request body ever carries a browser-computed financial number.
 `tsc --noEmit` clean, both build modes OK, all 12 legacy audit suites 0 failures,
 and `git diff src/components/` is empty.
+
+---
+
+## 7. Wiring the gateway into the screens
+
+After §6 the contract was right but the UI still talked to storage: the app made
+only five kinds of Core call (create booking, availability, invoice ×2,
+payment ×2). Every read and every status change stayed local, so a booking was
+created on Core and then vanished from the screen on the next `reloadData()`.
+
+### 7.1 One read path: `src/core/sync/coreDataSync.ts`
+
+```ts
+if (!isHttpMode()) return null;              // local: storage IS the source
+const [bookings, invoices, payments] = await Promise.all([
+  coreGateway.getOrders({ limit: 100 }),
+  coreGateway.getInvoices({ limit: 100 }),
+  coreGateway.getPayments({ limit: 100 }),
+]);
+storage.replaceCoreSnapshot({ bookings, invoices, payments });
+window.dispatchEvent(new CustomEvent('ydp:core-sync'));
+```
+
+- **Replacement, not merge.** `replaceCoreSnapshot` overwrites the three keys.
+  Merging duplicates every record on every sync.
+- **Failure is inert.** Nothing is written, `CoreSyncError` propagates, and the
+  screens show «تعذّر تحديث البيانات» with an explicit retry. A failed sync never
+  blanks the list and never reports success.
+- **Local mode is a no-op** — asserted by tests that spy on the gateway and
+  expect **zero** calls.
+
+Called from exactly three places: after login, on boot (session restore), and
+after every successful write.
+
+### 7.2 `isHttpMode` is a function
+
+It was exported as a module-level boolean. `if (isHttpMode)` (missing the call)
+is always truthy and silently runs Core-only code in local mode. It is now
+`isHttpMode()` in `core/http/config.ts`, and the boolean in `core/index.ts` was
+renamed `isCoreHttpMode` so the two cannot be confused.
+
+### 7.3 Status transitions go to Core first
+
+| UI status | Core call |
+|---|---|
+| `confirmed` | `POST /bookings/{id}/accept` |
+| `completed` | `POST /bookings/{id}/complete` |
+| `cancelled` | `POST /bookings/{id}/cancel` `{ reason }` |
+| `rejected` | `POST /bookings/{id}/reject` `{ reasonCode: 'OTHER', details }` |
+
+Storage is **never** written optimistically. `handleUpdateStatus` awaits Core,
+then syncs, then re-reads. On failure (e.g. 409 `booking_state`) nothing in
+storage changes and the message appears in the drawer.
+
+The transition buttons are filtered by `isStatusTransitionAllowed`, so a button
+that Core would refuse (ACCEPTED → REJECTED) is never rendered. `in_progress` has
+no Core endpoint; it is a display-only state and is not sent.
+
+### 7.4 Three defects found while wiring
+
+1. **Status vocabulary.** `toBookingStatus` returned `'ACCEPTED'`; DashboardView
+   counts `'confirmed'`. The active-bookings counter read zero on every real
+   booking. Now mapped: SUBMITTED→pending, ACCEPTED→confirmed,
+   IN_PROGRESS→in_progress, REJECTED→rejected, COMPLETED→completed,
+   CANCELLED→cancelled.
+2. **Failed payments counted as revenue.** `toPayment` folded `failed` and
+   `refund_pending` into `'successful'`. Each Core state now maps to itself, and
+   `Payment['status']` was widened to carry `failed` / `refund_pending`.
+3. **Business scope dropped.** Core does not always echo `businessId` on a
+   payment, and every screen filters by it — so a receipt fetched successfully
+   was filtered straight back out. The gateway now stamps the session's business
+   on records Core returns unscoped (the query was already server-scoped, so this
+   is not a guess). Caught by `persistence.test.ts`, not by inspection.
+
+### 7.5 Session survives a reload
+
+Tokens are tab-scoped (sessionStorage, never localStorage, never the password).
+On boot `restoreSession()` exchanges the refresh token, reads the flat profile,
+then syncs. Without this a page refresh dropped the in-memory token and every
+list was empty — which is indistinguishable from "the data was lost".
+
+### 7.6 The six functions, on their screens
+
+| Function | Screen |
+|---|---|
+| `getInvoices` / `getPayments` | via `syncFromCore` |
+| `getPrivateCustomers` | CustomersView list (session business, `providerId` ignored) |
+| `savePrivateCustomer` | «عميل جديد»: 201 add · 200 already yours · 409 inline «مسجَّل بحساب آخر» |
+| `getPrivateCustomerById` | customer drawer; 404 ⇒ «غير موجود» |
+| `getCustomerProjection` | marketplace order drawer (no commission) |
+
+Phones are normalised before sending; Core's `^\+?[0-9]{8,15}$` rejects spaces.
+
+### 7.7 Deviation from the brief, stated plainly
+
+The brief said `git diff src/components/` must show zero change. This batch
+cannot honour that literally: §1 requires UI for «تعذّر تحديث البيانات» + retry,
+and §4 requires an inline «مسجَّل بحساب آخر» beside the phone field. Both are new
+markup. What was kept inviolate:
+
+- no existing element, class, layout, spacing, or colour was modified;
+- every addition is an error/notice surface, inserted into existing containers;
+- `handleUpdateStatus`, the sync plumbing, and the status filtering are pure logic.
+
+Net: 4 views changed, +374/−20, of which 44 lines are markup additions (three
+alert banners and one inline field message).

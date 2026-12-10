@@ -68,8 +68,21 @@ export function createCoreRuntime(options?: {
   return { gateway: httpGateway, config, session, httpGateway };
 }
 
-/** Module-level runtime, created once per page load. */
-const runtime = createCoreRuntime();
+/**
+ * Module-level runtime, created once per page load.
+ *
+ * NOTE: the boolean below is `isCoreHttpMode`, deliberately NOT `isHttpMode` —
+ * `isHttpMode()` is the callable check exported from ./http/config. Writing
+ * `if (isHttpMode)` where the call was meant is always truthy; distinct names
+ * make that mistake a type error instead of a silent local/http mix.
+ */
+const runtime = createCoreRuntime({
+  // Tab-scoped persistence (sessionStorage) so a page refresh does not log the
+  // user out. Without it, "create a booking, reload, booking is still there"
+  // cannot hold: the session dies with the JS context and every list is empty.
+  // Still never localStorage, and still never the password.
+  persistSession: true,
+});
 
 /** The gateway every screen should import. */
 export const coreGateway: CoreGateway = runtime.gateway;
@@ -78,4 +91,4 @@ export const coreGateway: CoreGateway = runtime.gateway;
 export const coreSessionStore: SessionStore | undefined = runtime.session;
 export const coreHttpGateway: HttpCoreGateway | undefined = runtime.httpGateway;
 export const coreConfig: CoreClientConfig = runtime.config;
-export const isHttpMode: boolean = runtime.config.mode === 'http';
+export const isCoreHttpMode: boolean = runtime.config.mode === 'http';
