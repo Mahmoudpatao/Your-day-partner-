@@ -37,7 +37,7 @@ Core تُصدر **تسعة** أسماء فقط (`fn_permissions`):
 
 | صلاحية الواجهة | تحتاج من Core | ملاحظة |
 |---|---|---|
-| `view_dashboard` | `bookings.read` | لوحة التحكم |
+| `view_dashboard` | **جلسة موثوقة** | ليست صلاحية خدمة — تفصيلها أدناه |
 | `manage_bookings` | `bookings.write` | |
 | `manage_catalog` | `listings.write` | |
 | `manage_employees` / `view_employees` | `employees.write` | |
@@ -60,22 +60,51 @@ Core تُصدر **تسعة** أسماء فقط (`fn_permissions`):
 `invoices.read`؛ المحاسب يحمل `invoices.write` و`ledger.read` فقط، ولو ربطنا
 العرض بـ`ledger.read` لأُغلق على مدير الفرع الذي يحمل `invoices.write` وحده.
 
-## تحفّظ على الـfixture
+## لوحة التحكم ليست صلاحية
 
-`__fixtures__/coreResponses.ts` يحمل
-`['bookings.read', 'bookings.write', 'finance.read']`. الملاحظتان:
+Core لا تُصدر `view_dashboard`، ولا يجوز اختراعها. ومعناها الصحيح في الواجهة هو
+**«موظف سجّل دخول وCore منحه صلاحية واحدة على الأقل»** — علامة `SESSION_ONLY` في
+`permissions.ts`. مصفوفة فارغة تعني موظفًا لم تُمنح له شيئًا: يبقى محجوبًا، وهذا صحيح.
 
-1. `finance.read` **ليست** من الأسماء التسعة (الاسم هو `invoices.write` أو
-   `ledger.read`)، ولا تُمنح أي صلاحية في الخريطة.
-2. المجموعة أضيق من مجموعة owner الكاملة، فاختبار «كل شاشات owner» يعتمد على
-   `CORE_ROLE_PERMISSIONS.owner` المشتقة من `fn_permissions`، لا على الـfixture.
+أما كروت اللوحة فكل واحد منها يُقاس بصلاحيته الحقيقية
+(`src/components/views/dashboardCards.ts`):
 
-لو كانت استجابة Core الحقيقية لحساب owner هي فعلًا هذه الثلاثة فقط، فالشاشات
-المالية ستبقى مغلقة لحساب owner — وهذا قرار خدمة لا واجهة، وسيظهر في الجولة.
+| الكارت | يحتاج |
+|---|---|
+| ترحيب | — (كل جلسة) |
+| المتحصلات · أرصدة مستحقة | `view_invoices` |
+| الحجوزات النشطة · أعراس قادمة · الحجوزات الأخيرة · الأعراس القادمة | `view_bookings` |
+| حجز جديد | `manage_bookings` |
+| إصدار فاتورة | `manage_invoices` |
+| الرسائل | `send_messages` |
+| الفروع والموظفون | `manage_branches` |
+
+النتيجة: **المالك يرى كل شيء، المحاسب يرى اللوحة مع كروت الفواتير والرسائل ولا
+يرى الحجوزات أو الكتالوج أو الموظفين، ومدير الفرع بينهما** (يحمل `invoices.write`
+فرؤية المتحصلات له، ولا يحمل `ledger.read` ولا `branches.write`). لا أحد يقابل
+«غير مصرح بالوصول» لمجرد أنه موظف. مغطّى بـ`dashboardCards.test.ts` (9 اختبارات).
+
+## الـfixture
+
+`__fixtures__/coreResponses.ts` كان يحمل
+`['bookings.read', 'bookings.write', 'finance.read']` — و`finance.read` اسم لا
+تُصدره Core إطلاقًا. صُحّح إلى **التسعة بالحرف**:
+
+```
+bookings.read, bookings.write, listings.write, employees.write, branches.write,
+invoices.write, ledger.read, messages.write, subscriptions.read
+```
+
+لأن fixture لا يطابق العقد لا يختبر شيئًا: المجموعة القديمة كانت ستُبقي الشاشات
+المالية مغلقة للمالك، بل وتُظهر عطلًا وهميًا. الأدوار الأخرى
+(`manager` · `branch_manager` · `accountant`) في `CORE_ROLE_PERMISSIONS`.
 
 ## التحقق
 
-- `src/core/auth/permissions.test.ts` — 15 اختبارًا: الدخول يفتح لوحة التحكم،
+- `src/components/views/dashboardCards.test.ts` — 9 اختبارات: المحاسب يرى اللوحة
+  وكروت الفواتير فقط، المالك يرى كل كارت، مدير الفرع بينهما، وجلسة بلا صلاحيات
+  لا ترى شيئًا.
+- `src/core/auth/permissions.test.ts` — 20 اختبارًا: الدخول يفتح لوحة التحكم،
   owner يفتح كل شاشات القطاعات، المحاسب لا يرى الحجوزات، مدير الفرع لا يدير
   الموظفين، ومجموعة فارغة أو اسم مخترع يمنح صفرًا.
 - `src/core/auth/loginFlow.test.ts` — دخول كامل عبر البوابة ثم نفس بوابة

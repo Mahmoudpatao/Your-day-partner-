@@ -19,6 +19,7 @@ import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { StatusBadge } from '../common/StatusBadge';
 import { BUSINESS_MODULES } from '../../data/modulesMeta';
+import { visibleDashboardCards } from './dashboardCards';
 
 interface DashboardViewProps {
   onNavigate: (view: string) => void;
@@ -58,6 +59,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   // Recent bookings
   const recentBookings = [...bookings].slice(0, 5);
   const canViewFinancials = hasPermission('view_reports') || hasPermission('view_invoices');
+  const showCard = visibleDashboardCards(hasPermission);
 
   return (
     <div className="space-y-6">
@@ -104,8 +106,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* KPI Metric Cards */}
+      {/* KPI Metric Cards — each one behind the capability that feeds it */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {showCard('kpi.revenue') && (
         <MetricCard
           title={t('dash.totalRevenue')}
           value={canViewFinancials ? `${totalRevenue.toLocaleString()} ${currency}` : '—'}
@@ -113,6 +116,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           trend={{ value: 'مؤشرات الأداء المالي', isPositive: true }}
           icon={<DollarSign className="w-5 h-5" />}
         />
+        )}
+        {showCard('kpi.activeBookings') && (
         <MetricCard
           title={t('dash.activeBookings')}
           value={activeBookingsCount}
@@ -120,23 +125,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           trend={{ value: 'مؤكد وقيد التنفيذ', isPositive: true }}
           icon={<CalendarDays className="w-5 h-5" />}
         />
+        )}
+        {showCard('kpi.upcomingWeddings') && (
         <MetricCard
           title={t('dash.upcomingWeddings')}
           value={weddings.length}
           subtitle="مناسبات زفاف مجدولة"
           icon={<Sparkles className="w-5 h-5" />}
         />
+        )}
+        {showCard('kpi.pendingPayments') && (
         <MetricCard
           title={t('dash.pendingPayments')}
           value={canViewFinancials ? `${pendingReceivables.toLocaleString()} ${currency}` : '—'}
           subtitle={canViewFinancials ? 'أرصدة فواتير مستحقة الدفع' : 'صلاحيات مالية مقيدة'}
           icon={<Clock className="w-5 h-5" />}
         />
+        )}
       </div>
 
       {/* Main Grid: Upcoming Weddings Highlight & Schedule */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Upcoming Weddings List (2 cols) */}
+        {showCard('section.upcomingWeddings') && (
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-[#1E293B] flex items-center gap-2">
@@ -262,15 +273,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </Card>
           </div>
         </div>
+        )}
 
         {/* Right Column: Quick Operations & Performance Summary */}
         <div className="space-y-4">
           {/* Quick Operations Card */}
+          {showCard('card.quickActions') && (
           <Card className="p-4 space-y-3">
             <h4 className="text-xs font-bold text-[#1E293B] uppercase tracking-wider">
               إجراءات سريعة لمزود الخدمة
             </h4>
             <div className="grid grid-cols-1 gap-2">
+              {showCard('action.newBooking') && (
               <button
                 onClick={onOpenQuickBooking}
                 className="w-full flex items-center justify-between p-3 rounded-[12px] bg-[#F8FAFC] hover:bg-[#F3EAFA] border border-[#E2E8F0] hover:border-[#582F8E]/30 text-start transition-all cursor-pointer group"
@@ -288,7 +302,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <ArrowUpRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#582F8E]" />
               </button>
+              )}
 
+              {showCard('action.newInvoice') && (
               <button
                 onClick={() => onNavigate('invoices')}
                 className="w-full flex items-center justify-between p-3 rounded-[12px] bg-[#F8FAFC] hover:bg-[#F3EAFA] border border-[#E2E8F0] hover:border-[#582F8E]/30 text-start transition-all cursor-pointer group"
@@ -306,7 +322,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <ArrowUpRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#582F8E]" />
               </button>
+              )}
 
+              {showCard('action.messages') && (
               <button
                 onClick={() => onNavigate('messages')}
                 className="w-full flex items-center justify-between p-3 rounded-[12px] bg-[#F8FAFC] hover:bg-[#F3EAFA] border border-[#E2E8F0] hover:border-[#582F8E]/30 text-start transition-all cursor-pointer group"
@@ -324,10 +342,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 </div>
                 <ArrowUpRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#582F8E]" />
               </button>
+              )}
             </div>
           </Card>
+          )}
 
           {/* Module Readiness Card */}
+          {showCard('card.moduleReadiness') && (
           <Card className="p-4 space-y-3 bg-gradient-to-br from-white to-[#F8FAFC]">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#1E293B]">حالة تكامل المنظومة</span>
@@ -351,6 +372,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             </div>
           </Card>
+          )}
         </div>
       </div>
     </div>

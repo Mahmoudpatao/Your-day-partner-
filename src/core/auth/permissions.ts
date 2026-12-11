@@ -102,10 +102,24 @@ const SECTORS = [
  * Core never granted them, and inferring a grant would show a screen the server
  * would refuse on its first request.
  */
-const GENERAL_MAP: Record<string, CorePermission | null> = {
+/**
+ * Marker for ERP actions that are not capabilities at all, only a signed-in
+ * session. The dashboard is the one: Core has no `view_dashboard`, and the
+ * correct meaning of "may open the dashboard" is "Core issued at least one
+ * permission to this staff member". An empty array is a staff member Core
+ * granted nothing — they get Access Denied, correctly.
+ */
+export const SESSION_ONLY = Symbol('session-only');
+
+const GENERAL_MAP: Record<string, CorePermission | typeof SESSION_ONLY | null> = {
   // Read is implied by write throughout Core: an accountant holds invoices.write
   // and must be able to see the invoice list, though Core has no invoices.read.
-  view_dashboard: 'bookings.read',
+  // The dashboard is not a server permission: it is the "signed-in staff member"
+  // screen, and every card on it is gated by a real capability. Gating the shell
+  // on bookings.read locked the accountant (invoices.write, ledger.read,
+  // messages.write) out of the app one second after login. SESSION_ONLY marks it
+  // as satisfied by any non-empty issued set; see translateCorePermissions.
+  view_dashboard: SESSION_ONLY,
   view_bookings: 'bookings.read',
   manage_bookings: 'bookings.write',
   manage_customers: 'bookings.write',
@@ -196,8 +210,8 @@ const SECTOR_SUFFIX_MAP: Record<string, CorePermission> = {
   manage_radar: 'ledger.read',
 };
 
-function buildMap(): Record<string, CorePermission | null> {
-  const map: Record<string, CorePermission | null> = { ...GENERAL_MAP };
+function buildMap(): Record<string, CorePermission | typeof SESSION_ONLY | null> {
+  const map: Record<string, CorePermission | typeof SESSION_ONLY | null> = { ...GENERAL_MAP };
   for (const sector of SECTORS) {
     for (const [suffix, core] of Object.entries(SECTOR_SUFFIX_MAP)) {
       map[`${sector}.${suffix}`] = core;
@@ -207,7 +221,10 @@ function buildMap(): Record<string, CorePermission | null> {
 }
 
 /** ERP action → the Core permission that grants it (null = never granted). */
-export const ERP_PERMISSION_MAP: Record<string, CorePermission | null> = buildMap();
+export const ERP_PERMISSION_MAP: Record<
+  string,
+  CorePermission | typeof SESSION_ONLY | null
+> = buildMap();
 
 /**
  * Translate the permissions Core issued into the set the UI checks against.
@@ -216,10 +233,19 @@ export const ERP_PERMISSION_MAP: Record<string, CorePermission | null> = buildMa
  */
 export function translateCorePermissions(corePermissions: readonly string[]): Set<string> {
   const issued = new Set(corePermissions.filter((p): p is string => typeof p === 'string'));
+  const recognised = new Set(
+    [...issued].filter((p) => (CORE_PERMISSIONS as readonly string[]).includes(p))
+  );
   const granted = new Set<string>();
 
-  for (const [erpAction, corePermission] of Object.entries(ERP_PERMISSION_MAP)) {
-    if (corePermission && issued.has(corePermission)) granted.add(erpAction);
+  for (const [erpAction, requirement] of Object.entries(ERP_PERMISSION_MAP)) {
+    if (requirement === SESSION_ONLY) {
+      // Signed in and trusted by Core to do *something it recognises*. A response
+      // carrying only ERP-invented names is malformed and opens nothing.
+      if (recognised.size > 0) granted.add(erpAction);
+    } else if (requirement && issued.has(requirement)) {
+      granted.add(erpAction);
+    }
   }
   return granted;
 }
@@ -231,5 +257,6 @@ export function permissionsForLocalRole(rolePermissions: readonly string[]): Set
 
 /** Which Core permission an ERP action requires, for an explanatory message. */
 export function corePermissionFor(action: string): CorePermission | null {
-  return ERP_PERMISSION_MAP[action] ?? null;
+  const requirement = ERP_PERMISSION_MAP[action];
+  return requirement && requirement !== SESSION_ONLY ? requirement : null;
 }
