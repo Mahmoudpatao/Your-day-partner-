@@ -17,6 +17,7 @@ import { storage } from '../services/storage';
 import { subscriptionStorage } from '../services/subscriptionStorage';
 import { isCoreHttpMode, coreHttpGateway, coreSessionStore } from '../core';
 import { syncFromCore } from '../core/sync/coreDataSync';
+import { translateCorePermissions } from '../core/auth/permissions';
 import type { CoreSessionUser } from '../core/http/sessionStore';
 import { CoreError } from '../core/http/errors';
 
@@ -430,11 +431,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     storage.setCurrentUserId('');
   };
 
+  /** The ERP action set derived from Core's issued permissions (http mode). */
+  const coreActionSet = React.useMemo(
+    () => translateCorePermissions(injectedPermissions),
+    [injectedPermissions]
+  );
+
+  /**
+   * Can the current user perform this ERP action?
+   *
+   * http mode: Core issues nine names (`bookings.read`, `invoices.write`, …) and
+   * the ERP asks for 143 invented ones (`view_dashboard`, `dress.edit`, …).
+   * `translateCorePermissions` is the only mapping between them — without it
+   * every invented name was false against a real session, so the dashboard
+   * itself answered "Access Denied" immediately after a successful login.
+   *
+   * The translation is one-way: it can only reveal actions covered by what Core
+   * issued, never grant a Core permission the server withheld. It is still never
+   * unioned with ROLE_PERMISSIONS, which would bypass Core entirely.
+   *
+   * local mode: unchanged — the ERP's own matrix, verbatim.
+   */
   const hasPermission = (action: PermissionAction): boolean => {
-    // http mode: Core computed the effective permission set; read it verbatim.
-    // Never union with ROLE_PERMISSIONS here — that would grant access the
-    // server did not grant.
-    if (isCoreHttpMode) return injectedPermissions.includes(action);
+    if (isCoreHttpMode) return coreActionSet.has(action);
 
     if (!currentUser) return false;
     const permissions = ROLE_PERMISSIONS[currentUser.role] || [];
