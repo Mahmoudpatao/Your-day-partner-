@@ -116,8 +116,9 @@ describe('the translation cannot over-grant', () => {
     expect(set.has('manage_bookings')).toBe(false);
     expect(set.has('manage_catalog')).toBe(false);
     expect(set.has('manage_employees')).toBe(false);
-    // And the dashboard, which is bookings.read, stays closed for them.
-    expect(set.has('view_dashboard')).toBe(false);
+    // The dashboard is a session gate, not bookings.read: the accountant signs in
+    // to a real app. What stays closed is every card they have no capability for.
+    expect(set.has('view_dashboard')).toBe(true);
   });
 
   it('a branch_manager cannot manage employees or branches', () => {
@@ -134,19 +135,27 @@ describe('the translation cannot over-grant', () => {
   });
 
   it('a client cannot elevate by injecting an ERP name', () => {
-    // A response claiming an ERP name directly must not be honoured: only the
-    // map, driven by Core names, produces grants.
+    // A response claiming an ERP name directly must not be honoured: only Core's
+    // own names, read through the map, produce grants. Not even the dashboard
+    // opens, since Core recognised nothing in the array.
     const set = translateCorePermissions(['view_dashboard', 'manage_settings']);
-    expect(set.has('view_dashboard')).toBe(false);
-    expect(set.has('manage_settings')).toBe(false);
+    expect(set.size).toBe(0);
+  });
+
+  it('the dashboard opens for any role Core granted something', () => {
+    for (const role of ['owner', 'branch_manager', 'accountant']) {
+      const set = translateCorePermissions(CORE_ROLE_PERMISSIONS[role]);
+      expect(set.has('view_dashboard'), role).toBe(true);
+    }
+    expect(translateCorePermissions([]).has('view_dashboard')).toBe(false);
   });
 });
 
 describe('map completeness', () => {
   it('every mapped target is a real Core permission', () => {
     for (const [action, core] of Object.entries(ERP_PERMISSION_MAP)) {
-      if (core === null) continue;
-      expect(CORE_PERMISSIONS, `${action} → ${core}`).toContain(core);
+      if (core === null || typeof core === 'symbol') continue;
+      expect(CORE_PERMISSIONS, `${action} → ${String(core)}`).toContain(core);
     }
   });
 
@@ -157,8 +166,15 @@ describe('map completeness', () => {
     expect(unbacked.sort()).toEqual(['manage_businesses', 'manage_settings']);
   });
 
+  it('only view_dashboard is session-gated, and it needs no Core capability', () => {
+    const sessionGated = Object.entries(ERP_PERMISSION_MAP)
+      .filter(([, req]) => typeof req === 'symbol')
+      .map(([action]) => action);
+    expect(sessionGated).toEqual(['view_dashboard']);
+    expect(corePermissionFor('view_dashboard')).toBeNull();
+  });
+
   it('corePermissionFor explains a denial', () => {
-    expect(corePermissionFor('view_dashboard')).toBe('bookings.read');
     expect(corePermissionFor('dress.edit')).toBe('listings.write');
     expect(corePermissionFor('manage_settings')).toBeNull();
   });

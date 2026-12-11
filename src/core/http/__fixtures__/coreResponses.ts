@@ -14,7 +14,21 @@ export const SESSION_PROFILE = {
   providerId: '11111111-1111-1111-1111-111111111111',
   businessId: '22222222-2222-2222-2222-222222222222',
   branchId: '33333333-3333-3333-3333-333333333333',
-  permissions: ['bookings.read', 'bookings.write', 'finance.read'],
+  // Exactly what fn_permissions issues an owner — nine names, in order.
+  // `finance.read` used to sit here; Core has never issued it, and a fixture that
+  // is not the contract tests nothing. The narrower roles live in
+  // src/core/auth/permissions.ts (CORE_ROLE_PERMISSIONS).
+  permissions: [
+    'bookings.read',
+    'bookings.write',
+    'listings.write',
+    'employees.write',
+    'branches.write',
+    'invoices.write',
+    'ledger.read',
+    'messages.write',
+    'subscriptions.read',
+  ],
 } as const;
 
 export const LOGIN_RESPONSE = {
