@@ -35,12 +35,29 @@ export const GOOGLE_MESSAGES_AR = {
 } as const;
 
 /**
- * True when the Google button should exist: only against real Core. In local
- * mode there is no server to validate a token, so offering the button would be
- * a control that cannot work.
+ * True when the Google button should exist.
+ *
+ * Two conditions, both necessary:
+ *   - real Core: in local mode there is no server to validate a token, so the
+ *     button would be a control that cannot work;
+ *   - a client id is configured: without one, pressing it can only produce an
+ *     error. Rendering nothing is honest; rendering a button that fails is not.
+ *
+ * The client id is a required argument rather than read here, so the decision
+ * stays pure and testable.
  */
-export function shouldShowGoogleButton(isCoreHttpMode: boolean): boolean {
-  return isCoreHttpMode;
+export function shouldShowGoogleButton(
+  isCoreHttpMode: boolean,
+  clientId?: string | null
+): boolean {
+  return isCoreHttpMode && normaliseClientId(clientId) !== null;
+}
+
+/** The client id as Google expects it, or null when there is none. */
+export function normaliseClientId(clientId?: string | null): string | null {
+  if (typeof clientId !== 'string') return null;
+  const trimmed = clientId.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 /**
@@ -85,10 +102,7 @@ export const GOOGLE_CLIENT_ID_ENV = 'VITE_GOOGLE_CLIENT_ID';
  */
 export function googleClientId(): string | null {
   try {
-    const raw = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    if (typeof raw !== 'string') return null;
-    const trimmed = raw.trim();
-    return trimmed.length > 0 ? trimmed : null;
+    return normaliseClientId(import.meta.env.VITE_GOOGLE_CLIENT_ID);
   } catch {
     return null;
   }
