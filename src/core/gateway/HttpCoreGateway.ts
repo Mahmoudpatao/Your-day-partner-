@@ -720,7 +720,7 @@ export class HttpCoreGateway implements CoreGateway {
   // -------------------------------------------------------------------
 
   /**
-   * POST /auth/providers/register.
+   * POST /providers.
    *
    * Registration is its own endpoint. The sign-up screen used to call
    * `loginStaff` here, so a new provider always received 401 invalid_credentials
@@ -730,6 +730,11 @@ export class HttpCoreGateway implements CoreGateway {
    * signs in. Returning a session here would mean guessing that Core issued one.
    */
   async signupProvider(payload: ProviderSignupRequest): Promise<ProviderSignupResult> {
+    // Core's contract: POST /providers (routes.mjs), body is the provider record
+    // plus `ownerPassword`. The service destructures
+    // `{ ownerPassword, ...rest }`, hashes the password itself and hands the rest
+    // to fn_register_provider — so the plaintext never reaches the function and
+    // the field name must be exactly `ownerPassword`, not `password`.
     const body = {
       providerName: payload.providerName,
       businessName: payload.businessName,
@@ -737,16 +742,23 @@ export class HttpCoreGateway implements CoreGateway {
       ownerName: payload.ownerName,
       email: payload.email.trim().toLowerCase(),
       phone: normalisePhone(payload.phone),
-      password: payload.password,
+      ownerPassword: payload.password,
     };
 
-    const res = await this.http.post<{
-      providerId?: string;
-      businessId?: string;
-      status?: 'active' | 'pending';
-    }>('/auth/providers/register', body, { skipAuth: true });
+    // 201 with `{ provider }`. There is deliberately no token in this response:
+    // registration creates an account, it does not authenticate anyone.
+    const res = await this.http.post<{ provider?: { id?: string } } | { id?: string }>(
+      '/providers',
+      body,
+      { skipAuth: true }
+    );
 
-    if (!res?.providerId) {
+    const providerId =
+      (res as { provider?: { id?: string } })?.provider?.id ??
+      (res as { id?: string })?.id ??
+      '';
+
+    if (!providerId) {
       throw new CoreError({
         code: 'SERVER_ERROR',
         behavior: 'retry_same_key',
@@ -755,11 +767,10 @@ export class HttpCoreGateway implements CoreGateway {
       });
     }
 
-    return {
-      providerId: res.providerId,
-      businessId: res.businessId ?? '',
-      status: res.status,
-    };
+    // Business id is not part of Core's reply: the provider record carries the
+    // tenant, and the sign-up screen sends the person to sign in rather than
+    // guessing an id it was never given.
+    return { providerId, businessId: '' };
   }
 
   // -------------------------------------------------------------------
@@ -801,7 +812,7 @@ export class HttpCoreGateway implements CoreGateway {
   }
 
   /**
-   * POST /auth/staff/google with the id_token Google issued.
+   * POST /auth/google with the id_token Google issued.
    *
    * Same response shape as password login, so the session is established by the
    * same code path. A refusal surfaces Core's own code — `YD050` (client id not
@@ -810,7 +821,7 @@ export class HttpCoreGateway implements CoreGateway {
    */
   async loginStaffWithGoogle(idToken: string): Promise<CoreSessionUser> {
     const res = await this.http.post<LoginResponse>(
-      '/auth/staff/google',
+      '/auth/google',
       { idToken },
       { skipAuth: true }
     );
