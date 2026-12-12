@@ -32,7 +32,10 @@ import {
   RecordPaymentPayload,
   CoreSession,
 } from '../contracts';
+import type { ProviderSignupRequest, ProviderSignupResult } from '../contracts/registration';
 import { CoreGateway, ResourceBlockPayload, ResourceBlockResult } from './CoreGateway';
+import { CoreError } from '../http/errors';
+import type { CoreSessionUser } from '../http/sessionStore';
 import { storage } from '../../services/storage';
 import { Money, MoneyBreakdown } from '../../utils/money';
 import { DateUtils } from '../../utils/date';
@@ -67,6 +70,34 @@ function checkOrRecordIdempotency<T>(key: string, fn: () => T): T {
 }
 
 export class LocalFakeCore implements CoreGateway {
+  // -----------------------------------------------------------------
+  // 0. Provider self-registration (local mode only)
+  // -----------------------------------------------------------------
+  /**
+   * Local mode has no server, so this cannot leave the browser: it reports that
+   * plainly instead of fabricating a provider the way the old sign-up screen did
+   * with a `setTimeout` and a demo login.
+   */
+  async signupProvider(_payload: ProviderSignupRequest): Promise<ProviderSignupResult> {
+    throw new CoreError({
+      code: 'CONFIG_ERROR',
+      behavior: 'fatal',
+      messageAr: 'إنشاء حساب مزود جديد يحتاج خدمة Core. هذا البناء يعمل في الوضع المحلي.',
+    });
+  }
+
+  /**
+   * Local mode cannot verify a Google token — there is no server to verify it.
+   * Refusing is the only honest answer; the button is not rendered in this mode.
+   */
+  async loginStaffWithGoogle(_idToken: string): Promise<CoreSessionUser> {
+    throw new CoreError({
+      code: 'CONFIG_ERROR',
+      behavior: 'fatal',
+      messageAr: 'الدخول بجوجل يحتاج خدمة Core. هذا البناء يعمل في الوضع المحلي.',
+    });
+  }
+
   // -----------------------------------------------------------------
   // 1. Session & RBAC
   // -----------------------------------------------------------------

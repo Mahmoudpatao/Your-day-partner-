@@ -261,6 +261,8 @@ export const Topbar: React.FC<TopbarProps> = ({
               ? 'bg-[#F3EAFA] text-[#582F8E] border-[#582F8E]/25 hover:bg-purple-100'
               : effectiveSubscriptionStatus === 'active'
               ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+              : effectiveSubscriptionStatus === 'unknown'
+              ? 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
               : 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
           }`}
           title="عرض تفاصيل اشتراك وباقة النشاط"
@@ -271,6 +273,8 @@ export const Topbar: React.FC<TopbarProps> = ({
               ? `تجربة: ${remainingTrialDays} يوم متبقي`
               : effectiveSubscriptionStatus === 'active'
               ? (currentPlan?.name ? currentPlan.name.split(' ')[0] : 'اشتراك نشط')
+              : effectiveSubscriptionStatus === 'unknown'
+              ? 'الاشتراك: غير مُحدَّد'
               : 'انتهت التجربة'}
           </span>
         </button>

@@ -23,6 +23,8 @@ import {
   CoreSession,
 } from '../contracts';
 import { MoneyBreakdown } from '../../utils/money';
+import type { ProviderSignupRequest, ProviderSignupResult } from '../contracts/registration';
+import type { CoreSessionUser } from '../http/sessionStore';
 
 export interface ResourceBlockPayload {
   resourceId?: string;
@@ -44,6 +46,20 @@ export interface ResourceBlockResult {
 export interface CoreGateway {
   // 1. Session & RBAC
   getCurrentSession(): Promise<CoreSession | null>;
+  /**
+   * POST /auth/providers/register — self-registration, not a login.
+   *
+   * Core creates provider + business + branch + owner credentials atomically.
+   * Throws a CoreError carrying the server's own code/message on failure.
+   */
+  signupProvider(payload: ProviderSignupRequest): Promise<ProviderSignupResult>;
+  /**
+   * POST /auth/staff/google — exchange a Google id_token for a Core session.
+   *
+   * Core validates the token and resolves the staff member itself; the client
+   * never trusts the profile it can decode locally.
+   */
+  loginStaffWithGoogle(idToken: string): Promise<CoreSessionUser>;
   checkPermission(permission: PermissionAction): Promise<boolean>;
 
   // 2. Orders & Bookings (Marketplace & Private)

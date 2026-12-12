@@ -26,6 +26,7 @@ import { Input } from '../common/FormInputs';
 import { CANONICAL_REGISTRATION_ACTIVITIES } from '../../data/modulesMeta';
 import { BusinessType } from '../../types';
 import { storage } from '../../services/storage';
+import { GoogleSignInButton } from '../auth/GoogleSignInButton';
 
 // Sector specific metadata for the 9 canonical wedding sectors
 interface SectorCardInfo {
@@ -93,7 +94,8 @@ const WEDDING_SECTORS: SectorCardInfo[] = [
 ];
 
 export const AuthView: React.FC = () => {
-  const { login, switchUser, selectBusiness, lastAuthError, isCoreHttpMode } = useAuth();
+  const { login, registerProvider, switchUser, selectBusiness, lastAuthError, isCoreHttpMode } =
+    useAuth();
   const { lang, toggleLang } = useLanguage();
 
   // Tabs: 'register' | 'login'
@@ -113,7 +115,9 @@ export const AuthView: React.FC = () => {
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
   const [regBusinessType, setRegBusinessType] = useState<BusinessType>('wedding_hall');
+  const [regPassword, setRegPassword] = useState('');
   const [regError, setRegError] = useState('');
+  const [regSuccess, setRegSuccess] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -144,9 +148,10 @@ export const AuthView: React.FC = () => {
     switchUser(userId);
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRegError('');
+    setRegSuccess('');
 
     if (!regProviderName.trim()) {
       setRegError('يرجى إدخال اسم منشأة أو مجموعة خدمات الزفاف.');
@@ -164,18 +169,41 @@ export const AuthView: React.FC = () => {
       setRegError('يرجى إدخال رقم الهاتف المحمول.');
       return;
     }
+    if (regPassword.length < 8) {
+      setRegError('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+      return;
+    }
 
     setIsSubmitting(true);
-    // Preserving 100% of the canonical registration submission contract
-    setTimeout(() => {
-      void login('ahmed@laylatelomr.eg');
-      const allBiz = storage.getBusinesses('prov_egypt_1');
-      const matching = allBiz.find((b) => b.type === regBusinessType);
-      if (matching) {
-        selectBusiness(matching.id);
+    try {
+      // The real endpoint, not /auth/staff/login. A failure comes back as a
+      // sentence from describeSignupFailure — including Core's own code and
+      // message — so the button can never look unresponsive.
+      const failure = await registerProvider({
+        providerName: regProviderName.trim(),
+        ownerName: regFullName.trim(),
+        email: regEmail.trim(),
+        phone: regPhone.trim(),
+        password: regPassword,
+        businessName: regProviderName.trim(),
+        businessType: regBusinessType,
+      });
+
+      if (failure) {
+        setRegError(failure);
+        return;
       }
+
+      // Registration created the account; it did not sign anyone in. Say so and
+      // move to the sign-in form with the email already filled.
+      setRegSuccess('تم إنشاء حساب المنشأة. سجّل الدخول بالبريد وكلمة المرور لبدء العمل.');
+      setEmail(regEmail.trim());
+      setPassword('');
+      setRegPassword('');
+      setTimeout(() => setActiveTab('login'), 900);
+    } finally {
       setIsSubmitting(false);
-    }, 400);
+    }
   };
 
   return (
@@ -492,12 +520,35 @@ export const AuthView: React.FC = () => {
                         placeholder="admin@laylatelomr.eg"
                         icon={<Mail className="w-4 h-4" />}
                       />
+
+                      <Input
+                        label="كلمة مرور حساب المالك *"
+                        type="password"
+                        required
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                        placeholder="8 أحرف على الأقل"
+                        dir="ltr"
+                        icon={<Lock className="w-4 h-4" />}
+                      />
                     </div>
 
                     {/* Error display */}
                     {regError && (
-                      <div className="text-xs text-rose-700 bg-rose-50 p-2.5 rounded-[10px] border border-rose-200">
+                      <div
+                        role="alert"
+                        className="text-xs text-rose-700 bg-rose-50 p-2.5 rounded-[10px] border border-rose-200"
+                      >
                         {regError}
+                      </div>
+                    )}
+
+                    {regSuccess && (
+                      <div
+                        role="status"
+                        className="text-xs text-emerald-800 bg-emerald-50 p-2.5 rounded-[10px] border border-emerald-200"
+                      >
+                        {regSuccess}
                       </div>
                     )}
 
@@ -517,7 +568,7 @@ export const AuthView: React.FC = () => {
                         ) : (
                           <>
                             <Sparkles className="w-4 h-4" />
-                            <span>إنشاء حساب المنظومة والبدء</span>
+                            <span>{isSubmitting ? 'جارٍ إنشاء الحساب…' : 'إنشاء حساب المنظومة والبدء'}</span>
                             <ArrowLeft className="w-4 h-4" />
                           </>
                         )}
@@ -680,11 +731,20 @@ export const AuthView: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full h-11 bg-[#582F8E] hover:bg-[#7C43C7] text-white font-bold text-sm rounded-[12px] shadow-[0_4px_14px_rgba(88,47,142,0.25)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full h-11 bg-[#582F8E] hover:bg-[#7C43C7] text-white font-bold text-sm rounded-[12px] shadow-[0_4px_14px_rgba(88,47,142,0.25)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <span>تسجيل الدخول إلى شريك يومك</span>
                 <ArrowLeft className="w-4 h-4" />
               </button>
+
+              {/* Only rendered against real Core — it needs a server to verify. */}
+              <div className="flex items-center gap-3 pt-1">
+                <span className="flex-1 h-px bg-[#E2E8F0]" />
+                <span className="text-[11px] text-[#64748B]">أو</span>
+                <span className="flex-1 h-px bg-[#E2E8F0]" />
+              </div>
+              <GoogleSignInButton onError={setErrorMsg} />
             </form>
           </motion.div>
         )}
