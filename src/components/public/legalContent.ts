@@ -3,11 +3,10 @@
  *
  * Content only. The router, matchPublicRoute and LegalLinks are untouched.
  *
- * Five values are still bracketed in the owner's own text ([اسم الشركة],
- * [البريد الإلكتروني], [رقم الهاتف], and the numeric/duration values). They are
- * reproduced verbatim rather than invented: filling in a company name, an email
- * or a court city would be fabricating a legal identity. Replace them in this
- * file only.
+ * Every bracketed placeholder from the earlier draft is filled in with the
+ * owner's own values: company name, contact email, phone, the three durations
+ * and the court city. Nothing is bracketed any more, and a test fails if a
+ * '[' ever reappears in this file's text.
  */
 
 import type { PublicRoute } from './publicRoutes';
@@ -23,6 +22,8 @@ export interface LegalDocument {
   title: string;
   /** Shown under the title; '' hides it. */
   updatedOn: string;
+  /** Entity identification lines, shown right under the update date. */
+  ownerLines?: string[];
   sections: LegalSection[];
 }
 
@@ -33,8 +34,9 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     {
       heading: 'من نحن',
       paragraphs: [
-        'الموقع: https://yourdaypartner.com',
-        '[اسم الشركة] («نحن») تشغّل منصة Your Day Partner لإدارة خدمات الأفراح، وتتيح لمزوّدي الخدمات إدارة منشآتهم وحجوزاتهم وعملائهم. للتواصل: [البريد الإلكتروني] — [رقم الهاتف].',
+        'مؤسسة محمود مصطفي عبد العال للبرمجيات — سجل تجاري رقم 105300100313096 — القاهرة («نحن»)',
+        'تشغّل منصة Your Day Partner لإدارة خدمات الأفراح، وتتيح لمزوّدي الخدمات إدارة منشآتهم وحجوزاتهم وعملائهم.',
+        'للتواصل: support@yourdaypartner.com — 01126264183.',
       ],
     },
     {
@@ -68,13 +70,13 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     {
       heading: 'مدة الاحتفاظ',
       paragraphs: [
-        'نحتفظ ببياناتك ما دام حسابك قائمًا. عند الحذف نحذف بياناتك خلال [٣٠] يومًا، ما لم يوجب القانون غير ذلك. تبقى الفواتير والسجلات المحاسبية للمدة التي يفرضها القانون.',
+        'نحتفظ ببياناتك ما دام حسابك قائمًا. عند الحذف نحذف بياناتك خلال ٣٠ يومًا، ما لم يوجب القانون غير ذلك. تبقى الفواتير والسجلات المحاسبية للمدة التي يفرضها القانون.',
       ],
     },
     {
       heading: 'حقوقك',
       paragraphs: [
-        'يمكنك طلب الاطلاع على بياناتك أو تصحيحها أو حذف حسابك أو الاعتراض على معالجة معينة، بمراسلتنا على [البريد الإلكتروني]. نرد خلال [١٥] يوم عمل.',
+        'يمكنك طلب الاطلاع على بياناتك أو تصحيحها أو حذف حسابك أو الاعتراض على معالجة معينة، بمراسلتنا على support@yourdaypartner.com. نرد خلال ١٥ يوم عمل.',
       ],
     },
     {
@@ -99,6 +101,10 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
 export const TERMS_DOCUMENT: LegalDocument = {
   title: 'شروط الاستخدام',
   updatedOn: '١٢ ديسمبر ٢٠٢٦',
+  ownerLines: [
+    'مؤسسة محمود مصطفي عبد العال للبرمجيات',
+    'سجل تجاري رقم 105300100313096 — القاهرة — مؤسسة فردية مسجلة بجمهورية مصر العربية',
+  ],
   sections: [
     {
       heading: '١. قبول الشروط',
@@ -156,7 +162,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
     {
       heading: '٨. حدود المسؤولية',
       paragraphs: [
-        'لا نتحمّل مسؤولية الأضرار غير المباشرة أو فقدان الأرباح الناتجة عن انقطاع الخدمة أو عن تعامل بين مزوّد وعميل. مسؤوليتنا الإجمالية لا تتجاوز قيمة اشتراكك في آخر [٣] أشهر.',
+        'لا نتحمّل مسؤولية الأضرار غير المباشرة أو فقدان الأرباح الناتجة عن انقطاع الخدمة أو عن تعامل بين مزوّد وعميل. مسؤوليتنا الإجمالية لا تتجاوز قيمة اشتراكك في آخر ٣ أشهر.',
       ],
     },
     {
@@ -167,12 +173,12 @@ export const TERMS_DOCUMENT: LegalDocument = {
     },
     {
       heading: '١٠. الملكية الفكرية',
-      paragraphs: ['الاسم والتصميم والكود ملك [اسم الشركة]. لا يجوز استخدامها دون إذن.'],
+      paragraphs: ['الاسم والتصميم والكود ملك مؤسسة محمود مصطفي عبد العال للبرمجيات. لا يجوز استخدامها دون إذن.'],
     },
     {
       heading: '١١. القانون الواجب التطبيق',
       paragraphs: [
-        'تخضع هذه الشروط لقوانين جمهورية مصر العربية، وتختص محاكم [القاهرة] بأي نزاع.',
+        'تخضع هذه الشروط لقوانين جمهورية مصر العربية، وتختص محاكم القاهرة بأي نزاع.',
       ],
     },
     {
