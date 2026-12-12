@@ -59,15 +59,23 @@ Cloudflare رفضت `wrangler.jsonc` لأنه بصيغة Workers لا Pages:
 
 `npm run build` محليًا بلا `CF_PAGES` لا يتأثر، فيبقى تطوير الوضع المحلي كما هو.
 
-## SPA routing
+## الروابط العميقة و F5: 404.html لا _redirects
 
-`public/_redirects`:
+`public/_redirects` كان يحمل `/*  /index.html  200`. رفضته Pages عند النشر:
 
 ```
-/*  /index.html  200
+Found invalid redirect lines: /*  /index.html  200
+Infinite loop detected in this rule and has been ignored.
 ```
 
-بدونه أي تحديث لصفحة داخلية (مثل `/bookings`) يعطي 404 على Pages.
+قاعدة مُتجاهَلة أسوأ من غيابها: النشر «ينجح»، ثم كل رابط داخلي وكل F5 يعيد 404.
+
+الآن: يُحذف `_redirects` تمامًا، ويُنتج البناء `dist/404.html` **نسخة مطابقة
+بايتًا** من `dist/index.html` (خطوة `node scripts/copy_spa_fallback.mjs` بعد
+`vite build`). سلوك Pages الموثّق أن يُخدم `404.html` للمسارات غير المطابقة،
+فيرسم الراوتر الشاشة الصحيحة وتبقى حالة HTTP صادقة.
+
+للتحقق بعد النشر: افتح `/bookings` ثم اضغط F5. يجب أن تظهر الشاشة نفسها.
 
 ## التحقق
 
@@ -83,7 +91,8 @@ Cloudflare رفضت `wrangler.jsonc` لأنه بصيغة Workers لا Pages:
 ```bash
 # نفس ما تفعله Pages
 CF_PAGES=1 npm ci && CF_PAGES=1 npm run build
-# النجاح: ✓ built in … ومجلد dist به 9 ملفات، ومنها _redirects
+# النجاح: ✓ built in … ثم [spa-fallback] dist/404.html ready
+#         ومجلد dist به index.html و 404.html و assets — وبلا _redirects
 ```
 
 للتحقق من أن الحزمة تحمل عنوان Core لا localhost:

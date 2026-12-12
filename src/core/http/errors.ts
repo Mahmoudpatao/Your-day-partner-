@@ -54,6 +54,20 @@ export class CoreError extends Error {
   /** Arabic message safe to render. Never the raw server string. */
   readonly messageAr: string;
   readonly retryable: boolean;
+  /**
+   * Core's own machine code, verbatim (`phone_already_registered`, `YD050`, …).
+   *
+   * `code` above is the *catalogue's* classification; it collapses many server
+   * codes into one behaviour. When the server sends something the catalogue does
+   * not know — a registration conflict, a Google-auth misconfiguration — this is
+   * the only faithful record of what it actually said. Purely additive: no
+   * existing code or name changes.
+   */
+  readonly serverCode?: string;
+  /** Core's own human message, verbatim. Shown when the catalogue has no copy. */
+  readonly serverMessage?: string;
+  /** HTTP status as received, when the failure came from a request. */
+  readonly status?: number;
 
   constructor(args: {
     code: CoreErrorCode;
@@ -63,6 +77,9 @@ export class CoreError extends Error {
     requestId?: string;
     details?: Record<string, unknown>;
     retryable?: boolean;
+    serverCode?: string;
+    serverMessage?: string;
+    status?: number;
   }) {
     // The JS `message` is the Arabic text so logging tools show something
     // meaningful; it never contains credentials because we never put any in.
@@ -75,6 +92,9 @@ export class CoreError extends Error {
     this.requestId = args.requestId;
     this.details = args.details;
     this.retryable = args.retryable ?? false;
+    this.serverCode = args.serverCode;
+    this.serverMessage = args.serverMessage;
+    this.status = args.status ?? args.httpStatus;
   }
 
   toJSON() {
@@ -87,6 +107,9 @@ export class CoreError extends Error {
       requestId: this.requestId,
       details: this.details,
       retryable: this.retryable,
+      serverCode: this.serverCode,
+      serverMessage: this.serverMessage,
+      status: this.status,
     };
   }
 }

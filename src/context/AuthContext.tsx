@@ -20,6 +20,15 @@ import { syncFromCore } from '../core/sync/coreDataSync';
 import { translateCorePermissions } from '../core/auth/permissions';
 import type { CoreSessionUser } from '../core/http/sessionStore';
 import { CoreError } from '../core/http/errors';
+import type { ProviderSignupRequest } from '../core/contracts/registration';
+import { describeSignupFailure } from '../core/contracts/registration';
+import { describeGoogleFailure } from '../core/auth/googleAuth';
+import {
+  resolveSubscriptionStatus,
+  remainingDays,
+  shouldShowExpiryNotice,
+  type ResolvedSubscriptionStatus,
+} from '../core/subscription/subscriptionStatus';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -36,7 +45,7 @@ interface AuthContextType {
   isTaxEnabled: boolean;
   // SaaS Subscription Context
   currentSubscription: BusinessSubscription | null;
-  effectiveSubscriptionStatus: SubscriptionStatus;
+  effectiveSubscriptionStatus: ResolvedSubscriptionStatus;
   currentPlan: SubscriptionPlan | null;
   remainingTrialDays: number;
   daysUntilRenewal: number;
@@ -55,6 +64,21 @@ interface AuthContextType {
    * the HTTP layer and discarded.
    */
   login: (email: string, password?: string) => Promise<boolean>;
+  /**
+   * Create a provider account through Core's registration endpoint.
+   *
+   * Resolves to null on success. On failure returns the sentence to show — the
+   * server's own code and message included — so the screen never invents one and
+   * never silently does nothing.
+   */
+  registerProvider: (payload: ProviderSignupRequest) => Promise<string | null>;
+  /**
+   * Sign in with a Google id_token already obtained from Google's popup.
+   *
+   * Resolves to null on success; otherwise the sentence to show, including Core's
+   * own code (`YD050` = Google client id not configured on the service).
+   */
+  loginWithGoogle: (idToken: string) => Promise<string | null>;
   /** True when the ERP is a client of the real Core service. */
   isCoreHttpMode: boolean;
   /** False while the boot session restore is still running. */
@@ -371,6 +395,89 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
 
+  /**
+   * Provider self-registration.
+   *
+   * Registration is not login: it goes to Core's register endpoint and, on
+   * success, deliberately stays on the sign-in screen. Anything else would be the
+   * client asserting a session Core never granted.
+   */
+  const registerProvider = async (payload: ProviderSignupRequest): Promise<string | null> => {
+    setLastAuthError(null);
+
+    if (!isCoreHttpMode || !coreHttpGateway) {
+      return 'إنشاء حساب مزود جديد يحتاج خدمة Core. هذا البناء يعمل في الوضع المحلي.';
+    }
+
+    try {
+      await coreHttpGateway.signupProvider(payload);
+      return null;
+    } catch (err) {
+      const described = describeSignupFailure(
+        err instanceof CoreError
+          ? {
+              status: err.status,
+              serverCode: err.serverCode,
+              serverMessage: err.serverMessage,
+              messageAr: err.messageAr,
+              code: err.code,
+            }
+          : {}
+      );
+      setLastAuthError(
+        err instanceof CoreError
+          ? err
+          : new CoreError({
+              code: 'SERVER_ERROR',
+              behavior: 'retry_same_key',
+              messageAr: described,
+              retryable: true,
+            })
+      );
+      return described;
+    }
+  };
+
+  /**
+   * Google sign-in: Core validates the token and returns a session. The client
+   * never decodes the token for authorization and never assumes a role.
+   */
+  const loginWithGoogle = async (idToken: string): Promise<string | null> => {
+    setLastAuthError(null);
+
+    if (!isCoreHttpMode || !coreHttpGateway) {
+      return 'الدخول بجوجل يحتاج خدمة Core. هذا البناء يعمل في الوضع المحلي.';
+    }
+
+    try {
+      const user = await coreHttpGateway.loginStaffWithGoogle(idToken);
+      applyCoreSession(user);
+      try {
+        await syncFromCore();
+      } catch (syncErr) {
+        console.warn('[core-sync] initial sync after Google login failed', syncErr);
+      }
+      return null;
+    } catch (err) {
+      const described = describeGoogleFailure(
+        err instanceof CoreError
+          ? { status: err.status, code: err.serverCode, message: err.serverMessage }
+          : {}
+      );
+      setLastAuthError(
+        err instanceof CoreError
+          ? err
+          : new CoreError({
+              code: 'SERVER_ERROR',
+              behavior: 'retry_same_key',
+              messageAr: described,
+              retryable: true,
+            })
+      );
+      return described;
+    }
+  };
+
   const login = async (email: string, password?: string): Promise<boolean> => {
     setLastAuthError(null);
 
@@ -476,17 +583,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const role = currentUser?.role;
 
   // Subscription computed state
-  const effectiveSubscriptionStatus: SubscriptionStatus = currentSubscription
-    ? subscriptionStorage.getEffectiveSubscriptionStatus(currentSubscription)
-    : 'expired';
+  /**
+   * Resolved by one pure function (src/core/subscription/subscriptionStatus.ts).
+   *
+   * The old expression turned "no subscription record" into 'expired', so a new
+   * account on real Core was told its trial had ended the moment it signed in.
+   * Unknown is now its own state and the banner only fires on a real 'expired'
+   * reported by the service — using `period_end`, never period_start + trial_days.
+   */
+  const effectiveSubscriptionStatus: ResolvedSubscriptionStatus = resolveSubscriptionStatus(
+    currentSubscription
+      ? {
+          status: currentSubscription.status,
+          currentPeriodEnd: currentSubscription.currentPeriodEnd,
+          trialEndDate: currentSubscription.trialEndDate,
+          gracePeriodDays: subscriptionStorage.getPlatformConfig().gracePeriodDays,
+        }
+      : null
+  );
 
   const currentPlan = currentSubscription
     ? subscriptionStorage.getPlanById(currentSubscription.planId) || null
     : null;
 
-  const remainingTrialDays = currentSubscription
-    ? subscriptionStorage.getRemainingTrialDays(currentSubscription)
-    : 0;
+  const remainingTrialDays = remainingDays(
+    currentSubscription
+      ? {
+          status: currentSubscription.status,
+          currentPeriodEnd: currentSubscription.currentPeriodEnd,
+          trialEndDate: currentSubscription.trialEndDate,
+        }
+      : null
+  );
 
   const daysUntilRenewal = currentSubscription
     ? subscriptionStorage.getDaysUntilRenewal(currentSubscription)
@@ -530,11 +658,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         daysUntilRenewal,
         isTrial: effectiveSubscriptionStatus === 'trial',
         isSubscriptionActive: effectiveSubscriptionStatus === 'active',
-        isSubscriptionExpired: effectiveSubscriptionStatus === 'expired',
+        isSubscriptionExpired: shouldShowExpiryNotice(effectiveSubscriptionStatus),
         marketplaceStatus: currentSubscription?.marketplaceConnectionStatus || 'not_connected',
         updateMarketplaceConnection,
         refreshSubscription,
         login,
+        registerProvider,
+        loginWithGoogle,
         logout,
         selectBusiness,
         selectBranch,

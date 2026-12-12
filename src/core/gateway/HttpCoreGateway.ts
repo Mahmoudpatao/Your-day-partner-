@@ -56,6 +56,7 @@ import {
   type WireAmount,
 } from '../http/adapters';
 import { UuidUtils } from '../../utils/uuid';
+import type { ProviderSignupRequest, ProviderSignupResult } from '../contracts/registration';
 
 /** Shape returned by POST /auth/staff/login and /auth/refresh. */
 interface LoginResponse {
@@ -715,6 +716,53 @@ export class HttpCoreGateway implements CoreGateway {
   }
 
   // -------------------------------------------------------------------
+  // 8b. Provider self-registration
+  // -------------------------------------------------------------------
+
+  /**
+   * POST /auth/providers/register.
+   *
+   * Registration is its own endpoint. The sign-up screen used to call
+   * `loginStaff` here, so a new provider always received 401 invalid_credentials
+   * — which the screen then swallowed, making the button look dead.
+   *
+   * Never logs in on success: Core returns the created ids, and the person still
+   * signs in. Returning a session here would mean guessing that Core issued one.
+   */
+  async signupProvider(payload: ProviderSignupRequest): Promise<ProviderSignupResult> {
+    const body = {
+      providerName: payload.providerName,
+      businessName: payload.businessName,
+      businessType: payload.businessType,
+      ownerName: payload.ownerName,
+      email: payload.email.trim().toLowerCase(),
+      phone: normalisePhone(payload.phone),
+      password: payload.password,
+    };
+
+    const res = await this.http.post<{
+      providerId?: string;
+      businessId?: string;
+      status?: 'active' | 'pending';
+    }>('/auth/providers/register', body, { skipAuth: true });
+
+    if (!res?.providerId) {
+      throw new CoreError({
+        code: 'SERVER_ERROR',
+        behavior: 'retry_same_key',
+        messageAr: 'استجابة غير متوقعة من الخدمة عند إنشاء الحساب. يرجى المحاولة مرة أخرى.',
+        retryable: true,
+      });
+    }
+
+    return {
+      providerId: res.providerId,
+      businessId: res.businessId ?? '',
+      status: res.status,
+    };
+  }
+
+  // -------------------------------------------------------------------
   // 9. Session lifecycle (called by AuthContext)
   // -------------------------------------------------------------------
 
@@ -737,6 +785,42 @@ export class HttpCoreGateway implements CoreGateway {
         code: 'SERVER_ERROR',
         behavior: 'retry_same_key',
         messageAr: 'استجابة غير متوقعة من الخدمة. يرجى المحاولة مرة أخرى.',
+        retryable: true,
+      });
+    }
+
+    this.session.setSession(
+      {
+        accessToken: res.accessToken ?? '',
+        refreshToken: res.refreshToken,
+        expiresAt: res.expiresAt,
+      },
+      user
+    );
+    return user;
+  }
+
+  /**
+   * POST /auth/staff/google with the id_token Google issued.
+   *
+   * Same response shape as password login, so the session is established by the
+   * same code path. A refusal surfaces Core's own code — `YD050` (client id not
+   * configured) is a deployment fault and must be said, not hidden behind
+   * "try again".
+   */
+  async loginStaffWithGoogle(idToken: string): Promise<CoreSessionUser> {
+    const res = await this.http.post<LoginResponse>(
+      '/auth/staff/google',
+      { idToken },
+      { skipAuth: true }
+    );
+
+    const user = this.resolveProfile(res);
+    if (!user) {
+      throw new CoreError({
+        code: 'SERVER_ERROR',
+        behavior: 'retry_same_key',
+        messageAr: 'استجابة غير متوقعة من خدمة الدخول بجوجل. يرجى المحاولة مرة أخرى.',
         retryable: true,
       });
     }

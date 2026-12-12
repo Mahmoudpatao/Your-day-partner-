@@ -34,6 +34,32 @@ function extractServerCode(body: unknown): string | null {
   return null;
 }
 
+/**
+ * Pull a human message out of a Core error body, defensively.
+ *
+ * Shown only when the catalogue has no entry for the server's code — i.e. when
+ * the alternative is a generic "something went wrong" that hides the only
+ * actionable sentence the server sent. Catalogue copy still wins wherever it
+ * exists, so existing behaviour is unchanged for every known code.
+ */
+function extractServerMessage(body: unknown): string | undefined {
+  if (!body) return undefined;
+  if (typeof body === 'string') return body.trim() || undefined;
+  if (typeof body !== 'object') return undefined;
+  const b = body as Record<string, unknown>;
+  for (const field of ['message', 'detail', 'error_description', 'title']) {
+    const v = b[field];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  const nested = b.error;
+  if (typeof nested === 'string' && nested.trim()) return nested.trim();
+  if (nested && typeof nested === 'object') {
+    const nm = (nested as Record<string, unknown>).message;
+    if (typeof nm === 'string' && nm.trim()) return nm.trim();
+  }
+  return undefined;
+}
+
 function extractRequestId(body: unknown, headerValue?: string | null): string | undefined {
   if (headerValue) return headerValue;
   if (!body || typeof body !== 'object') return undefined;
@@ -137,7 +163,12 @@ export function mapHttpError(args: {
 
   const parsed: CoreErrorPayload | null =
     body && typeof body === 'object' ? (body as CoreErrorPayload) : null;
-  void parsed; // server messages intentionally unused for rendering
+  void parsed;
+
+  // Catalogue copy wins for known codes. For an unknown code the server's own
+  // sentence is the only faithful explanation there is, so it is carried on the
+  // error (never substituted into messageAr) and rendered by the caller.
+  const serverMessage = extractServerMessage(body);
 
   return new CoreError({
     code: entry.code,
@@ -147,6 +178,9 @@ export function mapHttpError(args: {
     requestId: extractRequestId(body, args.requestIdHeader),
     details: extractDetails(body),
     retryable: entry.retryable,
+    serverCode: serverCode ?? undefined,
+    serverMessage,
+    status,
   });
 }
 
