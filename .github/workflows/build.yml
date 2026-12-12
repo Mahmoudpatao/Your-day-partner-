@@ -28,11 +28,9 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
-      - name: Test
-        run: npx vitest run
-
       # CF_PAGES=1 makes the build enforce the deployment guard, exactly as it
-      # does on Cloudflare. A missing Core origin fails here, not in production.
+      # does on Cloudflare. A missing Core origin — or a missing Google client
+      # id — fails here, not in production.
       - name: Build (Cloudflare-equivalent)
         run: npm run build
         env:
@@ -40,9 +38,27 @@ jobs:
           VITE_CORE_MODE: http
           VITE_CORE_BASE_URL: https://api.yourdaypartner.com
 
+      # The test suite runs *after* the build on purpose: three checks read
+      # dist/ (the demo identity names, the removed panel text, and the Google
+      # client id in the bundle) and skip when it is absent. Running them before
+      # the build would silently turn those checks into no-ops in CI.
+      - name: Test
+        run: npx vitest run
+
+      # The expected output, asserted rather than described. `_redirects` is NOT
+      # expected — it was removed because Pages rejected its rule ("Infinite loop
+      # detected"); the SPA fallback is dist/404.html. An earlier version of this
+      # step still demanded `_redirects`, which failed every run for eight merges
+      # while the code was fine. The step now checks the files that must exist and
+      # fails on the ones that must not.
       - name: Verify output
         run: |
           test -f dist/index.html
-          test -f dist/_redirects
+          test -f dist/404.html
+          test ! -e dist/_redirects
+          cmp dist/index.html dist/404.html
+          node scripts/check_production_env.mjs
+          node scripts/check_built_screens.mjs
+          node scripts/check_auth_view_source.mjs
           du -sh dist
           find dist -type f | wc -l
