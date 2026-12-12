@@ -12,37 +12,62 @@
  * **201 `{ provider }` with no token**. Registration therefore creates an
  * account and hands the person to the sign-in screen; it never authenticates.
  *
+ * The jsonb keys are fixed by fn_register_provider (schema-halls-v1.sql ~2232):
+ *
+ *   providerName                    required — btrim with no coalesce, so a blank
+ *                                   or missing value fails the whole call
+ *   legalName  phone  email         optional (email is lowercased server-side)
+ *   city  address                   optional
+ *   commercialRegistrationNumber    optional
+ *   taxRegistrationNumber           optional
+ *
+ * There is no ownerName, businessName or businessType in the contract. Core
+ * creates a **provider only** — no business, no branch, no listing — so the
+ * screen must not promise one. Sending invented keys would not fail loudly; they
+ * would simply be ignored, and the person would wonder where their business went.
+ *
+ * A trial subscription is created automatically (first plan with trial_days > 0,
+ * today → today + trial_days). If no such plan exists Core answers YD043.
+ *
  * It is also not `/auth/staff/login`: the screen that called that was reporting a
  * 401 as "the button does nothing".
  */
 
-import type { BusinessType } from '../../types';
-
+/**
+ * Exactly the keys fn_register_provider reads, plus `ownerPassword`.
+ *
+ * No `ownerName`, `businessName` or `businessType`: they are not in the contract.
+ */
 export interface ProviderSignupRequest {
-  /** The trade name the customer sees. */
+  /** Required. btrim without coalesce — blank fails the call. */
   providerName: string;
-  /** The owner's full name; becomes the staff display name. */
-  ownerName: string;
-  email: string;
-  phone: string;
+  /** Split off by routes.mjs and hashed before the function sees the payload. */
   password: string;
-  /** First business created under the provider. */
-  businessName: string;
-  businessType: BusinessType;
+
+  legalName?: string;
+  phone?: string;
+  email?: string;
+  city?: string;
+  address?: string;
+  commercialRegistrationNumber?: string;
+  taxRegistrationNumber?: string;
 }
 
 export interface ProviderSignupResult {
   providerId: string;
-  /**
-   * Empty: Core's reply carries the provider only. The tenant's business id is
-   * not invented here — the screen signs in afterwards and reads the real one
-   * from the session.
-   */
-  businessId: string;
 }
+
+/** Shown after a 201. Core created a provider — nothing else yet. */
+export const SIGNUP_SUCCESS_MESSAGE_AR =
+  'تم إنشاء حساب المزوّد — أكمل بيانات المنشأة من لوحة التحكم.';
 
 /** Core's error name for "this email already has an account". */
 export const ACCOUNT_EXISTS_CODE = 'ACCOUNT_EXISTS';
+/** Core: no trial plan exists, so no subscription could be created. */
+export const NO_TRIAL_PLAN_CODE = 'YD043';
+export const NO_TRIAL_PLAN_MESSAGE_AR =
+  'لا توجد خطة تجريبية مُعرَّفة على الخدمة، فلم يُنشأ اشتراك (YD043). ' +
+  'تواصل مع مسؤول الخدمة لتفعيل خطة تجريبية ثم أعد المحاولة.';
 export const ACCOUNT_EXISTS_MESSAGE_AR = 'الحساب موجود بالفعل. سجّل الدخول بهذا البريد بدلًا من إنشاء حساب جديد.';
 
 /**
@@ -67,6 +92,7 @@ export function describeSignupFailure(err: {
     const code = err.serverCode ? ` (${err.serverCode})` : '';
     return `${serverSaid}${code}`;
   }
+  if (err.serverCode === NO_TRIAL_PLAN_CODE) return NO_TRIAL_PLAN_MESSAGE_AR;
   if (err.status === 409 || err.serverCode === 'email_already_registered') {
     return ACCOUNT_EXISTS_MESSAGE_AR;
   }

@@ -3,95 +3,23 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Crown,
   Lock,
+  MapPin,
+  FileText,
   Mail,
   ArrowLeft,
   Building2,
   Sparkles,
   CheckCircle2,
   Phone,
-  User,
   ShieldCheck,
-  Palette,
-  Scissors,
-  Music,
-  Car,
-  Flower2,
-  Gem,
-  Check,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Input } from '../common/FormInputs';
 import { CANONICAL_REGISTRATION_ACTIVITIES } from '../../data/modulesMeta';
-import { BusinessType } from '../../types';
 import { storage } from '../../services/storage';
 import { GoogleSignInButton } from '../auth/GoogleSignInButton';
-
-// Sector specific metadata for the 9 canonical wedding sectors
-interface SectorCardInfo {
-  id: BusinessType;
-  title: string;
-  shortDesc: string;
-  icon: React.FC<{ className?: string }>;
-}
-
-const WEDDING_SECTORS: SectorCardInfo[] = [
-  {
-    id: 'wedding_hall',
-    title: 'قاعات الزفاف',
-    shortDesc: 'حجوزات القاعات، السعة، وباقات الضيافة',
-    icon: Building2,
-  },
-  {
-    id: 'dresses',
-    title: 'فساتين الزفاف',
-    shortDesc: 'المقاسات، البروفات، وإدارة التأجير والبيع',
-    icon: Sparkles,
-  },
-  {
-    id: 'suits',
-    title: 'بدل الزفاف',
-    shortDesc: 'بدلات العريس الرسمية، الخياطة والتعديل',
-    icon: User,
-  },
-  {
-    id: 'dj',
-    title: 'دي جي والصوتيات',
-    shortDesc: 'تجهيزات الصوت والإضاءة وقوائم الحفلات',
-    icon: Music,
-  },
-  {
-    id: 'cars',
-    title: 'سيارات الزفاف',
-    shortDesc: 'أسطول السيارات الفاخرة والسائقين وخطوط السير',
-    icon: Car,
-  },
-  {
-    id: 'makeup',
-    title: 'التجميل والميكاب',
-    shortDesc: 'مواعيد تجهيز العروس وباقات الميك اب',
-    icon: Palette,
-  },
-  {
-    id: 'barber',
-    title: 'الحلاقة وتجهيز العريس',
-    shortDesc: 'باقات يوم الزفاف، العناية بالبشرة والحلاقة',
-    icon: Scissors,
-  },
-  {
-    id: 'flowers',
-    title: 'الزهور والكوشة',
-    shortDesc: 'مسكات العرائس، تزيين القاعات وتنسيق الورود',
-    icon: Flower2,
-  },
-  {
-    id: 'accessories',
-    title: 'مجوهرات وإكسسوارات العروس',
-    shortDesc: 'أطقم المجوهرات، التيجان، الطرح والساعات الفاخرة',
-    icon: Gem,
-  },
-];
 
 export const AuthView: React.FC = () => {
   const { login, registerProvider, switchUser, selectBusiness, lastAuthError, isCoreHttpMode } =
@@ -111,10 +39,12 @@ export const AuthView: React.FC = () => {
 
   // Register form state (canonical contracts preserved 100%)
   const [regProviderName, setRegProviderName] = useState('');
-  const [regFullName, setRegFullName] = useState('');
+  const [regLegalName, setRegLegalName] = useState('');
+  const [regCity, setRegCity] = useState('');
+  const [regCrNumber, setRegCrNumber] = useState('');
+  const [regTaxNumber, setRegTaxNumber] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
-  const [regBusinessType, setRegBusinessType] = useState<BusinessType>('wedding_hall');
   const [regPassword, setRegPassword] = useState('');
   const [regError, setRegError] = useState('');
   const [regSuccess, setRegSuccess] = useState('');
@@ -153,24 +83,18 @@ export const AuthView: React.FC = () => {
     setRegError('');
     setRegSuccess('');
 
+    // providerName is the one required key in fn_register_provider (btrim with no
+    // coalesce), so it is the one thing that must not be blank.
     if (!regProviderName.trim()) {
-      setRegError('يرجى إدخال اسم منشأة أو مجموعة خدمات الزفاف.');
-      return;
-    }
-    if (!regFullName.trim()) {
-      setRegError('يرجى إدخال اسم المدير أو المالك المسؤول.');
-      return;
-    }
-    if (!regEmail.trim()) {
-      setRegError('يرجى إدخال البريد الإلكتروني المهني.');
-      return;
-    }
-    if (!regPhone.trim()) {
-      setRegError('يرجى إدخال رقم الهاتف المحمول.');
+      setRegError('يرجى إدخال اسم المزوّد — وهو الحقل الوحيد الإجباري.');
       return;
     }
     if (regPassword.length < 8) {
       setRegError('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
+      return;
+    }
+    if (regEmail.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(regEmail.trim())) {
+      setRegError('صيغة البريد الإلكتروني غير صحيحة.');
       return;
     }
 
@@ -181,12 +105,13 @@ export const AuthView: React.FC = () => {
       // message — so the button can never look unresponsive.
       const failure = await registerProvider({
         providerName: regProviderName.trim(),
-        ownerName: regFullName.trim(),
-        email: regEmail.trim(),
-        phone: regPhone.trim(),
         password: regPassword,
-        businessName: regProviderName.trim(),
-        businessType: regBusinessType,
+        ...(regLegalName.trim() ? { legalName: regLegalName.trim() } : {}),
+        ...(regEmail.trim() ? { email: regEmail.trim() } : {}),
+        ...(regPhone.trim() ? { phone: regPhone.trim() } : {}),
+        ...(regCity.trim() ? { city: regCity.trim() } : {}),
+        ...(regCrNumber.trim() ? { commercialRegistrationNumber: regCrNumber.trim() } : {}),
+        ...(regTaxNumber.trim() ? { taxRegistrationNumber: regTaxNumber.trim() } : {}),
       });
 
       if (failure) {
@@ -196,7 +121,9 @@ export const AuthView: React.FC = () => {
 
       // Registration created the account; it did not sign anyone in. Say so and
       // move to the sign-in form with the email already filled.
-      setRegSuccess('تم إنشاء حساب المنشأة. سجّل الدخول بالبريد وكلمة المرور لبدء العمل.');
+      setRegSuccess(
+        'تم إنشاء حساب المزوّد مع اشتراك تجريبي — أكمل بيانات المنشأة من لوحة التحكم بعد الدخول.'
+      );
       setEmail(regEmail.trim());
       setPassword('');
       setRegPassword('');
@@ -423,67 +350,21 @@ export const AuthView: React.FC = () => {
                   {/* Form Container */}
                   <form onSubmit={handleRegisterSubmit} className="p-5 sm:p-7 space-y-6">
                     {/* ------------------------------------------------ */}
-                    {/* SECTION 1: 9-SECTOR INTERACTIVE GRID (HIGHLIGHT) */}
+                    {/* What this form creates — Core makes a provider only. */}
                     {/* ------------------------------------------------ */}
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <label className="block text-xs font-bold text-[#1E293B]">
-                          اختر نوع نشاطك في عالم الأعراس <span className="text-rose-600">*</span>
-                        </label>
-                        <span className="text-[11px] text-[#64748B]">9 قطاعات متخصصة</span>
-                      </div>
-
-                      {/* Responsive Grid: 2 columns on mobile, 3 columns on tablet/desktop */}
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                        {WEDDING_SECTORS.map((sec) => {
-                          const IconComp = sec.icon;
-                          const isSelected = regBusinessType === sec.id;
-                          return (
-                            <button
-                              key={sec.id}
-                              type="button"
-                              onClick={() => setRegBusinessType(sec.id)}
-                              className={`relative p-3 rounded-[14px] border text-start transition-all cursor-pointer flex flex-col justify-between min-h-[92px] ${
-                                isSelected
-                                  ? 'bg-[#F3EAFA] border-[#582F8E] text-[#582F8E] shadow-[0_4px_16px_rgba(88,47,142,0.12)] ring-1 ring-[#582F8E]'
-                                  : 'bg-white border-[#E2E8F0] hover:border-[#582F8E]/40 text-[#1E293B]'
-                              }`}
-                            >
-                              <div className="flex items-start justify-between gap-1 w-full">
-                                <div
-                                  className={`w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 ${
-                                    isSelected ? 'bg-[#582F8E] text-white shadow-2xs' : 'bg-[#F5F5F5] text-[#64748B]'
-                                  }`}
-                                >
-                                  <IconComp className="w-4 h-4" />
-                                </div>
-                                {isSelected && (
-                                  <span className="w-5 h-5 rounded-full bg-[#582F8E] text-white flex items-center justify-center shrink-0">
-                                    <Check className="w-3 h-3" />
-                                  </span>
-                                )}
-                              </div>
-
-                              <div className="mt-2">
-                                <div className="text-xs font-bold block truncate">{sec.title}</div>
-                                <div className="text-[10px] text-[#64748B] line-clamp-1 mt-0.5 font-medium">
-                                  {sec.shortDesc}
-                                </div>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    <p className="text-[11px] text-[#64748B] leading-relaxed bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] p-2.5">
+                      هذه الخطوة تُنشئ <span className="font-bold text-[#1E293B]">حساب المزوّد</span> فقط،
+                      مع اشتراك تجريبي تلقائي. بيانات المنشأة والفرع تُكمل من لوحة التحكم بعد الدخول.
+                    </p>
 
                     {/* ------------------------------------------------ */}
                     {/* SECTION 2: CANONICAL REGISTRATION DETAILS        */}
                     {/* ------------------------------------------------ */}
                     <div className="space-y-3.5 pt-4 border-t border-[#E2E8F0]">
-                      <div className="text-xs font-bold text-[#1E293B]">بيانات المنشأة والمسؤول الأساسية</div>
+                      <div className="text-xs font-bold text-[#1E293B]">بيانات حساب المزوّد</div>
 
                       <Input
-                        label="اسم منشأة أو مجموعة خدمات الزفاف *"
+                        label="اسم المزوّد *"
                         required
                         value={regProviderName}
                         onChange={(e) => setRegProviderName(e.target.value)}
@@ -491,35 +372,59 @@ export const AuthView: React.FC = () => {
                         icon={<Building2 className="w-4 h-4" />}
                       />
 
+                      <Input
+                        label="الاسم القانوني (اختياري)"
+                        value={regLegalName}
+                        onChange={(e) => setRegLegalName(e.target.value)}
+                        placeholder="كما هو في السجل التجاري"
+                        icon={<FileText className="w-4 h-4" />}
+                      />
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                         <Input
-                          label="اسم المدير / المالك المسؤول *"
-                          required
-                          value={regFullName}
-                          onChange={(e) => setRegFullName(e.target.value)}
-                          placeholder="الاسم الكامل"
-                          icon={<User className="w-4 h-4" />}
-                        />
-                        <Input
-                          label="رقم الهاتف المحمول *"
-                          required
+                          label="رقم الهاتف المحمول"
                           value={regPhone}
                           onChange={(e) => setRegPhone(e.target.value)}
                           placeholder="+20 100 000 0000"
                           dir="ltr"
                           icon={<Phone className="w-4 h-4" />}
                         />
+                        <Input
+                          label="المدينة"
+                          value={regCity}
+                          onChange={(e) => setRegCity(e.target.value)}
+                          placeholder="القاهرة"
+                          icon={<MapPin className="w-4 h-4" />}
+                        />
                       </div>
 
                       <Input
-                        label="البريد الإلكتروني المهني *"
+                        label="البريد الإلكتروني المهني"
                         type="email"
-                        required
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
                         placeholder="admin@laylatelomr.eg"
                         icon={<Mail className="w-4 h-4" />}
                       />
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <Input
+                          label="رقم السجل التجاري"
+                          value={regCrNumber}
+                          onChange={(e) => setRegCrNumber(e.target.value)}
+                          placeholder="اختياري"
+                          dir="ltr"
+                          icon={<FileText className="w-4 h-4" />}
+                        />
+                        <Input
+                          label="الرقم الضريبي"
+                          value={regTaxNumber}
+                          onChange={(e) => setRegTaxNumber(e.target.value)}
+                          placeholder="اختياري"
+                          dir="ltr"
+                          icon={<FileText className="w-4 h-4" />}
+                        />
+                      </div>
 
                       <Input
                         label="كلمة مرور حساب المالك *"

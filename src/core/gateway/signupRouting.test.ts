@@ -1,10 +1,14 @@
 /**
- * The sign-up screen must reach Core's registration endpoint — never login.
+ * Provider registration — contract pinned to fn_register_provider.
  *
- * Reported symptom: the button did nothing and the console showed
- * POST /auth/staff/login. This test drives the real HttpCoreGateway and asserts
- * on the URL that leaves the client, because that is exactly the evidence the
- * browser gave us.
+ * Verified against Core: POST /providers (routes.mjs ~1533), body = the jsonb
+ * that fn_register_provider(p_payload, p_password_hash) reads
+ * (schema-halls-v1.sql ~2232), plus `ownerPassword`, which the route splits off
+ * before the function sees it.
+ *
+ * The reporting symptom was a button that did nothing, with POST
+ * /auth/staff/login in the console. This test asserts on the URL and body that
+ * actually leave the client.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -14,8 +18,11 @@ import { SessionStore } from '../http/sessionStore';
 import { resolveCoreConfig } from '../http/config';
 import { CoreError } from '../http/errors';
 import { createFakeFetch, jsonResponse, TEST_BASE_URL } from '../http/testUtils';
-import type { ProviderSignupRequest } from '../contracts/registration';
-import { describeSignupFailure } from '../contracts/registration';
+import {
+  describeSignupFailure,
+  SIGNUP_SUCCESS_MESSAGE_AR,
+  type ProviderSignupRequest,
+} from '../contracts/registration';
 
 function build(response: { status?: number; body: unknown }) {
   const { fetchImpl, requests } = createFakeFetch([
@@ -32,20 +39,16 @@ function build(response: { status?: number; body: unknown }) {
 
 const payload: ProviderSignupRequest = {
   providerName: 'مجموعة ليلة العمر',
-  ownerName: 'أحمد محمود',
+  legalName: 'ليلة العمر للخدمات',
   email: 'Owner@Example.COM',
   phone: '+20 100 000 0001',
+  city: 'القاهرة',
   password: 'Secret#12345',
-  businessName: 'مجموعة ليلة العمر',
-  businessType: 'wedding_hall',
 };
 
 describe('registration routing', () => {
   it('posts to /providers, not /auth/staff/login', async () => {
-    const { gw, requests } = build({
-      status: 201,
-      body: { provider: { id: 'prov-1', name: 'مجموعة ليلة العمر' } },
-    });
+    const { gw, requests } = build({ status: 201, body: { provider: { id: 'prov-1' } } });
 
     const result = await gw.signupProvider(payload);
 
@@ -56,8 +59,8 @@ describe('registration routing', () => {
   });
 
   it('sends the password as ownerPassword — the name Core destructures', async () => {
-    // Core does `const { ownerPassword, ...rest } = body`, so `password` would
-    // leave ownerPassword undefined and the owner would exist with no credential.
+    // Core does `const { ownerPassword, ...rest } = body`. `password` would leave
+    // ownerPassword undefined and the provider would exist with no credential.
     const { gw, requests } = build({ status: 201, body: { provider: { id: 'prov-1' } } });
 
     await gw.signupProvider(payload);
@@ -67,7 +70,36 @@ describe('registration routing', () => {
     expect(body).not.toHaveProperty('password');
   });
 
-  it('normalises the email and the phone before sending', async () => {
+  it('sends only the keys fn_register_provider reads', async () => {
+    const { gw, requests } = build({ status: 201, body: { provider: { id: 'prov-1' } } });
+
+    await gw.signupProvider(payload);
+
+    const body = requests[0].body as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(
+      [
+        'city',
+        'email',
+        'legalName',
+        'ownerPassword',
+        'phone',
+        'providerName',
+      ].sort()
+    );
+  });
+
+  it('never sends ownerName, businessName or businessType — they are not in the contract', async () => {
+    const { gw, requests } = build({ status: 201, body: { provider: { id: 'prov-1' } } });
+
+    await gw.signupProvider(payload);
+
+    const body = requests[0].body as Record<string, unknown>;
+    expect(body).not.toHaveProperty('ownerName');
+    expect(body).not.toHaveProperty('businessName');
+    expect(body).not.toHaveProperty('businessType');
+  });
+
+  it('normalises email to lowercase and strips phone spaces', async () => {
     const { gw, requests } = build({ status: 201, body: { provider: { id: 'prov-1' } } });
 
     await gw.signupProvider(payload);
@@ -77,16 +109,13 @@ describe('registration routing', () => {
     expect(body.phone).toBe('+201000000001');
   });
 
-  it('a 409 surfaces as a CoreError carrying the server code and status', async () => {
-    const { gw } = build({
-      status: 409,
-      body: { code: 'email_already_registered', message: 'an account uses this email' },
-    });
+  it('omits optional fields instead of sending empty strings', async () => {
+    const { gw, requests } = build({ status: 201, body: { provider: { id: 'prov-1' } } });
 
-    await expect(gw.signupProvider(payload)).rejects.toMatchObject({
-      status: 409,
-      serverCode: 'email_already_registered',
-    });
+    await gw.signupProvider({ providerName: 'مزود', password: 'Secret#12345' });
+
+    const body = requests[0].body as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(['ownerPassword', 'providerName']);
   });
 
   it('a 201 without a provider id is a failure, not a fake success', async () => {
@@ -95,29 +124,36 @@ describe('registration routing', () => {
     await expect(gw.signupProvider(payload)).rejects.toBeInstanceOf(CoreError);
   });
 
-  it('does not sign anyone in: Core sends no token and no session is written', async () => {
+  it('does not sign anyone in: 201 { provider } carries no token', async () => {
     const { gw } = build({ status: 201, body: { provider: { id: 'prov-1' } } });
 
     await gw.signupProvider(payload);
 
-    // 201 { provider } deliberately carries no access token.
     expect(await gw.getCurrentSession()).toBeNull();
+  });
+
+  it('a 409 surfaces Core’s status and code on the error', async () => {
+    const { gw } = build({
+      status: 409,
+      body: { code: 'provider_exists', message: 'an account uses this email' },
+    });
+
+    await expect(gw.signupProvider(payload)).rejects.toMatchObject({
+      status: 409,
+      serverCode: 'provider_exists',
+    });
   });
 });
 
-describe('a 409 is shown as Core wrote it', () => {
+describe('a 409 or 400 is shown in Core’s own words', () => {
   it('keeps the server sentence verbatim, with its code', async () => {
     const { gw } = build({
       status: 409,
-      body: {
-        code: 'provider_exists',
-        message: 'يوجد مزود بنفس السجل التجاري',
-      },
+      body: { code: 'provider_exists', message: 'يوجد مزود بنفس السجل التجاري' },
     });
 
     const err = await gw.signupProvider(payload).catch((e) => e);
 
-    expect(err).toBeInstanceOf(CoreError);
     const shown = describeSignupFailure({
       status: err.status,
       serverCode: err.serverCode,
@@ -127,7 +163,29 @@ describe('a 409 is shown as Core wrote it', () => {
     expect(shown).toContain('provider_exists');
   });
 
+  it('keeps a 400 validation sentence too', () => {
+    const shown = describeSignupFailure({
+      status: 400,
+      serverCode: 'validation_failed',
+      serverMessage: 'p_payload: providerName is required',
+    });
+    expect(shown).toContain('providerName is required');
+  });
+
   it('falls back to the account-exists sentence when Core sends no prose', () => {
     expect(describeSignupFailure({ status: 409 })).toContain('الحساب موجود بالفعل');
+  });
+
+  it('YD043 says no trial plan exists', () => {
+    expect(describeSignupFailure({ status: 400, serverCode: 'YD043' })).toContain('YD043');
+  });
+});
+
+describe('success copy promises only what Core created', () => {
+  it('says provider, and sends the person to finish the business', () => {
+    expect(SIGNUP_SUCCESS_MESSAGE_AR).toContain('المزوّد');
+    expect(SIGNUP_SUCCESS_MESSAGE_AR).toContain('بيانات المنشأة');
+    // Core creates no business, so the screen must not claim one.
+    expect(SIGNUP_SUCCESS_MESSAGE_AR).not.toContain('تم إنشاء المنشأة');
   });
 });
