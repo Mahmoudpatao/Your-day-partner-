@@ -5,7 +5,10 @@ coverage/
 .DS_Store
 *.log
 .env*
+# Committed on purpose: non-secret build configuration for Cloudflare Pages,
+# where wrangler.toml means the dashboard variables are never read.
 !.env.example
+!.env.production
 
 # Local audit packaging artifacts
 *.zip
