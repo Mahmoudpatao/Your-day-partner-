@@ -102,7 +102,20 @@ interface AuthContextType {
   isStaff: boolean;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+/**
+ * Read-only view for components that need one flag and nothing more.
+ *
+ * The Google button lives in both the sign-in and the sign-up screens. Mounting
+ * the full provider there would boot the session-restore effect (a network call)
+ * just to learn whether to draw a button. This defaults to `false`, so outside a
+ * provider the honest answer is "no Google button" rather than an exception.
+ */
+export const useAuthMode = (): { isCoreHttpMode: boolean } => {
+  const context = useContext(AuthContext);
+  return { isCoreHttpMode: context?.isCoreHttpMode ?? false };
+};
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<User | null>(null);

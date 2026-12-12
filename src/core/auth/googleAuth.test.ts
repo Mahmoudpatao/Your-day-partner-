@@ -13,16 +13,40 @@ import {
   GOOGLE_NOT_CONFIGURED,
   describeGoogleFailure,
   describeGooglePopupError,
+  normaliseClientId,
   shouldShowGoogleButton,
 } from './googleAuth';
 
+const CLIENT_ID = '459940717561-u9nfs6jtuo18auc5978fqtask0c89d5h.apps.googleusercontent.com';
+
 describe('the button exists only where it can work', () => {
-  it('is shown in http mode', () => {
-    expect(shouldShowGoogleButton(true)).toBe(true);
+  it('is shown in http mode with a client id', () => {
+    expect(shouldShowGoogleButton(true, CLIENT_ID)).toBe(true);
+  });
+
+  it('is hidden in http mode with no client id — a button that can only fail', () => {
+    expect(shouldShowGoogleButton(true)).toBe(false);
+    expect(shouldShowGoogleButton(true, '')).toBe(false);
+    expect(shouldShowGoogleButton(true, '   ')).toBe(false);
+    expect(shouldShowGoogleButton(true, null)).toBe(false);
   });
 
   it('is hidden in local mode — there is no server to verify a token', () => {
     expect(shouldShowGoogleButton(false)).toBe(false);
+    expect(shouldShowGoogleButton(false, CLIENT_ID)).toBe(false);
+  });
+});
+
+describe('the client id is normalised', () => {
+  it('trims padding from a pasted value', () => {
+    expect(normaliseClientId(`  ${CLIENT_ID}\n`)).toBe(CLIENT_ID);
+  });
+
+  it('treats empty, whitespace and non-strings as absent', () => {
+    expect(normaliseClientId('')).toBeNull();
+    expect(normaliseClientId('  ')).toBeNull();
+    expect(normaliseClientId(undefined)).toBeNull();
+    expect(normaliseClientId(null)).toBeNull();
   });
 });
 

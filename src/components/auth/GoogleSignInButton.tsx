@@ -1,8 +1,10 @@
 import React from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth, useAuthMode } from '../../context/AuthContext';
 import {
   shouldShowGoogleButton,
   describeGooglePopupError,
+  googleClientId,
+  normaliseClientId,
   GOOGLE_MESSAGES_AR,
   GOOGLE_CLIENT_ID_ENV,
 } from '../../core/auth/googleAuth';
@@ -57,17 +59,36 @@ function loadGis(): Promise<GoogleIdentityServices> {
   });
 }
 
-export const GoogleSignInButton: React.FC<{ onError: (message: string) => void }> = ({
-  onError,
-}) => {
-  const { loginWithGoogle, isCoreHttpMode } = useAuth();
-  const [busy, setBusy] = React.useState(false);
+interface GoogleSignInButtonProps {
+  onError: (message: string) => void;
+  /**
+   * Test seam. In the app this is omitted and the value comes from the build's
+   * `import.meta.env`, which the test runner cannot substitute per-test.
+   */
+  clientId?: string | null;
+}
 
-  if (!shouldShowGoogleButton(isCoreHttpMode)) return null;
+export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
+  onError,
+  clientId: clientIdProp,
+}) => {
+  // Only `loginWithGoogle` needs the full context; visibility needs one flag, and
+  // the sign-up screen renders this button outside AuthProvider on purpose.
+  const { loginWithGoogle } = useAuth();
+  const { isCoreHttpMode } = useAuthMode();
+  const [busy, setBusy] = React.useState(false);
+  const clientId =
+    clientIdProp === undefined ? googleClientId() : normaliseClientId(clientIdProp);
+
+  // No client id in this build → no button. A button that can only fail is a
+  // control without a path, and the rule here is that such a control must not
+  // be shown at all.
+  if (!shouldShowGoogleButton(isCoreHttpMode, clientId)) return null;
 
   const handleClick = async () => {
-    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    if (!clientId?.trim()) {
+    if (!clientId) {
+      // Unreachable while the guard above stands; kept so the state cannot
+      // silently degrade into a click that does nothing.
       // Not a user error: the build is missing the public client id.
       onError(
         `الدخول بجوجل غير مضبوط في هذا البناء: ${GOOGLE_CLIENT_ID_ENV} غير موجود. ` +
@@ -81,7 +102,7 @@ export const GoogleSignInButton: React.FC<{ onError: (message: string) => void }
       const gis = await loadGis();
       const idToken = await new Promise<string>((resolve, reject) => {
         gis.accounts.id.initialize({
-          client_id: clientId.trim(),
+          client_id: clientId,
           callback: (r) => {
             if (r.credential) resolve(r.credential);
             else reject(new Error('no_credential'));

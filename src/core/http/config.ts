@@ -164,39 +164,11 @@ export function resetHttpModeCache(): void {
 
 
 /**
- * Deployment guard: refuse to build a site that cannot reach Core.
+ * Deployment guard: the rule itself lives in `deployRules.ts`.
  *
- * A production build must name the Core origin. Without it the bundle boots in
- * `local` mode and serves the **seeded demo data** as if it were real provider
- * data — a silent, plausible-looking failure. (The spec's premise is a site
- * "looking for localhost"; the actual default is local mode, which is worse
- * because nothing looks broken.)
- *
- * Cloudflare Pages sets CF_PAGES=1 during its build, so this fires there and
- * also in CI (the workflow sets it), while a developer's local `vite build`
- * stays untouched.
- *
- * @throws Error with an actionable message when the build would ship unconfigured.
+ * Re-exported here so the deployment rule keeps its home next to the client
+ * configuration, while `vite.config.ts` can import it without pulling this
+ * module's graph (and its extensionless relative imports) into Vite's config
+ * loader.
  */
-export function assertDeployableConfig(input: {
-  isDeploy: boolean;
-  mode?: string;
-  baseUrl?: string;
-}): void {
-  if (!input.isDeploy) return;
-
-  const mode = (input.mode ?? 'local').trim().toLowerCase();
-  const baseUrl = (input.baseUrl ?? '').trim();
-
-  if (mode === 'local') {
-    throw new Error(
-      'بناء النشر بلا عنوان Core: الموقع سيعمل في الوضع المحلي ويعرض بيانات تجريبية ' +
-        'كأنها بيانات المنشأة الحقيقية. اضبط VITE_CORE_MODE=http وVITE_CORE_BASE_URL.'
-    );
-  }
-  if (!baseUrl) {
-    throw new Error(
-      'VITE_CORE_BASE_URL مطلوب عند النشر. بدونه سيتصل الموقع بـlocalhost ويبدو معطلًا.'
-    );
-  }
-}
+export { assertDeployableConfig, GOOGLE_CLIENT_ID_PATTERN } from './deployRules';

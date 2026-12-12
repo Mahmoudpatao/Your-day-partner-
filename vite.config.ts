@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { defineConfig } from 'vite';
+import { assertDeployableConfig as assertDeployableRules } from './src/core/http/deployRules.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -17,8 +18,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * repo was invisible to the guard and the build still failed.
  *
  * Precedence follows Vite: an exported variable wins, then `.env.production.local`,
- * `.env.production`, `.env.local`, `.env`. Only the two non-secret VITE_CORE_*
- * values are read here; nothing secret belongs in these files.
+ * `.env.production`, `.env.local`, `.env`. Only non-secret build values are read
+ * here (the Core origin and the public OAuth client id); nothing secret belongs
+ * in these files.
  */
 function readDotenvValue(key: string, mode: string): string | undefined {
   const files = [
@@ -31,7 +33,7 @@ function readDotenvValue(key: string, mode: string): string | undefined {
     const full = path.join(__dirname, file);
     if (!fs.existsSync(full)) continue;
     for (const line of fs.readFileSync(full, 'utf8').split(/\r?\n/)) {
-      const match = /^\s*([A-Za-z0-9_]+)\s*=\s*(.*)$/.exec(line);
+      const match = /^\s*(?:export\s+)?([A-Za-z0-9_]+)\s*=\s*(.*)$/.exec(line);
       if (!match || match[1] !== key) continue;
       return match[2].trim().replace(/^['"]|['"]$/g, '');
     }
@@ -53,27 +55,23 @@ function deployValue(key: string, mode: string): string {
  * demo data as real provider data — the site looks fine and is wrong. Failing
  * the build is the only honest outcome.
  *
- * The rule itself lives in src/core/http/config.ts so it is unit-tested; this
- * file only reads the environment and applies it.
+ * The Google client id is held to the same standard: without it the login screen
+ * renders no Google button at all, so the feature the deployment was meant to
+ * ship is silently absent. Same class of failure, same answer — stop the build.
+ *
+ * The rules themselves live in src/core/http/config.ts so they are unit-tested;
+ * this file only reads the environment (exported value first, then `.env*`) and
+ * applies them.
  */
 function assertDeployableConfig(configMode: string): void {
   if (!process.env.CF_PAGES && !process.env.REQUIRE_CORE_URL) return;
 
-  const mode = deployValue('VITE_CORE_MODE', configMode).toLowerCase();
-  const baseUrl = deployValue('VITE_CORE_BASE_URL', configMode);
-
-  if (mode !== 'http') {
-    throw new Error(
-      'بناء النشر بلا VITE_CORE_MODE=http: سيعمل الموقع في الوضع المحلي ويعرض ' +
-        'بيانات تجريبية كأنها بيانات المنشأة. اضبط VITE_CORE_MODE=http و' +
-        'VITE_CORE_BASE_URL في .env.production (أو في متغيّرات البناء).'
-    );
-  }
-  if (!baseUrl) {
-    throw new Error(
-      'VITE_CORE_BASE_URL مطلوب عند النشر. بدونه سيتصل الموقع بـlocalhost ويبدو معطلًا.'
-    );
-  }
+  assertDeployableRules({
+    isDeploy: true,
+    mode: deployValue('VITE_CORE_MODE', configMode),
+    baseUrl: deployValue('VITE_CORE_BASE_URL', configMode),
+    googleClientId: deployValue('VITE_GOOGLE_CLIENT_ID', configMode),
+  });
 }
 
 export default defineConfig(({ mode }) => {

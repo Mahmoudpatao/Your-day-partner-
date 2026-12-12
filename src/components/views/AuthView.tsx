@@ -20,6 +20,7 @@ import { Input } from '../common/FormInputs';
 import { CANONICAL_REGISTRATION_ACTIVITIES } from '../../data/modulesMeta';
 import { storage } from '../../services/storage';
 import { GoogleSignInButton } from '../auth/GoogleSignInButton';
+import { GoogleOrDivider } from '../auth/GoogleOrDivider';
 import { LegalLinks } from '../public/LegalLinks';
 
 export const AuthView: React.FC = () => {
@@ -490,6 +491,17 @@ export const AuthView: React.FC = () => {
                           تسجيل الدخول
                         </button>
                       </div>
+
+                      {/*
+                        Same self-hiding block as the sign-in screen: it renders
+                        nothing unless this build has both real Core and a Google
+                        client id. Sign-up itself stays a Core call and never
+                        auto-authenticates, so a Google login here leads to the
+                        sign-in screen, which is where a new account starts.
+                      */}
+                      <GoogleOrDivider>
+                        <GoogleSignInButton onError={setErrorMsg} />
+                      </GoogleOrDivider>
                     </div>
                   </form>
 
@@ -645,12 +657,9 @@ export const AuthView: React.FC = () => {
               </button>
 
               {/* Only rendered against real Core — it needs a server to verify. */}
-              <div className="flex items-center gap-3 pt-1">
-                <span className="flex-1 h-px bg-[#E2E8F0]" />
-                <span className="text-[11px] text-[#64748B]">أو</span>
-                <span className="flex-1 h-px bg-[#E2E8F0]" />
-              </div>
-              <GoogleSignInButton onError={setErrorMsg} />
+              <GoogleOrDivider>
+                <GoogleSignInButton onError={setErrorMsg} />
+              </GoogleOrDivider>
             </form>
           </motion.div>
         )}
