@@ -181,6 +181,7 @@ import { syncFromCore, mapCoreError, onCoreSynced } from '../../core/sync/coreDa
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Booking, Customer, Wedding, Invoice, Payment, PaymentMethod, PermissionAction } from '../../types';
+import { LegalLinks } from '../public/LegalLinks';
 
 const VIEW_REQUIRED_PERMISSIONS: Record<string, PermissionAction | null> = {
   dashboard: 'view_dashboard',
@@ -1208,6 +1209,12 @@ export const ProviderWorkspaceLayout: React.FC<ProviderWorkspaceLayoutProps> = (
             {renderCurrentView()}
           </div>
         </main>
+
+        {/* Site footer — the legal pages are reachable from the workspace too. */}
+        <footer className="shrink-0 border-t border-[#E2E8F0] bg-white px-6 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#64748B]">
+          <span>Your Day Partner — منظومة إدارة خدمات الأعراس</span>
+          <LegalLinks />
+        </footer>
       </div>
 
       {/* Quick Customer Modal */}
