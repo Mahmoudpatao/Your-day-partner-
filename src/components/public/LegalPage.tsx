@@ -48,6 +48,16 @@ export const LegalPage: React.FC<LegalPageProps> = ({ route, onNavigate }) => {
             <p className="text-[11px] text-[#64748B] mt-1">آخر تحديث: {doc.updatedOn}</p>
           )}
 
+          {doc.ownerLines && doc.ownerLines.length > 0 && (
+            <div className="mt-2 space-y-0.5">
+              {doc.ownerLines.map((line, i) => (
+                <p key={`owner-${i}`} className="text-xs font-semibold text-[#475569]">
+                  {line}
+                </p>
+              ))}
+            </div>
+          )}
+
           <div className="mt-6 space-y-5">
             {doc.sections.map((section) => (
               <section key={section.heading}>

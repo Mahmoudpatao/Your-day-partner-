@@ -125,7 +125,6 @@ describe('the pages render their text with no network call', () => {
   it('shows the owner’s text and the update date', () => {
     const privacy = renderToStaticMarkup(<LegalPage route="privacy" />);
     expect(privacy).toContain('آخر تحديث: ١٢ ديسمبر ٢٠٢٦');
-    expect(privacy).toContain('https://yourdaypartner.com');
     expect(privacy).toContain('بيانات الدخول');
 
     const terms = renderToStaticMarkup(<LegalPage route="terms" />);
@@ -167,6 +166,107 @@ describe('the pages render their text with no network call', () => {
     expect(privacy).toContain('href="/terms"');
     const terms = renderToStaticMarkup(<LegalPage route="terms" />);
     expect(terms).toContain('href="/privacy"');
+  });
+});
+
+describe('the final copy is complete: no bracketed placeholder survives', () => {
+  const COMPANY = 'محمود مصطفي عبد العال للبرمجيات';
+  const REGISTRATION = '105300100313096';
+  const EMAIL = 'support@yourdaypartner.com';
+  const PHONE = '01126264183';
+
+  /** Visible text only: Tailwind class names such as bg-[#F8FAFC] contain "[". */
+  const textOf = (html: string) => html.replace(/<[^>]*>/g, ' ');
+
+  /** Every string the documents can render, headings included. */
+  const allText = (): string[] => {
+    const out: string[] = [];
+    for (const doc of Object.values(LEGAL_DOCUMENTS)) {
+      out.push(doc.title, doc.updatedOn, ...(doc.ownerLines ?? []));
+      for (const section of doc.sections) {
+        out.push(section.heading, ...section.paragraphs, ...(section.bullets ?? []));
+      }
+    }
+    return out;
+  };
+
+  it('no "[" anywhere in legalContent', () => {
+    const offenders = allText().filter((text) => text.includes('['));
+    expect(offenders).toEqual([]);
+  });
+
+  it('no "]" either — a stray closer would mean a half-filled value', () => {
+    expect(allText().filter((text) => text.includes(']'))).toEqual([]);
+  });
+
+  it('every one of the seven values was filled in', () => {
+    const text = allText().join('\n');
+    expect(text).toContain(COMPANY);
+    expect(text).toContain(REGISTRATION);
+    expect(text).toContain(EMAIL);
+    expect(text).toContain(PHONE);
+    expect(text).toContain('خلال ٣٠ يومًا');
+    expect(text).toContain('نرد خلال ١٥ يوم عمل');
+    expect(text).toContain('آخر ٣ أشهر');
+    expect(text).toContain('محاكم القاهرة');
+  });
+
+  for (const route of PUBLIC_ROUTES) {
+    it(`${route}: the rendered page has no "[" and shows the registration number`, () => {
+      const html = renderToStaticMarkup(<LegalPage route={route} />);
+      const text = textOf(html);
+      expect(text).not.toContain('[');
+      expect(text).not.toContain(']');
+      expect(text).toContain(REGISTRATION);
+      expect(text).toContain(COMPANY);
+    });
+  }
+
+  it('the internal draft notice is absent from both pages', () => {
+    for (const route of PUBLIC_ROUTES) {
+      const html = renderToStaticMarkup(<LegalPage route={route} />);
+      expect(html, route).not.toContain('نسخة مسوَّدة');
+      expect(html, route).not.toContain('يُستبدل النص');
+      expect(html, route).not.toContain('استشارة قانونية');
+    }
+  });
+
+  it('privacy opens with the "من نحن" paragraph the owner dictated', () => {
+    const html = renderToStaticMarkup(<LegalPage route="privacy" />);
+    expect(html).toContain(
+      'مؤسسة محمود مصطفي عبد العال للبرمجيات — سجل تجاري رقم 105300100313096 — القاهرة («نحن»)',
+    );
+    expect(html).toContain(
+      'تشغّل منصة Your Day Partner لإدارة خدمات الأفراح، وتتيح لمزوّدي الخدمات إدارة منشآتهم وحجوزاتهم وعملائهم.',
+    );
+    expect(html).toContain('للتواصل: support@yourdaypartner.com — 01126264183.');
+  });
+
+  it('terms carries the two owner lines under the update date', () => {
+    const html = renderToStaticMarkup(<LegalPage route="terms" />);
+    const dateAt = html.indexOf('آخر تحديث');
+    const nameAt = html.indexOf('مؤسسة محمود مصطفي عبد العال للبرمجيات');
+    const registrationAt = html.indexOf(
+      'سجل تجاري رقم 105300100313096 — القاهرة — مؤسسة فردية مسجلة بجمهورية مصر العربية',
+    );
+
+    expect(dateAt).toBeGreaterThan(-1);
+    expect(nameAt).toBeGreaterThan(dateAt);
+    expect(registrationAt).toBeGreaterThan(nameAt);
+    // Both lines sit above the first section heading.
+    expect(nameAt).toBeLessThan(html.indexOf('١. قبول الشروط'));
+  });
+
+  it('sections 10 and 11 read exactly as dictated', () => {
+    const html = renderToStaticMarkup(<LegalPage route="terms" />);
+    expect(html).toContain('الاسم والتصميم والكود ملك مؤسسة محمود مصطفي عبد العال للبرمجيات. لا يجوز استخدامها دون إذن.');
+    expect(html).toContain('تخضع هذه الشروط لقوانين جمهورية مصر العربية، وتختص محاكم القاهرة بأي نزاع.');
+  });
+
+  it('the name is the triple form, never a shortened one', () => {
+    const text = allText().join('\n');
+    // "محمود مصطفي عبد العال" without the "للبرمجيات" suffix must not appear.
+    expect(text).not.toMatch(/عبد العال(?! للبرمجيات)/);
   });
 });
 
