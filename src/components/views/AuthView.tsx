@@ -20,6 +20,7 @@ import { Input } from '../common/FormInputs';
 import { CANONICAL_REGISTRATION_ACTIVITIES } from '../../data/modulesMeta';
 import { storage } from '../../services/storage';
 import { GoogleSignInButton } from '../auth/GoogleSignInButton';
+import { LegalLinks } from '../public/LegalLinks';
 
 export const AuthView: React.FC = () => {
   const { login, registerProvider, switchUser, selectBusiness, lastAuthError, isCoreHttpMode } =
@@ -663,8 +664,12 @@ export const AuthView: React.FC = () => {
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <span>منظومة Your Day Partner • SaaS ERP السحابي لمزودي خدمات الأعراس بمصر</span>
         </div>
-        <div className="text-[11px] text-[#64748B]">
-          تصميم معتمد بالبنفسجي الملكي <span className="text-[#582F8E] font-bold">#582F8E</span> والخط العربي الأصيل Cairo
+        <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
+          <LegalLinks />
+          <span className="hidden sm:inline text-[#E2E8F0]">|</span>
+          <div className="text-[11px] text-[#64748B]">
+            تصميم معتمد بالبنفسجي الملكي <span className="text-[#582F8E] font-bold">#582F8E</span> والخط العربي الأصيل Cairo
+          </div>
         </div>
       </footer>
     </div>
