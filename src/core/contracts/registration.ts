@@ -1,10 +1,19 @@
 /**
  * Provider self-registration — the contract the sign-up screen sends to Core.
  *
- * Core creates the provider, the first business, the first branch, and the
- * owner's staff credentials in one transaction (`fn_register_provider`). It is
- * **not** a login call: registration must never reach `/auth/staff/login`, and
- * the screen that did so was reporting a 401 as "the button does nothing".
+ * Verified against Core's own route file (docs/core/reference/src/routes.mjs,
+ * ~line 1533): **POST /providers**, body = the provider record plus
+ * `ownerPassword`. The service splits it:
+ *
+ *     const { ownerPassword, ...rest } = body
+ *     … hash(ownerPassword) … fn_register_provider(rest, hash)
+ *
+ * so the field name must be exactly `ownerPassword`, and the reply is
+ * **201 `{ provider }` with no token**. Registration therefore creates an
+ * account and hands the person to the sign-in screen; it never authenticates.
+ *
+ * It is also not `/auth/staff/login`: the screen that called that was reporting a
+ * 401 as "the button does nothing".
  */
 
 import type { BusinessType } from '../../types';
@@ -24,9 +33,12 @@ export interface ProviderSignupRequest {
 
 export interface ProviderSignupResult {
   providerId: string;
+  /**
+   * Empty: Core's reply carries the provider only. The tenant's business id is
+   * not invented here — the screen signs in afterwards and reads the real one
+   * from the session.
+   */
   businessId: string;
-  /** Core's own sentence, if it sent one — surfaced before the generic copy. */
-  status?: 'active' | 'pending';
 }
 
 /** Core's error name for "this email already has an account". */
@@ -47,13 +59,16 @@ export function describeSignupFailure(err: {
   messageAr?: string;
   code?: string;
 }): string {
+  // Core's own sentence wins over anything written here — for 409 most of all.
+  // A conflict reason the client did not anticipate ("this CR number is already
+  // registered") is more useful than a generic "account exists".
+  const serverSaid = err.serverMessage?.trim();
+  if (serverSaid) {
+    const code = err.serverCode ? ` (${err.serverCode})` : '';
+    return `${serverSaid}${code}`;
+  }
   if (err.status === 409 || err.serverCode === 'email_already_registered') {
     return ACCOUNT_EXISTS_MESSAGE_AR;
-  }
-  // The server's own sentence, when it sent one, beats invented wording.
-  if (err.serverMessage && err.serverMessage.trim()) {
-    const code = err.serverCode ? ` (${err.serverCode})` : '';
-    return `${err.serverMessage.trim()}${code}`;
   }
   if (err.serverCode) return `${err.messageAr ?? 'تعذّر إنشاء الحساب.'} (${err.serverCode})`;
   if (err.messageAr?.trim()) return err.messageAr;

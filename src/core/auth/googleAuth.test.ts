@@ -27,8 +27,9 @@ describe('the button exists only where it can work', () => {
 });
 
 describe('the token goes to Core’s Google path', () => {
-  it('targets /auth/staff/google, not the password login', () => {
-    expect(GOOGLE_AUTH_PATH).toBe('/auth/staff/google');
+  it('targets /auth/google — Core’s route, not the password login', () => {
+    // Verified against docs/core/reference/src/routes.mjs (~line 974).
+    expect(GOOGLE_AUTH_PATH).toBe('/auth/google');
     expect(GOOGLE_AUTH_PATH).not.toBe('/auth/staff/login');
   });
 });

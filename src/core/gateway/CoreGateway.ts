@@ -47,14 +47,14 @@ export interface CoreGateway {
   // 1. Session & RBAC
   getCurrentSession(): Promise<CoreSession | null>;
   /**
-   * POST /auth/providers/register — self-registration, not a login.
+   * POST /providers — self-registration, not a login.
    *
    * Core creates provider + business + branch + owner credentials atomically.
    * Throws a CoreError carrying the server's own code/message on failure.
    */
   signupProvider(payload: ProviderSignupRequest): Promise<ProviderSignupResult>;
   /**
-   * POST /auth/staff/google — exchange a Google id_token for a Core session.
+   * POST /auth/google — exchange a Google id_token for a Core session.
    *
    * Core validates the token and resolves the staff member itself; the client
    * never trusts the profile it can decode locally.

@@ -7,7 +7,7 @@
  * contract:
  *
  *   1. ask Google for an `id_token` (implicit flow, no server secret in a SPA)
- *   2. POST it to Core: `/auth/staff/google`
+ *   2. POST it to Core: `/auth/google` (routes.mjs ~line 974)
  *   3. the response is the same shape as `/auth/staff/login`, so the existing
  *      session path handles it unchanged
  *
@@ -17,7 +17,7 @@
  * not a user error, and saying "try again" would waste their time.
  */
 
-export const GOOGLE_AUTH_PATH = '/auth/staff/google';
+export const GOOGLE_AUTH_PATH = '/auth/google';
 
 /** Core's code for "client id missing on the server". */
 export const GOOGLE_NOT_CONFIGURED = 'YD050';

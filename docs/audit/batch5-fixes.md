@@ -7,8 +7,15 @@
 (`POST /auth/staff/login`) لم تكن طلبًا من شاشة التسجيل — كانت من `login()`
 الذي استدعته الشاشة نفسها بدل التسجيل.
 
-**الإصلاح:**
-- `signupProvider` في البوابة → `POST /auth/providers/register` (لا login).
+**الإصلاح (المسار مصحَّح من كود Core نفسه — `routes.mjs` ~1533):**
+- `signupProvider` في البوابة → **`POST /providers`** (لا login).
+- كلمة المرور تُرسَل باسم **`ownerPassword`** بالحرف: الخدمة تفصلها
+  (`const { ownerPassword, ...rest }`) وتُهشّرها قبل `fn_register_provider`.
+  لو أُرسلت باسم `password` لبقيت `ownerPassword` غير معرّفة — أي مالك بلا
+  بيانات دخول، والفشل يظهر لاحقًا عند أول محاولة تسجيل دخول لا الآن.
+- الاستجابة **201 `{ provider }` بلا توكن**: لذا الشاشة تعرض «تم إنشاء الحساب»
+  وتنقل للدخول بالبريد. لا تسجيل دخول تلقائي، ولا `businessId` مخترع —
+  البوابة تعيد `businessId: ''` وتقرأ الحقيقي من الجلسة بعد الدخول.
 - حقل كلمة مرور للمالك، ومعه `ownerName` و`businessName` و`businessType`.
 - `describeSignupFailure`: كل فشل يعطي جملة. 409 → «الحساب موجود بالفعل».
   الـ400 والـ422 والرموز المجهولة كلها لها نص، ومعها رمز الخدمة.
@@ -17,8 +24,14 @@
   المصادقة ليست من صلاحية شاشة التسجيل.
 
 **الدليل:** `signupRouting.test.ts` يقرأ الـURL الخارج فعليًا من `HttpCoreGateway`
-ويؤكد `/auth/providers/register`، وأن الـ409 يحمل `serverCode`، وأن حسابًا بلا
-`providerId` يفشل ولا يُعدّ نجاحًا.
+ويؤكد **`/providers`**، وأن الحقل اسمه `ownerPassword` وليس `password`، وأن
+استجابة 201 `{ provider: { id } }` تُقرأ صحيحًا، وأن 409 **يُعرض بنص Core نفسه**
+مع رمزه، وأن `describeSignupFailure` لا يُسقط نص الخدمة لصالح نص عام.
+
+> **غير مُتحقَّق منه:** أسماء بقية حقول جسم الطلب (`providerName`,
+> `businessName`, `businessType`, `ownerName`, `email`, `phone`). المسار
+> و`ownerPassword` مؤكَّدان من كودك؛ البقية استنتاج من نموذج المزود. إن رفضت
+> الخدمة الطلب بـ400، فسيبان الآن بنصها — أرسل الرسالة وأصحّح الأسماء.
 
 ## ٢. F5 على مسار داخلي
 
@@ -65,7 +78,8 @@ Infinite loop detected in this rule and has been ignored.
 ## ٤. الدخول بجوجل
 
 لم يكن للزر وجود أصلًا. أُضيف كاملًا:
-- `src/core/auth/googleAuth.ts` — العقد والرسائل. المسار `POST /auth/staff/google`.
+- `src/core/auth/googleAuth.ts` — العقد والرسائل. المسار **`POST /auth/google`**
+  (مصحَّح من `routes.mjs` ~974؛ كان `/auth/staff/google` تخمينًا).
 - `HttpCoreGateway.loginStaffWithGoogle(idToken)` — يستخدم نفس مسار الجلسة،
   ولا يفكّ التوكن محليًا للتصريح.
 - `GoogleSignInButton` — يُعرض في وضع http فقط؛ في الوضع المحلي لا خادم يتحقق
