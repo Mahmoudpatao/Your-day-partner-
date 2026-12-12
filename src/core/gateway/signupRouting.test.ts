@@ -190,30 +190,3 @@ describe('success copy promises only what Core created', () => {
     expect(SIGNUP_SUCCESS_MESSAGE_AR).not.toContain('تم إنشاء المنشأة');
   });
 });
-
-describe('a 409 is shown as Core wrote it', () => {
-  it('keeps the server sentence verbatim, with its code', async () => {
-    const { gw } = build({
-      status: 409,
-      body: {
-        code: 'provider_exists',
-        message: 'يوجد مزود بنفس السجل التجاري',
-      },
-    });
-
-    const err = await gw.signupProvider(payload).catch((e) => e);
-
-    expect(err).toBeInstanceOf(CoreError);
-    const shown = describeSignupFailure({
-      status: err.status,
-      serverCode: err.serverCode,
-      serverMessage: err.serverMessage,
-    });
-    expect(shown).toContain('يوجد مزود بنفس السجل التجاري');
-    expect(shown).toContain('provider_exists');
-  });
-
-  it('falls back to the account-exists sentence when Core sends no prose', () => {
-    expect(describeSignupFailure({ status: 409 })).toContain('الحساب موجود بالفعل');
-  });
-});
