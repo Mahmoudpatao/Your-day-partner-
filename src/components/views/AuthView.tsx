@@ -24,8 +24,7 @@ import { GoogleOrDivider } from '../auth/GoogleOrDivider';
 import { LegalLinks } from '../public/LegalLinks';
 
 export const AuthView: React.FC = () => {
-  const { login, registerProvider, switchUser, selectBusiness, lastAuthError, isCoreHttpMode } =
-    useAuth();
+  const { login, registerProvider, selectBusiness, lastAuthError, isCoreHttpMode } = useAuth();
   const { lang, toggleLang } = useLanguage();
 
   // Tabs: 'register' | 'login'
@@ -35,8 +34,8 @@ export const AuthView: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
   // Login form state
-  const [email, setEmail] = useState('ahmed@laylatelomr.eg');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   // Register form state (canonical contracts preserved 100%)
@@ -65,19 +64,12 @@ export const AuthView: React.FC = () => {
         // render raw server text.
         setErrorMsg(
           lastAuthError?.messageAr ||
-            'البريد الإلكتروني غير مسجل في المنظومة. يمكنك استخدام الحسابات التجريبية أدناه.'
+            'البريد الإلكتروني أو كلمة المرور غير صحيحة. راجع بياناتك أو أنشئ حسابًا جديدًا.'
         );
       }
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const handleQuickLogin = (userId: string) => {
-    // The development identity switcher only exists in local mode. In http mode
-    // identity comes from Core and cannot be assumed.
-    if (isCoreHttpMode) return;
-    switchUser(userId);
   };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
@@ -405,7 +397,7 @@ export const AuthView: React.FC = () => {
                         type="email"
                         value={regEmail}
                         onChange={(e) => setRegEmail(e.target.value)}
-                        placeholder="admin@laylatelomr.eg"
+                        placeholder="name@example.com"
                         icon={<Mail className="w-4 h-4" />}
                       />
 
@@ -522,7 +514,7 @@ export const AuthView: React.FC = () => {
           </div>
         ) : (
           /* ============================================================== */
-          /* LOGIN TAB & DEVELOPER ROLE DEMO SWITCHER                       */
+          /* LOGIN TAB                                                      */
           /* ============================================================== */
           <motion.div
             key="login-container"
@@ -535,7 +527,7 @@ export const AuthView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <div>
                 <h2 className="text-base font-bold text-[#1E293B]">تسجيل الدخول إلى شريك يومك</h2>
-                <p className="text-xs text-[#64748B]">أدخل بيانات حسابك أو اختر أحد أدوار التجربة السريعة</p>
+                <p className="text-xs text-[#64748B]">أدخل بيانات حسابك</p>
               </div>
               <button
                 type="button"
@@ -549,77 +541,6 @@ export const AuthView: React.FC = () => {
               </button>
             </div>
 
-            {/* Quick Demo Access Bar */}
-            <div className="p-3.5 rounded-[12px] bg-[#F3EAFA]/60 border border-[#582F8E]/20 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-[#582F8E] block">
-                  🧪 أداة تجربة الأدوار والصلاحيات (بيئة التطوير):
-                </span>
-                <span className="text-[10px] text-[#64748B]">اضغط لتسجيل الدخول فوراً</span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('usr_owner_1')}
-                  className="p-2.5 rounded-[10px] bg-white border border-[#E2E8F0] hover:border-[#582F8E] text-start transition-all cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold text-[#1E293B] block">م. أحمد حسام</span>
-                  <span className="text-[10px] text-[#582F8E] font-semibold block">المالك (Owner)</span>
-                  <span className="text-[9px] text-[#64748B] block mt-0.5">صلاحيات كاملة</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('usr_manager_1')}
-                  className="p-2.5 rounded-[10px] bg-white border border-[#E2E8F0] hover:border-[#582F8E] text-start transition-all cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold text-[#1E293B] block">أ. نورهان السعدني</span>
-                  <span className="text-[10px] text-[#582F8E] font-semibold block">مدير عام (Manager)</span>
-                  <span className="text-[9px] text-[#64748B] block mt-0.5">إدارة العمليات</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('usr_branch_mgr_1')}
-                  className="p-2.5 rounded-[10px] bg-white border border-[#E2E8F0] hover:border-[#582F8E] text-start transition-all cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold text-[#1E293B] block">أ. طارق عبد العزيز</span>
-                  <span className="text-[10px] text-[#582F8E] font-semibold block">مدير فرع (Branch)</span>
-                  <span className="text-[9px] text-[#64748B] block mt-0.5">التجمع الخامس</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('usr_accountant_1')}
-                  className="p-2.5 rounded-[10px] bg-white border border-[#E2E8F0] hover:border-[#582F8E] text-start transition-all cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold text-[#1E293B] block">أ. محمود عبد الرحمن</span>
-                  <span className="text-[10px] text-[#582F8E] font-semibold block">محاسب (Accountant)</span>
-                  <span className="text-[9px] text-[#64748B] block mt-0.5">فواتير وتقارير</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('usr_employee_1')}
-                  className="p-2.5 rounded-[10px] bg-white border border-[#E2E8F0] hover:border-[#582F8E] text-start transition-all cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold text-[#1E293B] block">منة الله الشناوي</span>
-                  <span className="text-[10px] text-[#582F8E] font-semibold block">منسقة (Employee)</span>
-                  <span className="text-[9px] text-[#64748B] block mt-0.5">حجوزات وكتالوج</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('usr_staff_1')}
-                  className="p-2.5 rounded-[10px] bg-white border border-[#E2E8F0] hover:border-[#582F8E] text-start transition-all cursor-pointer"
-                >
-                  <span className="text-[11px] font-bold text-[#1E293B] block">كريم عبد الهادي</span>
-                  <span className="text-[10px] text-[#582F8E] font-semibold block">طاقم (Staff)</span>
-                  <span className="text-[9px] text-[#64748B] block mt-0.5">عرض الحجوزات</span>
-                </button>
-              </div>
-            </div>
-
             {/* Login Form */}
             <form onSubmit={handleLoginSubmit} className="space-y-3.5">
               <Input
@@ -628,7 +549,7 @@ export const AuthView: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="ahmed@laylatelomr.eg"
+                placeholder="name@example.com"
                 icon={<Mail className="w-4 h-4" />}
               />
               <Input
