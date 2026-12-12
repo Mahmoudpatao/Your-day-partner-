@@ -730,23 +730,33 @@ export class HttpCoreGateway implements CoreGateway {
    * signs in. Returning a session here would mean guessing that Core issued one.
    */
   async signupProvider(payload: ProviderSignupRequest): Promise<ProviderSignupResult> {
-    // Core's contract: POST /providers (routes.mjs), body is the provider record
-    // plus `ownerPassword`. The service destructures
-    // `{ ownerPassword, ...rest }`, hashes the password itself and hands the rest
-    // to fn_register_provider — so the plaintext never reaches the function and
-    // the field name must be exactly `ownerPassword`, not `password`.
-    const body = {
-      providerName: payload.providerName,
-      businessName: payload.businessName,
-      businessType: payload.businessType,
-      ownerName: payload.ownerName,
-      email: payload.email.trim().toLowerCase(),
-      phone: normalisePhone(payload.phone),
+    // POST /providers (routes.mjs ~1533). The body is the jsonb that
+    // fn_register_provider reads, plus `ownerPassword`, which the route splits
+    // off before the function sees it:
+    //
+    //   const { ownerPassword, ...rest } = body
+    //
+    // Only keys the function actually reads are sent. Optional fields are omitted
+    // when empty rather than sent as '', so an absent email/phone stays absent.
+    const body: Record<string, string> = {
+      providerName: payload.providerName.trim(),
       ownerPassword: payload.password,
     };
 
-    // 201 with `{ provider }`. There is deliberately no token in this response:
-    // registration creates an account, it does not authenticate anyone.
+    if (payload.legalName?.trim()) body.legalName = payload.legalName.trim();
+    if (payload.phone?.trim()) body.phone = normalisePhone(payload.phone);
+    if (payload.email?.trim()) body.email = payload.email.trim().toLowerCase();
+    if (payload.city?.trim()) body.city = payload.city.trim();
+    if (payload.address?.trim()) body.address = payload.address.trim();
+    if (payload.commercialRegistrationNumber?.trim()) {
+      body.commercialRegistrationNumber = payload.commercialRegistrationNumber.trim();
+    }
+    if (payload.taxRegistrationNumber?.trim()) {
+      body.taxRegistrationNumber = payload.taxRegistrationNumber.trim();
+    }
+
+    // 201 `{ provider }`, no token: registration creates an account, it does not
+    // authenticate anyone.
     const res = await this.http.post<{ provider?: { id?: string } } | { id?: string }>(
       '/providers',
       body,
@@ -767,10 +777,7 @@ export class HttpCoreGateway implements CoreGateway {
       });
     }
 
-    // Business id is not part of Core's reply: the provider record carries the
-    // tenant, and the sign-up screen sends the person to sign in rather than
-    // guessing an id it was never given.
-    return { providerId, businessId: '' };
+    return { providerId };
   }
 
   // -------------------------------------------------------------------
