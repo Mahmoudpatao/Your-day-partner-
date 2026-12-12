@@ -11,6 +11,12 @@
 | `VITE_CORE_MODE` | `http` |
 | `NODE_VERSION` | `22` |
 
+> **مصدر الإعدادات: `.env.production` في المستودع، لا لوحة Cloudflare.**
+> عند وجود `wrangler.toml` لا تقرأ Pages متغيّرات لوحة البناء — سجلّ البناء يقولها
+> صراحةً: `Build environment variables: (none found)`. لذلك القيم غير السرية
+> (`VITE_CORE_MODE=http` و`VITE_CORE_BASE_URL`) مكتوبة في `.env.production`
+> المرفوع مع الكود، وهو خارج `.gitignore` عن قصد. لا تضع فيه أي سر.
+
 ## لماذا فشل البناء
 
 Cloudflare رفضت `wrangler.jsonc` لأنه بصيغة Workers لا Pages:
@@ -32,10 +38,18 @@ Cloudflare رفضت `wrangler.jsonc` لأنه بصيغة Workers لا Pages:
 
 هذا الإعداد في لوحة Cloudflare عند مالك الحساب، لا في المستودع.
 
+## لماذا فشل البناء رغم صحة الحاجز
+
+الحاجز كان صحيحًا، والقيمة كانت غائبة. ولكن `.env.production` وحده لم يكن كافيًا
+في أول محاولة: `vite.config.ts` يُقيَّم **قبل** أن يقرأ Vite ملفات `.env`، فكان
+الحاجز يرى `process.env` فقط — وهو فارغ على Pages. لذلك يقرأ الحاجز الآن ملفات
+`.env` بنفسه (`readDotenvValue`)، بأسبقية Vite: متغيّر مُصدَّر من المضيف أولًا، ثم
+`.env.production.local` و`.env.production` و`.env.local` و`.env`.
+
 ## حماية البناء
 
 `vite.config.ts` يرفض البناء عندما يكون `CF_PAGES=1` (تضبطه Cloudflare) ولا
-يكون عنوان Core مضبوطًا. بدون ذلك ينجح البناء وينتج موقعًا يعمل في الوضع المحلي
+يكون الوضع/العنوان مضبوطًا — سواء جاءت القيمة من المضيف أو من `.env.production`. بدون ذلك ينجح البناء وينتج موقعًا يعمل في الوضع المحلي
 ويعرض بيانات تجريبية كأنها بيانات المنشأة الحقيقية — يبدو سليمًا وهو خاطئ.
 
 يجب ضبط **الاثنين** معًا:
@@ -63,3 +77,23 @@ Cloudflare رفضت `wrangler.jsonc` لأنه بصيغة Workers لا Pages:
 
 لا تنسَ `CORS_ORIGINS` على خدمة Core: يجب أن يتضمن
 `https://your-day-partner.pages.dev` ومعاينات النشر.
+
+## التحقق من الإعداد
+
+```bash
+# نفس ما تفعله Pages
+CF_PAGES=1 npm ci && CF_PAGES=1 npm run build
+# النجاح: ✓ built in … ومجلد dist به 9 ملفات، ومنها _redirects
+```
+
+للتحقق من أن الحزمة تحمل عنوان Core لا localhost:
+
+```bash
+grep -c "localhost:8090" dist/assets/*.js   # يجب أن يكون 0
+grep -o "api.yourdaypartner.com" dist/assets/*.js | head -1
+```
+
+اسم الحزمة يتغير بتغيّر القيم: تغيير `VITE_CORE_MODE` من `local` إلى `http`
+يغيّر بصمة الملف (`index-CabSyCx2.js` مقابل `index-Bt6q7eSo.js`) لأن القيم
+تُحقن نصًّا في الحزمة. في Pages، تأكّد أن البصمة في آخر نشر تختلف عن السابق —
+هذا دليل أن الإعداد وصل فعلًا.
